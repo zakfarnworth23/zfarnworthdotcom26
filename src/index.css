@@ -3,6 +3,12 @@
 @tailwind utilities;
 
 @layer utilities {
+  /* Keeps content clear of the notch or camera while backgrounds run edge to edge. */
+  .safe-x {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
   .backdrop-blur-apple {
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
@@ -10,5 +16,24 @@
 }
 
 html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   scroll-behavior: smooth;
+}
+
+/* Role tiles settle to full size as they scroll into view, where supported. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .tile-rise {
+      animation: tile-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+
+@keyframes tile-rise {
+  from {
+    transform: scale(0.94);
+  }
 }
