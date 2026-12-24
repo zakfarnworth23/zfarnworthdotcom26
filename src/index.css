@@ -2,7 +2,43 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Follows the device's light or dark setting. */
+:root {
+  color-scheme: light dark;
+  --page: 255 255 255;
+  --bg: 245 245 247;
+  --card: 255 255 255;
+  --nav: 232 232 237;
+  --nav-opacity: 0.72;
+  --feature: 0 0 0;
+  --text: 29 29 31;
+  --subtext: 110 110 115;
+  --blue: 0 102 204;
+  --border: 210 210 215;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: 0 0 0;
+    --bg: 22 22 23;
+    --card: 29 29 31;
+    --nav: 22 22 23;
+    --nav-opacity: 0.92;
+    --feature: 29 29 31;
+    --text: 245 245 247;
+    --subtext: 161 161 166;
+    --blue: 41 151 255;
+    --border: 66 66 69;
+  }
+}
+
 @layer utilities {
+  /* Keeps content clear of the notch or camera while backgrounds run edge to edge. */
+  .safe-x {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
   .backdrop-blur-apple {
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
@@ -10,5 +46,78 @@
 }
 
 html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   scroll-behavior: smooth;
+}
+
+/* Navigation */
+.nav-glass {
+  background-color: rgb(var(--nav) / var(--nav-opacity));
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+/* Only transform and opacity are animated here, so the browser can run it on
+   the GPU. Avoid animating height or a full-page backdrop blur: both drop
+   frames on high-resolution screens. */
+.nav-panel {
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform;
+}
+
+.nav-item-in {
+  animation: nav-item-in 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes nav-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .nav-panel {
+    transition: none;
+  }
+  .nav-item-in {
+    animation: none;
+  }
+}
+
+/* One-time entrance used by src/Reveal.jsx */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-item {
+    opacity: 0;
+    transform: translateY(36px);
+    transition:
+      opacity 900ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 1100ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .is-revealed .reveal-item {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Role tiles settle to full size as they scroll into view, where supported. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .tile-rise {
+      transform-origin: top; /* keeps jump links accurate */
+      animation: tile-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+
+@keyframes tile-rise {
+  from {
+    transform: scale(0.94);
+  }
 }
