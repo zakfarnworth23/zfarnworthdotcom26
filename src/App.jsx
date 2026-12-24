@@ -583,7 +583,7 @@ export default function App() {
                     <div className="md:col-span-6 flex justify-center md:justify-end items-end">
                       <div className="w-full max-w-[260px] sm:max-w-[300px] md:max-w-[320px] h-[220px] sm:h-[280px] md:h-[300px] flex items-end justify-center overflow-hidden">
                         <img
-                          src="http://downloads.farnworth.org.uk/images/zakfarnworth-official.PNG"
+                          src="https://downloads.farnworth.org.uk/images/21B46300-6FD8-415E-A391-DA99E16B550F_1_201_a.jpeg"
                           alt="Zak Farnworth Portrait"
                           className="block w-auto h-full max-h-[300px] object-contain object-bottom mix-blend-multiply"
                         />
