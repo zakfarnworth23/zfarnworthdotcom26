@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useLayoutEffect, useState } from "react";
 import {
   ExternalLink,
   ChevronDown,
@@ -105,6 +105,17 @@ function RoleTile({ id, exp, featured }) {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState("home");
+
+  // The About page is always light, under a dark navigation bar, so the
+  // portrait's white background blends into the page.
+  const isAbout = activeTab === "about";
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle("theme-light", isAbout);
+    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+      const dark = isAbout || meta.media.includes("dark");
+      meta.content = dark ? "#161617" : "#e8e8ed";
+    });
+  }, [isAbout]);
 
   const navigateTo = (tab) => {
     setActiveTab(tab);
@@ -239,11 +250,13 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-apple-page text-apple-text font-sans">
-      <Nav
-        items={navItems}
-        activeId={activeTab === "about" ? "about" : "overview"}
-        onHome={() => navigateTo("home")}
-      />
+      <div className={`contents text-apple-text ${isAbout ? "theme-dark" : ""}`}>
+        <Nav
+          items={navItems}
+          activeId={isAbout ? "about" : "overview"}
+          onHome={() => navigateTo("home")}
+        />
+      </div>
 
       <div className="pt-11">
         {/* HOME PAGE */}
@@ -448,9 +461,9 @@ export default function App() {
         )}
 
         {/* ABOUT PAGE */}
-        {activeTab === "about" && (
+        {isAbout && (
           <main className="bg-apple-page pb-16">
-            <section className="safe-x bg-apple-bg">
+            <section className="safe-x bg-[#fbfbfd] border-b border-apple-border mb-10 sm:mb-14">
               <div className="max-w-[980px] mx-auto px-6 pt-5">
                 <div className="pb-2">
                   <span className="text-xs sm:text-sm font-semibold text-apple-text">
@@ -458,7 +471,7 @@ export default function App() {
                   </span>
                 </div>
 
-                <div className="border-t border-apple-border pt-8 sm:pt-10 mb-8 sm:mb-12">
+                <div className="border-t border-apple-border pt-8 sm:pt-10">
                   <div className="grid grid-cols-1 md:grid-cols-12 md:gap-8 items-end">
                     <div className="md:col-span-6 pb-8 sm:pb-12 md:pb-16">
                       <h1 className="text-4xl sm:text-5xl md:text-[48px] leading-[1.08333] font-semibold tracking-[-0.003em] text-apple-text mb-1 sm:mb-2 antialiased">
@@ -475,7 +488,7 @@ export default function App() {
                         <img
                           src="https://downloads.farnworth.org.uk/images/zakfarnworth-official.PNG"
                           alt="Zak Farnworth Portrait"
-                          className="block w-auto h-full max-h-[300px] object-contain object-bottom mix-blend-multiply dark:mix-blend-normal dark:rounded-t-2xl"
+                          className="block w-auto h-full max-h-[300px] object-contain object-bottom mix-blend-multiply"
                         />
                       </div>
                     </div>
@@ -484,7 +497,7 @@ export default function App() {
               </div>
             </section>
 
-            <section className="safe-x bg-apple-page pt-2 sm:pt-4">
+            <section className="safe-x bg-apple-page">
               <div className="max-w-[980px] mx-auto px-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-14 text-apple-text text-sm sm:text-base leading-relaxed">
                   <div className="space-y-5">
