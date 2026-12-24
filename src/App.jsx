@@ -8,22 +8,27 @@ import {
   Github,
 } from "lucide-react";
 
+const PHONE_HIGHLIGHTS = 6;
+
 // The current role spans the full width in black; earlier roles sit side by side.
+// On phones the longer earlier lists start collapsed.
 function RoleTile({ exp, featured }) {
+  const [expanded, setExpanded] = useState(false);
+  const collapsible = !featured && exp.highlights.length > PHONE_HIGHLIGHTS;
+
   return (
     <article
-      className={`tile-rise rounded-[28px] px-6 py-10 sm:p-12 xl:p-16 ${
+      className={`tile-rise rounded-[28px] px-6 py-9 sm:p-12 xl:p-16 ${
         featured ? "xl:col-span-2 bg-black text-white" : "bg-apple-bg text-apple-text"
       }`}
     >
       <p
-        className={`text-[17px] font-medium ${
+        className={`text-[15px] sm:text-[17px] font-medium ${
           featured ? "text-[#a1a1a6]" : "text-[#6e6e73]"
         }`}
       >
-        {exp.period}
-        <span className="mx-2" aria-hidden="true">·</span>
-        <span className="whitespace-nowrap">{exp.status}</span>
+        <span className="whitespace-nowrap">{exp.period}</span>{" "}
+        <span className="whitespace-nowrap">· {exp.status}</span>
       </p>
 
       <h3
@@ -54,7 +59,7 @@ function RoleTile({ exp, featured }) {
         </p>
 
         <p
-          className={`mt-5 text-lg sm:text-[21px] leading-[1.4] max-w-[600px] ${
+          className={`mt-5 text-lg sm:text-[21px] leading-[1.4] text-pretty max-w-[600px] ${
             featured ? "lg:mt-0 text-[#a1a1a6]" : "text-[#6e6e73]"
           }`}
         >
@@ -63,14 +68,16 @@ function RoleTile({ exp, featured }) {
       </div>
 
       <ul
-        className={`mt-12 sm:mt-16 grid gap-x-5 sm:gap-x-8 ${
+        className={`mt-9 sm:mt-16 grid gap-x-5 sm:gap-x-8 ${
           featured ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-1 sm:grid-cols-2"
         }`}
       >
-        {exp.highlights.map((item) => (
+        {exp.highlights.map((item, i) => (
           <li
             key={item}
-            className={`border-t py-4 text-[17px] break-words leading-snug ${
+            className={`border-t py-3.5 sm:py-4 text-base sm:text-[17px] break-words leading-snug ${
+              collapsible && !expanded && i >= PHONE_HIGHLIGHTS ? "hidden sm:block" : ""
+            } ${
               featured ? "border-white/20 font-medium" : "border-apple-border"
             }`}
           >
@@ -78,6 +85,17 @@ function RoleTile({ exp, featured }) {
           </li>
         ))}
       </ul>
+
+      {collapsible && (
+        <button
+          onClick={() => setExpanded((open) => !open)}
+          aria-expanded={expanded}
+          aria-label={`${expanded ? "Show fewer" : "Show all"} highlights for ${exp.role}`}
+          className="sm:hidden mt-3 w-full min-h-[48px] rounded-full bg-black/[0.06] text-[17px] font-medium text-apple-blue"
+        >
+          {expanded ? "Show less" : `Show all ${exp.highlights.length}`}
+        </button>
+      )}
     </article>
   );
 }
@@ -92,6 +110,17 @@ export default function App() {
       document.body.style.overflow = "unset";
     };
   }, [mobileMenuOpen]);
+
+  // Unfolding or rotating a phone can switch to the desktop nav while the menu
+  // is open; close it so the page doesn't stay scroll-locked.
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const closeMenu = (event) => {
+      if (event.matches) setMobileMenuOpen(false);
+    };
+    desktop.addEventListener("change", closeMenu);
+    return () => desktop.removeEventListener("change", closeMenu);
+  }, []);
 
   const navigateTo = (tab) => {
     setActiveTab(tab);
@@ -199,7 +228,7 @@ export default function App() {
     <div className="min-h-screen bg-white text-apple-text font-sans">
       {/* NAVIGATION */}
       <nav
-        className={`fixed top-0 left-0 right-0 z-50 h-11 text-xs transition-colors duration-300 ${
+        className={`safe-x fixed top-0 left-0 right-0 z-50 h-11 text-xs transition-colors duration-300 ${
           mobileMenuOpen
             ? "bg-white border-b border-gray-200"
             : "bg-black/90 backdrop-blur-md"
@@ -256,7 +285,7 @@ export default function App() {
 
           <button
             onClick={() => setMobileMenuOpen((open) => !open)}
-            className={`md:hidden focus:outline-none w-7 h-7 flex items-center justify-center relative z-50 ${
+            className={`md:hidden w-11 h-11 -mr-3 flex items-center justify-center relative z-50 ${
               mobileMenuOpen ? "text-apple-text" : "text-gray-300 hover:text-white"
             }`}
             aria-label="Toggle mobile menu"
@@ -277,31 +306,31 @@ export default function App() {
 
         {/* MOBILE MENU DRAWER */}
         <div
-          className={`fixed top-11 left-0 right-0 bottom-0 bg-white z-40 md:hidden transition-all duration-300 ${
+          className={`fixed top-11 left-0 right-0 bottom-0 bg-white z-40 md:hidden overflow-y-auto overscroll-contain safe-x transition-all duration-300 ${
             mobileMenuOpen
-              ? "opacity-100 pointer-events-auto"
-              : "opacity-0 pointer-events-none"
+              ? "opacity-100 visible"
+              : "opacity-0 invisible"
           }`}
         >
-          <div className="px-8 py-8 flex flex-col justify-between h-full">
-            <div className="space-y-6">
+          <div className="px-8 py-8 short:py-4 flex flex-col justify-between gap-6 min-h-full">
+            <div className="space-y-6 short:space-y-3">
               <button
                 onClick={() => navigateTo("home")}
-                className="text-2xl font-semibold text-apple-text hover:text-gray-600 block w-full text-left pb-4 border-b border-gray-100"
+                className="text-2xl font-semibold text-apple-text hover:text-gray-600 block w-full text-left pb-4 short:pb-3 border-b border-gray-100"
               >
                 Overview
               </button>
 
               <button
                 onClick={() => navigateTo("about")}
-                className="text-2xl font-semibold text-apple-text hover:text-gray-600 block w-full text-left pb-4 border-b border-gray-100"
+                className="text-2xl font-semibold text-apple-text hover:text-gray-600 block w-full text-left pb-4 short:pb-3 border-b border-gray-100"
               >
                 About
               </button>
 
               <button
                 onClick={() => scrollToSection("contact")}
-                className="text-2xl font-semibold text-apple-text hover:text-gray-600 block w-full text-left pb-4 border-b border-gray-100"
+                className="text-2xl font-semibold text-apple-text hover:text-gray-600 block w-full text-left pb-4 short:pb-3 border-b border-gray-100"
               >
                 Connect
               </button>
@@ -316,7 +345,7 @@ export default function App() {
 
       {/* SUB HEADER */}
       <div className="pt-11">
-        <div className="bg-apple-darkBg text-xs text-[#a1a1a6] py-2.5">
+        <div className="safe-x bg-apple-darkBg text-xs text-[#a1a1a6] py-2.5">
           <div className="max-w-[1024px] mx-auto px-4 flex justify-between items-center">
             <span className="font-medium text-white">
               The Official Portfolio
@@ -339,8 +368,9 @@ export default function App() {
         {activeTab === "home" && (
           <main>
             {/* HERO */}
-            <section className="bg-black text-white text-center px-5 pt-20 pb-20 sm:pt-28 sm:pb-28">
-              <h1 className="text-[clamp(3.25rem,11.5vw,13rem)] leading-[0.95] font-semibold tracking-[-0.045em] sm:whitespace-nowrap">
+            <section className="safe-x bg-black text-white text-center">
+              <div className="px-5 py-20 sm:py-28 short:py-12">
+              <h1 className="text-[13.2vw] sm:text-[clamp(3.25rem,11.5vw,13rem)] leading-[0.95] font-semibold tracking-[-0.045em] whitespace-nowrap">
                 Zak Farnworth
               </h1>
 
@@ -355,52 +385,42 @@ export default function App() {
               <p className="mt-4 text-lg sm:text-[21px] leading-snug text-[#a1a1a6] max-w-[620px] mx-auto text-balance">
                 Experienced individual, primarily having been in Education, but now in the Enterprise world of Technology.
               </p>
+              </div>
             </section>
 
             {/* WELCOME */}
-            <section className="bg-apple-bg overflow-hidden">
-              <div className="max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16 grid grid-cols-1 lg:grid-cols-12 lg:gap-8 lg:min-h-[min(860px,calc(100svh-44px))]">
-                <div className="lg:col-span-7 self-center pt-20 pb-12 lg:py-24">
-                  <h2 className="text-[clamp(3rem,7.2vw,7.5rem)] leading-[0.98] font-semibold tracking-[-0.04em] text-apple-text">
-                    Welcome to my&nbsp;website.
-                  </h2>
+            <section className="safe-x bg-apple-bg">
+              <div className="max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16 py-20 sm:py-28 lg:py-40 short:py-14">
+                <div className="text-[clamp(1.875rem,4.7vw,5rem)] leading-[1.12] font-semibold tracking-[-0.03em] text-[#6e6e73]">
+                  <h2 className="text-apple-text">Welcome to my website.</h2>
 
-                  <p className="mt-7 lg:mt-10 text-xl sm:text-2xl leading-[1.35] font-medium tracking-[-0.01em] text-[#6e6e73] max-w-[640px]">
+                  <p className="text-pretty">
                     I&apos;m a{" "}
                     <span className="text-apple-text">
                       Workplace Engineer at Capgemini
                     </span>{" "}
                     in EUS UK (End User Services), where I focus on our
                     client&apos;s{" "}
-                    <span className="text-apple-text">Microsoft 365</span>{" "}
+                    <span className="text-apple-text">Microsoft&nbsp;365</span>{" "}
                     implementation, design, and support, with the integration
                     of other platforms.
                   </p>
-
-                  <div className="mt-8 lg:mt-10 flex flex-wrap items-center gap-x-8 gap-y-4 text-[17px]">
-                    <button
-                      onClick={() => navigateTo("about")}
-                      className="px-6 py-3 text-white bg-apple-blue hover:bg-apple-blueHover rounded-full transition-colors"
-                    >
-                      Read about me
-                    </button>
-                    <button
-                      onClick={() => scrollToSection("experience")}
-                      className="inline-flex items-center text-apple-blue hover:underline underline-offset-4"
-                    >
-                      See my experience
-                      <ChevronRight className="w-4 h-4 ml-0.5" />
-                    </button>
-                  </div>
                 </div>
 
-                {/* Portrait stands on the bottom edge of the section */}
-                <div className="lg:col-span-5 relative h-[min(110vw,560px)] lg:h-auto">
-                  <img
-                    src="http://downloads.farnworth.org.uk/images/zakfarnworth-official.PNG"
-                    alt="Zak Farnworth"
-                    className="absolute inset-x-0 bottom-0 w-full h-full lg:h-[88%] object-contain object-bottom mix-blend-multiply"
-                  />
+                <div className="mt-9 sm:mt-12 lg:mt-16 flex flex-wrap items-center gap-x-8 gap-y-2 text-[17px]">
+                  <button
+                    onClick={() => navigateTo("about")}
+                    className="px-6 min-h-[48px] text-white bg-apple-blue hover:bg-apple-blueHover rounded-full transition-colors"
+                  >
+                    Read about me
+                  </button>
+                  <button
+                    onClick={() => scrollToSection("experience")}
+                    className="inline-flex items-center min-h-[48px] text-apple-blue hover:underline underline-offset-4"
+                  >
+                    See my experience
+                    <ChevronRight className="w-4 h-4 ml-0.5" />
+                  </button>
                 </div>
               </div>
             </section>
@@ -408,8 +428,9 @@ export default function App() {
             {/* EXPERIENCE */}
             <section
               id="experience"
-              className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-6 sm:pt-32 sm:pb-8 scroll-mt-11"
+              className="safe-x scroll-mt-11"
             >
+              <div className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-4 sm:pt-32 sm:pb-8 short:pt-14">
               <div className="px-2 sm:px-4 lg:px-8 mb-12 sm:mb-16 lg:flex lg:items-end lg:justify-between lg:gap-12">
                 <h2 className="text-[clamp(2.75rem,6vw,6rem)] leading-none font-semibold tracking-[-0.04em] text-apple-text">
                   Experience &amp; Roles.
@@ -425,13 +446,12 @@ export default function App() {
                   <RoleTile key={exp.company} exp={exp} featured={idx === 0} />
                 ))}
               </div>
+              </div>
             </section>
 
-            <section
-              id="contact"
-              className="py-20 px-4 max-w-[980px] mx-auto border-t border-gray-200 scroll-mt-16"
-            >
-              <div className="text-center mb-12">
+            <section id="contact" className="safe-x scroll-mt-11">
+              <div className="py-20 px-4 max-w-[980px] mx-auto md:border-t border-gray-200">
+              <div className="text-center mb-10 md:mb-12">
                 <span className="text-xs font-semibold text-apple-blue uppercase tracking-wider">
                   Get In Touch
                 </span>
@@ -440,23 +460,24 @@ export default function App() {
                   Connect &amp; Reach Out
                 </h2>
 
-                <p className="text-xs sm:text-sm text-apple-subtext mt-2 max-w-md mx-auto">
+                <p className="text-[17px] md:text-sm text-[#6e6e73] md:text-apple-subtext mt-3 md:mt-2 max-w-md mx-auto">
                   Direct channels for professional inquiries, engineering
                   discussions, or networking.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-6">
                 <a
                   href="mailto:mailer@farnworth.org.uk"
-                  className="group bg-white p-8 rounded-2xl border border-black/[0.08] shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all flex flex-col justify-between"
+                  className="group bg-white p-5 md:p-8 rounded-2xl border border-black/[0.08] shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all flex items-center md:items-stretch md:flex-col justify-between gap-4 md:gap-0"
                   aria-label="Send an email to Zak Farnworth"
                 >
-                  <div>
-                    <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-apple-blue mb-6 group-hover:scale-110 transition-transform">
+                  <div className="flex md:block items-center gap-4 min-w-0">
+                    <div className="flex-shrink-0 w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-apple-blue md:mb-6 group-hover:scale-110 transition-transform">
                       <Mail className="w-6 h-6" />
                     </div>
 
+                    <div className="min-w-0">
                     <span className="text-[11px] font-semibold text-apple-subtext uppercase tracking-wider block mb-1">
                       Direct Email
                     </span>
@@ -464,10 +485,11 @@ export default function App() {
                     <h3 className="text-base font-semibold text-apple-text group-hover:text-apple-blue transition-colors break-words">
                       mailer@farnworth.org.uk
                     </h3>
+                    </div>
                   </div>
 
-                  <div className="mt-8 flex items-center text-xs font-medium text-apple-blue group-hover:translate-x-1 transition-transform">
-                    Send Email
+                  <div className="md:mt-8 flex flex-shrink-0 items-center text-xs font-medium text-apple-blue group-hover:translate-x-1 transition-transform">
+                    <span className="hidden md:inline">Send Email</span>
                     <ChevronRight className="w-3.5 h-3.5 ml-1" />
                   </div>
                 </a>
@@ -476,14 +498,15 @@ export default function App() {
                   href="https://linkedin.com/in/zakfarnworth"
                   target="_blank"
                   rel="noreferrer"
-                  className="group bg-white p-8 rounded-2xl border border-black/[0.08] shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all flex flex-col justify-between"
+                  className="group bg-white p-5 md:p-8 rounded-2xl border border-black/[0.08] shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all flex items-center md:items-stretch md:flex-col justify-between gap-4 md:gap-0"
                   aria-label="Visit Zak Farnworth's LinkedIn Profile"
                 >
-                  <div>
-                    <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-apple-blue mb-6 group-hover:scale-110 transition-transform">
+                  <div className="flex md:block items-center gap-4 min-w-0">
+                    <div className="flex-shrink-0 w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-apple-blue md:mb-6 group-hover:scale-110 transition-transform">
                       <Linkedin className="w-6 h-6" />
                     </div>
 
+                    <div className="min-w-0">
                     <span className="text-[11px] font-semibold text-apple-subtext uppercase tracking-wider block mb-1">
                       LinkedIn
                     </span>
@@ -491,10 +514,11 @@ export default function App() {
                     <h3 className="text-base font-semibold text-apple-text group-hover:text-apple-blue transition-colors">
                       Professional Network
                     </h3>
+                    </div>
                   </div>
 
-                  <div className="mt-8 flex items-center text-xs font-medium text-apple-blue group-hover:translate-x-1 transition-transform">
-                    View Profile
+                  <div className="md:mt-8 flex flex-shrink-0 items-center text-xs font-medium text-apple-blue group-hover:translate-x-1 transition-transform">
+                    <span className="hidden md:inline">View Profile</span>
                     <ExternalLink className="w-3.5 h-3.5 ml-1" />
                   </div>
                 </a>
@@ -503,14 +527,15 @@ export default function App() {
                   href="https://github.com"
                   target="_blank"
                   rel="noreferrer"
-                  className="group bg-white p-8 rounded-2xl border border-black/[0.08] shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all flex flex-col justify-between"
+                  className="group bg-white p-5 md:p-8 rounded-2xl border border-black/[0.08] shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all flex items-center md:items-stretch md:flex-col justify-between gap-4 md:gap-0"
                   aria-label="Visit Zak Farnworth's GitHub Profile"
                 >
-                  <div>
-                    <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-apple-blue mb-6 group-hover:scale-110 transition-transform">
+                  <div className="flex md:block items-center gap-4 min-w-0">
+                    <div className="flex-shrink-0 w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-apple-blue md:mb-6 group-hover:scale-110 transition-transform">
                       <Github className="w-6 h-6" />
                     </div>
 
+                    <div className="min-w-0">
                     <span className="text-[11px] font-semibold text-apple-subtext uppercase tracking-wider block mb-1">
                       GitHub
                     </span>
@@ -518,13 +543,15 @@ export default function App() {
                     <h3 className="text-base font-semibold text-apple-text group-hover:text-apple-blue transition-colors">
                       Code Repositories
                     </h3>
+                    </div>
                   </div>
 
-                  <div className="mt-8 flex items-center text-xs font-medium text-apple-blue group-hover:translate-x-1 transition-transform">
-                    Explore Code
+                  <div className="md:mt-8 flex flex-shrink-0 items-center text-xs font-medium text-apple-blue group-hover:translate-x-1 transition-transform">
+                    <span className="hidden md:inline">Explore Code</span>
                     <ExternalLink className="w-3.5 h-3.5 ml-1" />
                   </div>
                 </a>
+              </div>
               </div>
             </section>
           </main>
@@ -533,7 +560,7 @@ export default function App() {
         {/* ABOUT PAGE */}
         {activeTab === "about" && (
           <main className="bg-white pb-16">
-            <section className="bg-apple-bg">
+            <section className="safe-x bg-apple-bg">
               <div className="max-w-[980px] mx-auto px-6 pt-5">
                 <div className="pb-2">
                   <span className="text-xs sm:text-sm font-semibold text-apple-text">
@@ -567,7 +594,7 @@ export default function App() {
               </div>
             </section>
 
-            <section className="bg-white pt-2 sm:pt-4">
+            <section className="safe-x bg-white pt-2 sm:pt-4">
               <div className="max-w-[980px] mx-auto px-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-14 text-apple-text text-sm sm:text-base leading-relaxed">
                   <div className="space-y-5">
@@ -608,7 +635,7 @@ export default function App() {
         )}
 
         {/* FOOTER */}
-        <footer className="bg-apple-bg border-t border-apple-border text-[11px] text-apple-subtext py-8">
+        <footer className="safe-x bg-apple-bg border-t border-apple-border text-[11px] text-apple-subtext py-8">
           <div className="max-w-[1024px] mx-auto px-4 space-y-3">
             <p className="leading-relaxed">
               Designed with inspiration from Apple&apos;s executive profiles
@@ -624,7 +651,7 @@ export default function App() {
               <div className="flex space-x-4 text-[#515154]">
                 <a
                   href="mailto:mailer@farnworth.org.uk"
-                  className="hover:underline"
+                  className="hover:underline py-3 -my-3"
                 >
                   Email
                 </a>
@@ -635,7 +662,7 @@ export default function App() {
                   href="https://linkedin.com/in/zakfarnworth"
                   target="_blank"
                   rel="noreferrer"
-                  className="hover:underline"
+                  className="hover:underline py-3 -my-3"
                 >
                   LinkedIn
                 </a>
@@ -646,7 +673,7 @@ export default function App() {
                   href="https://github.com"
                   target="_blank"
                   rel="noreferrer"
-                  className="hover:underline"
+                  className="hover:underline py-3 -my-3"
                 >
                   GitHub
                 </a>

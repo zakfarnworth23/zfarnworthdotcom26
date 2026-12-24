@@ -1,8 +1,12 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
+  // Avoid hover styles sticking after a tap on touch screens.
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
+      // Phones held in landscape, including the outer screen of a foldable.
+      screens: { short: { raw: '(max-height: 500px)' } },
       fontFamily: {
         sans: [
           '-apple-system',
