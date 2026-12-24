@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   ExternalLink,
   ChevronDown,
@@ -7,18 +7,21 @@ import {
   Linkedin,
   Github,
 } from "lucide-react";
+import Nav from "./Nav.jsx";
+import ScrollStatement from "./ScrollStatement.jsx";
 
 const PHONE_HIGHLIGHTS = 6;
 
 // The current role spans the full width in black; earlier roles sit side by side.
 // On phones the longer earlier lists start collapsed.
-function RoleTile({ exp, featured }) {
+function RoleTile({ id, exp, featured }) {
   const [expanded, setExpanded] = useState(false);
   const collapsible = !featured && exp.highlights.length > PHONE_HIGHLIGHTS;
 
   return (
     <article
-      className={`tile-rise rounded-[28px] px-6 py-9 sm:p-12 xl:p-16 ${
+      id={id}
+      className={`tile-rise scroll-mt-16 rounded-[28px] px-6 py-9 sm:p-12 xl:p-16 ${
         featured ? "xl:col-span-2 bg-black text-white" : "bg-apple-bg text-apple-text"
       }`}
     >
@@ -102,29 +105,9 @@ function RoleTile({ exp, featured }) {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState("home");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  useEffect(() => {
-    document.body.style.overflow = mobileMenuOpen ? "hidden" : "unset";
-    return () => {
-      document.body.style.overflow = "unset";
-    };
-  }, [mobileMenuOpen]);
-
-  // Unfolding or rotating a phone can switch to the desktop nav while the menu
-  // is open; close it so the page doesn't stay scroll-locked.
-  useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 768px)");
-    const closeMenu = (event) => {
-      if (event.matches) setMobileMenuOpen(false);
-    };
-    desktop.addEventListener("change", closeMenu);
-    return () => desktop.removeEventListener("change", closeMenu);
-  }, []);
 
   const navigateTo = (tab) => {
     setActiveTab(tab);
-    setMobileMenuOpen(false);
     window.scrollTo({
       top: 0,
       behavior: "smooth",
@@ -132,7 +115,6 @@ export default function App() {
   };
 
   const scrollToSection = (id) => {
-    setMobileMenuOpen(false);
     if (activeTab !== "home") {
       setActiveTab("home");
       setTimeout(() => {
@@ -224,146 +206,46 @@ export default function App() {
     }
   ];
 
+  const navItems = [
+    { id: "overview", label: "Overview", onSelect: () => navigateTo("home") },
+    {
+      id: "experience",
+      label: "Experience",
+      onSelect: () => scrollToSection("experience"),
+      panel: {
+        title: "Explore Experience",
+        links: workExperience.map((exp, i) => ({
+          label: exp.role,
+          detail: exp.company,
+          onSelect: () => scrollToSection(`role-${i}`),
+        })),
+      },
+    },
+    { id: "about", label: "About", onSelect: () => navigateTo("about") },
+    {
+      id: "connect",
+      label: "Connect",
+      onSelect: () => scrollToSection("contact"),
+      panel: {
+        title: "Get In Touch",
+        links: [
+          { label: "Email", detail: "mailer@farnworth.org.uk", href: "mailto:mailer@farnworth.org.uk" },
+          { label: "LinkedIn", detail: "Professional Network", href: "https://linkedin.com/in/zakfarnworth" },
+          { label: "GitHub", detail: "Code Repositories", href: "https://github.com" },
+        ],
+      },
+    },
+  ];
+
   return (
     <div className="min-h-screen bg-white text-apple-text font-sans">
-      {/* NAVIGATION */}
-      <nav
-        className={`safe-x fixed top-0 left-0 right-0 z-50 h-11 text-xs transition-colors duration-300 ${
-          mobileMenuOpen
-            ? "bg-white border-b border-gray-200"
-            : "bg-black/90 backdrop-blur-md"
-        }`}
-      >
-        <div className="max-w-[1024px] mx-auto h-full px-4 flex items-center justify-between">
-          <button
-            onClick={() => navigateTo("home")}
-            className={`transition-colors font-medium focus:outline-none ${
-              mobileMenuOpen ? "text-apple-text" : "text-white hover:text-gray-300"
-            }`}
-          >
-            Zak Farnworth
-          </button>
+      <Nav
+        items={navItems}
+        activeId={activeTab === "about" ? "about" : "overview"}
+        onHome={() => navigateTo("home")}
+      />
 
-          <div className="hidden md:flex items-center gap-8 text-[#a1a1a6]">
-            <button
-              onClick={() => navigateTo("home")}
-              className={`transition-colors ${
-                activeTab === "home" ? "text-white font-medium" : "hover:text-white"
-              }`}
-            >
-              Overview
-            </button>
-
-            <button
-              onClick={() => navigateTo("about")}
-              className={`transition-colors ${
-                activeTab === "about" ? "text-white font-medium" : "hover:text-white"
-              }`}
-            >
-              About
-            </button>
-
-            <button
-              onClick={() => scrollToSection("contact")}
-              className="hover:text-white transition-colors"
-            >
-              Connect
-            </button>
-          </div>
-
-          <div className="hidden md:flex items-center text-[#a1a1a6]">
-            <a
-              href="https://github.com"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-white transition-colors flex items-center"
-            >
-              GitHub
-              <ExternalLink className="w-3 h-3 ml-1" />
-            </a>
-          </div>
-
-          <button
-            onClick={() => setMobileMenuOpen((open) => !open)}
-            className={`md:hidden w-11 h-11 -mr-3 flex items-center justify-center relative z-50 ${
-              mobileMenuOpen ? "text-apple-text" : "text-gray-300 hover:text-white"
-            }`}
-            aria-label="Toggle mobile menu"
-            aria-expanded={mobileMenuOpen}
-          >
-            <span
-              className={`absolute block w-4 h-[1.5px] bg-current transition-transform duration-300 ${
-                mobileMenuOpen ? "rotate-45" : "-translate-y-1"
-              }`}
-            />
-            <span
-              className={`absolute block w-4 h-[1.5px] bg-current transition-transform duration-300 ${
-                mobileMenuOpen ? "-rotate-45" : "translate-y-1"
-              }`}
-            />
-          </button>
-        </div>
-
-        {/* MOBILE MENU DRAWER */}
-        <div
-          className={`fixed top-11 left-0 right-0 bottom-0 bg-white z-40 md:hidden overflow-y-auto overscroll-contain safe-x transition-all duration-300 ${
-            mobileMenuOpen
-              ? "opacity-100 visible"
-              : "opacity-0 invisible"
-          }`}
-        >
-          <div className="px-8 py-8 short:py-4 flex flex-col justify-between gap-6 min-h-full">
-            <div className="space-y-6 short:space-y-3">
-              <button
-                onClick={() => navigateTo("home")}
-                className="text-2xl font-semibold text-apple-text hover:text-gray-600 block w-full text-left pb-4 short:pb-3 border-b border-gray-100"
-              >
-                Overview
-              </button>
-
-              <button
-                onClick={() => navigateTo("about")}
-                className="text-2xl font-semibold text-apple-text hover:text-gray-600 block w-full text-left pb-4 short:pb-3 border-b border-gray-100"
-              >
-                About
-              </button>
-
-              <button
-                onClick={() => scrollToSection("contact")}
-                className="text-2xl font-semibold text-apple-text hover:text-gray-600 block w-full text-left pb-4 short:pb-3 border-b border-gray-100"
-              >
-                Connect
-              </button>
-            </div>
-
-            <div className="text-[11px] text-apple-subtext border-t border-gray-100 pt-4">
-              Zak Farnworth • A personal website, built with React and Gemini
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      {/* SUB HEADER */}
       <div className="pt-11">
-        <div className="safe-x bg-apple-darkBg text-xs text-[#a1a1a6] py-2.5">
-          <div className="max-w-[1024px] mx-auto px-4 flex justify-between items-center">
-            <span className="font-medium text-white">
-              The Official Portfolio
-            </span>
-            <div className="hidden sm:flex items-center gap-4">
-              <a
-                href="https://linkedin.com/in/zakfarnworth"
-                target="_blank"
-                rel="noreferrer"
-                className="hover:text-white transition-colors flex items-center gap-1"
-              >
-                LinkedIn
-                <ExternalLink className="w-3 h-3" />
-              </a>
-            </div>
-          </div>
-        </div>
-
         {/* HOME PAGE */}
         {activeTab === "home" && (
           <main>
@@ -391,21 +273,23 @@ export default function App() {
             {/* WELCOME */}
             <section className="safe-x bg-apple-bg">
               <div className="max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16 py-20 sm:py-28 lg:py-40 short:py-14">
-                <div className="text-[clamp(1.875rem,4.7vw,5rem)] leading-[1.12] font-semibold tracking-[-0.03em] text-[#6e6e73]">
-                  <h2 className="text-apple-text">Welcome to my website.</h2>
-
-                  <p className="text-pretty">
-                    I&apos;m a{" "}
-                    <span className="text-apple-text">
-                      Workplace Engineer at Capgemini
-                    </span>{" "}
-                    in EUS UK (End User Services), where I focus on our
-                    client&apos;s{" "}
-                    <span className="text-apple-text">Microsoft&nbsp;365</span>{" "}
-                    implementation, design, and support, with the integration
-                    of other platforms.
-                  </p>
-                </div>
+                <ScrollStatement
+                  className="text-[clamp(1.875rem,4.7vw,5rem)] leading-[1.12] font-semibold tracking-[-0.03em] text-[#6e6e73]"
+                  lines={[
+                    { as: "h2", parts: [{ text: "Welcome to my website.", strong: true }] },
+                    {
+                      as: "p",
+                      className: "text-pretty",
+                      parts: [
+                        { text: "I'm a" },
+                        { text: "Workplace Engineer at Capgemini", strong: true },
+                        { text: "in EUS UK (End User Services), where I focus on our client's" },
+                        { text: "Microsoft\u00a0365", strong: true },
+                        { text: "implementation, design, and support, with the integration of other platforms." },
+                      ],
+                    },
+                  ]}
+                />
 
                 <div className="mt-9 sm:mt-12 lg:mt-16 flex flex-wrap items-center gap-x-8 gap-y-2 text-[17px]">
                   <button
@@ -443,7 +327,7 @@ export default function App() {
 
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5">
                 {workExperience.map((exp, idx) => (
-                  <RoleTile key={exp.company} exp={exp} featured={idx === 0} />
+                  <RoleTile key={exp.company} id={`role-${idx}`} exp={exp} featured={idx === 0} />
                 ))}
               </div>
               </div>
@@ -638,7 +522,7 @@ export default function App() {
         <footer className="safe-x bg-apple-bg border-t border-apple-border text-[11px] text-apple-subtext py-8">
           <div className="max-w-[1024px] mx-auto px-4 space-y-3">
             <p className="leading-relaxed">
-              Designed with inspiration from Apple&apos;s executive profiles
+              The Official Portfolio of Zak Farnworth. Designed with inspiration from Apple&apos;s executive profiles
               and developer portals.
             </p>
 

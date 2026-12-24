@@ -21,10 +21,45 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Navigation */
+.nav-glass {
+  background-color: rgba(250, 250, 252, 0.8);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+.nav-panel-height {
+  transition: height 320ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.nav-item-in {
+  animation: nav-item-in 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes nav-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .nav-panel-height {
+    transition: none;
+  }
+  .nav-item-in {
+    animation: none;
+  }
+}
+
 /* Role tiles settle to full size as they scroll into view, where supported. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .tile-rise {
+      transform-origin: top; /* keeps jump links accurate */
       animation: tile-rise linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 45%;
