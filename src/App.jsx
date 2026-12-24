@@ -272,7 +272,7 @@ export default function App() {
 
             {/* WELCOME */}
             <section className="safe-x bg-apple-bg overflow-hidden">
-              <div className="max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16 py-24 sm:py-32 lg:py-48 short:py-16">
+              <div className="max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16 py-16 sm:py-20 lg:py-24 short:py-12">
                 <Reveal
                   as="h2"
                   className="text-[3.25rem] sm:text-[min(7.9vw,8.75rem)] sm:whitespace-nowrap leading-[1.02] font-semibold tracking-[-0.045em] text-apple-text"
