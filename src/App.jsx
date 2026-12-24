@@ -1,14 +1,86 @@
 import React, { useEffect, useState } from "react";
 import {
   ExternalLink,
-  Building2,
   ChevronDown,
-  CheckCircle2,
   ChevronRight,
   Mail,
   Linkedin,
   Github,
 } from "lucide-react";
+
+// The current role spans the full width in black; earlier roles sit side by side.
+function RoleTile({ exp, featured }) {
+  return (
+    <article
+      className={`tile-rise rounded-[28px] px-6 py-10 sm:p-12 xl:p-16 ${
+        featured ? "xl:col-span-2 bg-black text-white" : "bg-apple-bg text-apple-text"
+      }`}
+    >
+      <p
+        className={`text-[17px] font-medium ${
+          featured ? "text-[#a1a1a6]" : "text-[#6e6e73]"
+        }`}
+      >
+        {exp.period}
+        <span className="mx-2" aria-hidden="true">·</span>
+        <span className="whitespace-nowrap">{exp.status}</span>
+      </p>
+
+      <h3
+        className={`mt-4 font-semibold text-balance ${
+          featured
+            ? "text-[clamp(2.75rem,8.4vw,9.25rem)] leading-[1] tracking-[-0.045em]"
+            : "text-[clamp(2.25rem,3.9vw,4rem)] leading-[1.05] tracking-[-0.035em]"
+        }`}
+      >
+        {exp.role}
+      </h3>
+
+      <div
+        className={
+          featured
+            ? "mt-5 lg:mt-10 lg:grid lg:grid-cols-2 lg:gap-8 lg:items-start"
+            : "mt-4"
+        }
+      >
+        <p
+          className={`font-semibold tracking-tight leading-tight ${
+            featured
+              ? "text-2xl sm:text-[32px] text-[#2997ff]"
+              : "text-xl sm:text-2xl text-apple-blue"
+          }`}
+        >
+          {exp.company}
+        </p>
+
+        <p
+          className={`mt-5 text-lg sm:text-[21px] leading-[1.4] max-w-[600px] ${
+            featured ? "lg:mt-0 text-[#a1a1a6]" : "text-[#6e6e73]"
+          }`}
+        >
+          {exp.description}
+        </p>
+      </div>
+
+      <ul
+        className={`mt-12 sm:mt-16 grid gap-x-5 sm:gap-x-8 ${
+          featured ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-1 sm:grid-cols-2"
+        }`}
+      >
+        {exp.highlights.map((item) => (
+          <li
+            key={item}
+            className={`border-t py-4 text-[17px] break-words leading-snug ${
+              featured ? "border-white/20 font-medium" : "border-apple-border"
+            }`}
+          >
+            {item}
+          </li>
+        ))}
+      </ul>
+    </article>
+  );
+}
 
 export default function App() {
   const [activeTab, setActiveTab] = useState("home");
@@ -266,151 +338,91 @@ export default function App() {
         {/* HOME PAGE */}
         {activeTab === "home" && (
           <main>
-            {/* HERO SECTION WITH FADED DESKTOP BACKGROUND */}
-            <section className="relative overflow-hidden bg-black text-white pt-20 pb-24 px-4 text-center border-b border-white/10">
-              {/* Desktop-only Faded Watermark */}
-              <div 
-                aria-hidden="true" 
-                className="hidden md:flex absolute inset-0 items-center justify-center pointer-events-none select-none z-0"
+            {/* HERO */}
+            <section className="bg-black text-white text-center px-5 pt-20 pb-20 sm:pt-28 sm:pb-28">
+              <h1 className="text-[clamp(3.25rem,11.5vw,13rem)] leading-[0.95] font-semibold tracking-[-0.045em] sm:whitespace-nowrap">
+                Zak Farnworth
+              </h1>
+
+              <button
+                onClick={() => scrollToSection("experience")}
+                className="group mt-7 sm:mt-10 inline-flex items-center gap-1.5 text-2xl sm:text-[32px] leading-tight font-medium tracking-tight text-[#2997ff] hover:underline underline-offset-4"
               >
-                <span className="text-[11vw] font-extrabold tracking-tighter text-white/[0.035] whitespace-nowrap uppercase">
-                  Zak Farnworth
-                </span>
-              </div>
+                Workplace Engineer
+                <ChevronDown className="w-6 h-6 sm:w-7 sm:h-7 motion-safe:group-hover:translate-y-0.5 transition-transform" />
+              </button>
 
-              {/* Foreground Hero Content */}
-              <div className="relative z-10 max-w-[800px] mx-auto">
-                <p className="text-xs font-semibold tracking-[0.2em] text-apple-subtext uppercase mb-4">
-                  
-                </p>
-
-                <h1 className="text-4xl sm:text-6xl font-bold tracking-tight mb-4">
-                  Zak Farnworth
-                </h1>
-
-                <div className="inline-block mt-2">
-                  <button
-                    onClick={() => scrollToSection("experience")}
-                    className="group flex items-center justify-center gap-2 text-xl sm:text-2xl font-medium text-[#2997ff] hover:text-[#58a6ff] transition-all bg-white/5 hover:bg-white/10 px-5 py-2.5 rounded-full border border-white/10"
-                  >
-                    <span>Workplace Engineer</span>
-                    <ChevronDown className="w-5 h-5 group-hover:translate-y-0.5 transition-transform text-[#2997ff]" />
-                  </button>
-                </div>
-
-                <p className="text-base sm:text-lg text-apple-subtext max-w-[600px] mx-auto font-normal leading-relaxed mt-6">
-                  Experienced individual, primarily having been in Education, but now in the Enterprise world of Technology.
-                </p>
-              </div>
+              <p className="mt-4 text-lg sm:text-[21px] leading-snug text-[#a1a1a6] max-w-[620px] mx-auto text-balance">
+                Experienced individual, primarily having been in Education, but now in the Enterprise world of Technology.
+              </p>
             </section>
 
-            <section className="py-16 sm:py-24 px-6 max-w-[980px] mx-auto border-b border-gray-200">
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-center">
-                <div className="md:col-span-7 space-y-4 text-left">
-                  <span className="text-xs font-semibold uppercase tracking-widest text-apple-subtext">
-                    Welcome
-                  </span>
-
-                  <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight text-apple-text leading-tight">
-                    Welcome to my website.
+            {/* WELCOME */}
+            <section className="bg-apple-bg overflow-hidden">
+              <div className="max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16 grid grid-cols-1 lg:grid-cols-12 lg:gap-8 lg:min-h-[min(860px,calc(100svh-44px))]">
+                <div className="lg:col-span-7 self-center pt-20 pb-12 lg:py-24">
+                  <h2 className="text-[clamp(3rem,7.2vw,7.5rem)] leading-[0.98] font-semibold tracking-[-0.04em] text-apple-text">
+                    Welcome to my&nbsp;website.
                   </h2>
 
-                  <p className="text-base sm:text-lg text-apple-subtext leading-relaxed max-w-[500px]">
-                    I'm a workplace Engineer at Capgemini in EUS UK (End User
-                    Services), where I focus on our Client's Microsoft 365
+                  <p className="mt-7 lg:mt-10 text-xl sm:text-2xl leading-[1.35] font-medium tracking-[-0.01em] text-[#6e6e73] max-w-[640px]">
+                    I&apos;m a{" "}
+                    <span className="text-apple-text">
+                      Workplace Engineer at Capgemini
+                    </span>{" "}
+                    in EUS UK (End User Services), where I focus on our
+                    client&apos;s{" "}
+                    <span className="text-apple-text">Microsoft 365</span>{" "}
                     implementation, design, and support, with the integration
                     of other platforms.
                   </p>
 
-                  <div className="pt-3">
+                  <div className="mt-8 lg:mt-10 flex flex-wrap items-center gap-x-8 gap-y-4 text-[17px]">
                     <button
                       onClick={() => navigateTo("about")}
-                      className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-medium text-white bg-apple-blue hover:bg-apple-blueHover rounded-full transition-all duration-200 shadow-sm"
+                      className="px-6 py-3 text-white bg-apple-blue hover:bg-apple-blueHover rounded-full transition-colors"
                     >
                       Read about me
-                      <ChevronRight className="w-4 h-4 ml-1" />
+                    </button>
+                    <button
+                      onClick={() => scrollToSection("experience")}
+                      className="inline-flex items-center text-apple-blue hover:underline underline-offset-4"
+                    >
+                      See my experience
+                      <ChevronRight className="w-4 h-4 ml-0.5" />
                     </button>
                   </div>
                 </div>
 
-                <div className="md:col-span-5 flex justify-center md:justify-end">
-                  <div className="w-full max-w-[280px] h-[340px] rounded-2xl overflow-hidden bg-gray-100 shadow-sm border border-black/5">
-                    <img
-                      src="http://downloads.farnworth.org.uk/images/zakfarnworth-official.PNG"
-                      alt="Zak Farnworth"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
+                {/* Portrait stands on the bottom edge of the section */}
+                <div className="lg:col-span-5 relative h-[min(110vw,560px)] lg:h-auto">
+                  <img
+                    src="http://downloads.farnworth.org.uk/images/zakfarnworth-official.PNG"
+                    alt="Zak Farnworth"
+                    className="absolute inset-x-0 bottom-0 w-full h-full lg:h-[88%] object-contain object-bottom mix-blend-multiply"
+                  />
                 </div>
               </div>
             </section>
 
+            {/* EXPERIENCE */}
             <section
               id="experience"
-              className="py-20 px-4 max-w-[840px] mx-auto scroll-mt-16"
+              className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-6 sm:pt-32 sm:pb-8 scroll-mt-11"
             >
-              <div className="text-center mb-14">
-                <span className="text-xs font-semibold text-apple-blue uppercase tracking-wider">
-                  Career Progression
-                </span>
-
-                <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-apple-text mt-1">
-                  Experience &amp; Roles
+              <div className="px-2 sm:px-4 lg:px-8 mb-12 sm:mb-16 lg:flex lg:items-end lg:justify-between lg:gap-12">
+                <h2 className="text-[clamp(2.75rem,6vw,6rem)] leading-none font-semibold tracking-[-0.04em] text-apple-text">
+                  Experience &amp; Roles.
                 </h2>
 
-                <p className="text-sm text-apple-subtext mt-2">
+                <p className="mt-5 lg:mt-0 lg:pb-2 text-xl sm:text-2xl leading-snug font-medium tracking-[-0.01em] text-[#6e6e73] lg:max-w-[340px]">
                   Timeline of technical roles and responsibilities.
                 </p>
               </div>
 
-              <div className="relative border-l-2 border-gray-300 ml-4 sm:ml-32 space-y-12">
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5">
                 {workExperience.map((exp, idx) => (
-                  <div key={idx} className="relative pl-8 sm:pl-10 group">
-                    <div className="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full bg-white border-4 border-apple-blue group-hover:scale-125 transition-transform" />
-
-                    <div className="hidden sm:block absolute -left-36 top-1 text-right w-28">
-                      <span className="text-xs font-semibold font-mono text-apple-subtext">
-                        {exp.period}
-                      </span>
-                    </div>
-
-                    <div className="bg-white rounded-[20px] p-6 sm:p-8 border border-black/[0.08] shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.06)] transition-all">
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                        <span className="sm:hidden text-xs font-mono text-apple-subtext font-medium">
-                          {exp.period}
-                        </span>
-
-                        <span className="text-[10px] uppercase font-semibold tracking-wider px-2.5 py-0.5 rounded-full bg-blue-50 text-apple-blue">
-                          {exp.status}
-                        </span>
-                      </div>
-
-                      <h3 className="text-xl sm:text-2xl font-semibold text-apple-text">
-                        {exp.role}
-                      </h3>
-
-                      <div className="flex items-center text-sm font-medium text-[#515154] mt-1 mb-4">
-                        <Building2 className="w-4 h-4 mr-1.5 text-gray-400" />
-                        {exp.company}
-                      </div>
-
-                      <p className="text-xs sm:text-sm text-apple-subtext leading-relaxed mb-5">
-                        {exp.description}
-                      </p>
-
-                      <div className="space-y-2 border-t border-gray-100 pt-4">
-                        {exp.highlights.map((item, hIdx) => (
-                          <div
-                            key={hIdx}
-                            className="flex items-center text-xs text-[#515154]"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5 text-apple-blue mr-2 flex-shrink-0" />
-                            <span>{item}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
+                  <RoleTile key={exp.company} exp={exp} featured={idx === 0} />
                 ))}
               </div>
             </section>
