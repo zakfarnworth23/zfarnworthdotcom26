@@ -22,12 +22,12 @@ function RoleTile({ id, exp, featured }) {
     <article
       id={id}
       className={`tile-rise scroll-mt-16 rounded-[28px] px-6 py-9 sm:p-12 xl:p-16 ${
-        featured ? "xl:col-span-2 bg-black text-white" : "bg-apple-bg text-apple-text"
+        featured ? "xl:col-span-2 bg-apple-feature text-white" : "bg-apple-bg text-apple-text"
       }`}
     >
       <p
         className={`text-[15px] sm:text-[17px] font-medium ${
-          featured ? "text-[#a1a1a6]" : "text-[#6e6e73]"
+          featured ? "text-[#a1a1a6]" : "text-apple-subtext"
         }`}
       >
         <span className="whitespace-nowrap">{exp.period}</span>{" "}
@@ -63,7 +63,7 @@ function RoleTile({ id, exp, featured }) {
 
         <p
           className={`mt-5 text-lg sm:text-[21px] leading-[1.4] text-pretty max-w-[600px] ${
-            featured ? "lg:mt-0 text-[#a1a1a6]" : "text-[#6e6e73]"
+            featured ? "lg:mt-0 text-[#a1a1a6]" : "text-apple-subtext"
           }`}
         >
           {exp.description}
@@ -94,7 +94,7 @@ function RoleTile({ id, exp, featured }) {
           onClick={() => setExpanded((open) => !open)}
           aria-expanded={expanded}
           aria-label={`${expanded ? "Show fewer" : "Show all"} highlights for ${exp.role}`}
-          className="sm:hidden mt-3 w-full min-h-[48px] rounded-full bg-black/[0.06] text-[17px] font-medium text-apple-blue"
+          className="sm:hidden mt-3 w-full min-h-[48px] rounded-full bg-black/[0.06] dark:bg-white/10 text-[17px] font-medium text-apple-blue"
         >
           {expanded ? "Show less" : `Show all ${exp.highlights.length}`}
         </button>
@@ -238,7 +238,7 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-white text-apple-text font-sans">
+    <div className="min-h-screen bg-apple-page text-apple-text font-sans">
       <Nav
         items={navItems}
         activeId={activeTab === "about" ? "about" : "overview"}
@@ -274,7 +274,7 @@ export default function App() {
             <section className="safe-x bg-apple-bg">
               <div className="max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16 py-20 sm:py-28 lg:py-40 short:py-14">
                 <ScrollStatement
-                  className="text-[clamp(1.875rem,4.7vw,5rem)] leading-[1.12] font-semibold tracking-[-0.03em] text-[#6e6e73]"
+                  className="text-[clamp(1.875rem,4.7vw,5rem)] leading-[1.12] font-semibold tracking-[-0.03em] text-apple-subtext"
                   lines={[
                     { as: "h2", parts: [{ text: "Welcome to my website.", strong: true }] },
                     {
@@ -294,7 +294,7 @@ export default function App() {
                 <div className="mt-9 sm:mt-12 lg:mt-16 flex flex-wrap items-center gap-x-8 gap-y-2 text-[17px]">
                   <button
                     onClick={() => navigateTo("about")}
-                    className="px-6 min-h-[48px] text-white bg-apple-blue hover:bg-apple-blueHover rounded-full transition-colors"
+                    className="px-6 min-h-[48px] text-white bg-apple-button hover:bg-apple-buttonHover rounded-full transition-colors"
                   >
                     Read about me
                   </button>
@@ -320,7 +320,7 @@ export default function App() {
                   Experience &amp; Roles.
                 </h2>
 
-                <p className="mt-5 lg:mt-0 lg:pb-2 text-xl sm:text-2xl leading-snug font-medium tracking-[-0.01em] text-[#6e6e73] lg:max-w-[340px]">
+                <p className="mt-5 lg:mt-0 lg:pb-2 text-xl sm:text-2xl leading-snug font-medium tracking-[-0.01em] text-apple-subtext lg:max-w-[340px]">
                   Timeline of technical roles and responsibilities.
                 </p>
               </div>
@@ -334,7 +334,7 @@ export default function App() {
             </section>
 
             <section id="contact" className="safe-x scroll-mt-11">
-              <div className="py-20 px-4 max-w-[980px] mx-auto md:border-t border-gray-200">
+              <div className="py-20 px-4 max-w-[980px] mx-auto md:border-t border-apple-border">
               <div className="text-center mb-10 md:mb-12">
                 <span className="text-xs font-semibold text-apple-blue uppercase tracking-wider">
                   Get In Touch
@@ -344,7 +344,7 @@ export default function App() {
                   Connect &amp; Reach Out
                 </h2>
 
-                <p className="text-[17px] md:text-sm text-[#6e6e73] md:text-apple-subtext mt-3 md:mt-2 max-w-md mx-auto">
+                <p className="text-[17px] md:text-sm text-apple-subtext mt-3 md:mt-2 max-w-md mx-auto">
                   Direct channels for professional inquiries, engineering
                   discussions, or networking.
                 </p>
@@ -353,11 +353,11 @@ export default function App() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-6">
                 <a
                   href="mailto:mailer@farnworth.org.uk"
-                  className="group bg-white p-5 md:p-8 rounded-2xl border border-black/[0.08] shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all flex items-center md:items-stretch md:flex-col justify-between gap-4 md:gap-0"
+                  className="group bg-apple-card p-5 md:p-8 rounded-2xl border border-black/[0.08] dark:border-white/10 shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all flex items-center md:items-stretch md:flex-col justify-between gap-4 md:gap-0"
                   aria-label="Send an email to Zak Farnworth"
                 >
                   <div className="flex md:block items-center gap-4 min-w-0">
-                    <div className="flex-shrink-0 w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-apple-blue md:mb-6 group-hover:scale-110 transition-transform">
+                    <div className="flex-shrink-0 w-12 h-12 rounded-full bg-apple-blue/10 flex items-center justify-center text-apple-blue md:mb-6 group-hover:scale-110 transition-transform">
                       <Mail className="w-6 h-6" />
                     </div>
 
@@ -382,11 +382,11 @@ export default function App() {
                   href="https://linkedin.com/in/zakfarnworth"
                   target="_blank"
                   rel="noreferrer"
-                  className="group bg-white p-5 md:p-8 rounded-2xl border border-black/[0.08] shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all flex items-center md:items-stretch md:flex-col justify-between gap-4 md:gap-0"
+                  className="group bg-apple-card p-5 md:p-8 rounded-2xl border border-black/[0.08] dark:border-white/10 shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all flex items-center md:items-stretch md:flex-col justify-between gap-4 md:gap-0"
                   aria-label="Visit Zak Farnworth's LinkedIn Profile"
                 >
                   <div className="flex md:block items-center gap-4 min-w-0">
-                    <div className="flex-shrink-0 w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-apple-blue md:mb-6 group-hover:scale-110 transition-transform">
+                    <div className="flex-shrink-0 w-12 h-12 rounded-full bg-apple-blue/10 flex items-center justify-center text-apple-blue md:mb-6 group-hover:scale-110 transition-transform">
                       <Linkedin className="w-6 h-6" />
                     </div>
 
@@ -411,11 +411,11 @@ export default function App() {
                   href="https://github.com"
                   target="_blank"
                   rel="noreferrer"
-                  className="group bg-white p-5 md:p-8 rounded-2xl border border-black/[0.08] shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all flex items-center md:items-stretch md:flex-col justify-between gap-4 md:gap-0"
+                  className="group bg-apple-card p-5 md:p-8 rounded-2xl border border-black/[0.08] dark:border-white/10 shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all flex items-center md:items-stretch md:flex-col justify-between gap-4 md:gap-0"
                   aria-label="Visit Zak Farnworth's GitHub Profile"
                 >
                   <div className="flex md:block items-center gap-4 min-w-0">
-                    <div className="flex-shrink-0 w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-apple-blue md:mb-6 group-hover:scale-110 transition-transform">
+                    <div className="flex-shrink-0 w-12 h-12 rounded-full bg-apple-blue/10 flex items-center justify-center text-apple-blue md:mb-6 group-hover:scale-110 transition-transform">
                       <Github className="w-6 h-6" />
                     </div>
 
@@ -443,7 +443,7 @@ export default function App() {
 
         {/* ABOUT PAGE */}
         {activeTab === "about" && (
-          <main className="bg-white pb-16">
+          <main className="bg-apple-page pb-16">
             <section className="safe-x bg-apple-bg">
               <div className="max-w-[980px] mx-auto px-6 pt-5">
                 <div className="pb-2">
@@ -459,7 +459,7 @@ export default function App() {
                         Zak Farnworth
                       </h1>
 
-                      <p className="text-xl sm:text-2xl md:text-[24px] leading-[1.16667] font-normal tracking-[0.009em] text-[#6e6e73] antialiased">
+                      <p className="text-xl sm:text-2xl md:text-[24px] leading-[1.16667] font-normal tracking-[0.009em] text-apple-subtext antialiased">
                         Workplace Engineer
                       </p>
                     </div>
@@ -469,7 +469,7 @@ export default function App() {
                         <img
                           src="https://downloads.farnworth.org.uk/images/21B46300-6FD8-415E-A391-DA99E16B550F_1_201_a.jpeg"
                           alt="Zak Farnworth Portrait"
-                          className="block w-auto h-full max-h-[300px] object-contain object-bottom mix-blend-multiply"
+                          className="block w-auto h-full max-h-[300px] object-contain object-bottom mix-blend-multiply dark:mix-blend-normal dark:rounded-t-2xl"
                         />
                       </div>
                     </div>
@@ -478,7 +478,7 @@ export default function App() {
               </div>
             </section>
 
-            <section className="safe-x bg-white pt-2 sm:pt-4">
+            <section className="safe-x bg-apple-page pt-2 sm:pt-4">
               <div className="max-w-[980px] mx-auto px-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-14 text-apple-text text-sm sm:text-base leading-relaxed">
                   <div className="space-y-5">
@@ -532,7 +532,7 @@ export default function App() {
                 rights reserved.
               </div>
 
-              <div className="flex space-x-4 text-[#515154]">
+              <div className="flex space-x-4 text-apple-subtext">
                 <a
                   href="mailto:mailer@farnworth.org.uk"
                   className="hover:underline py-3 -my-3"
@@ -540,7 +540,7 @@ export default function App() {
                   Email
                 </a>
 
-                <span className="text-gray-300">|</span>
+                <span className="text-apple-border">|</span>
 
                 <a
                   href="https://linkedin.com/in/zakfarnworth"
@@ -551,7 +551,7 @@ export default function App() {
                   LinkedIn
                 </a>
 
-                <span className="text-gray-300">|</span>
+                <span className="text-apple-border">|</span>
 
                 <a
                   href="https://github.com"

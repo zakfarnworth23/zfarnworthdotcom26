@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
 /**
@@ -11,12 +11,18 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 export default function Nav({ items, activeId, onHome }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [openPanel, setOpenPanel] = useState(null);
-  const [panelHeight, setPanelHeight] = useState(0);
-  const panelRef = useRef(null);
+  // Stays on the last panel while it slides shut, so it doesn't empty mid-way.
+  const [shownPanel, setShownPanel] = useState(null);
   const headerRef = useRef(null);
   const hoverTimer = useRef(null);
 
-  const panel = items.find((item) => item.id === openPanel)?.panel;
+  const panel = items.find((item) => item.id === shownPanel)?.panel;
+  const panelOpen = openPanel !== null;
+
+  const showPanel = (id) => {
+    if (id) setShownPanel(id);
+    setOpenPanel(id);
+  };
 
   const closeAll = () => {
     clearTimeout(hoverTimer.current);
@@ -47,15 +53,11 @@ export default function Nav({ items, activeId, onHome }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  useLayoutEffect(() => {
-    setPanelHeight(panel ? panelRef.current.scrollHeight : 0);
-  }, [openPanel]);
-
   // Small delay so brushing past the bar doesn't open or swap panels.
   const hoverPanel = (event, id) => {
     if (event.pointerType !== "mouse") return;
     clearTimeout(hoverTimer.current);
-    hoverTimer.current = setTimeout(() => setOpenPanel(id), id ? 90 : 160);
+    hoverTimer.current = setTimeout(() => showPanel(id), id ? 50 : 140);
   };
 
   const linkProps = ({ href, onSelect }) =>
@@ -82,10 +84,18 @@ export default function Nav({ items, activeId, onHome }) {
             setOpenPanel(null);
           }
         }}
-        className={`safe-x fixed inset-x-0 top-0 z-50 text-[#1d1d1f] transition-colors duration-300 ${
-          menuOpen || panel ? "bg-[#fafafc]" : "nav-glass"
-        }`}
+        className="fixed inset-x-0 top-0 z-50 text-apple-text"
       >
+        {/* The blur layer never changes; a solid layer fades in over it. */}
+        <div aria-hidden="true" className="nav-glass absolute inset-x-0 top-0 h-11" />
+        <div
+          aria-hidden="true"
+          className={`absolute inset-x-0 top-0 h-11 bg-apple-nav transition-opacity duration-200 ${
+            menuOpen || panelOpen ? "opacity-100" : "opacity-0"
+          }`}
+        />
+
+        <div className="safe-x relative z-10">
         <nav
           aria-label="Main"
           className="max-w-[1024px] mx-auto h-11 px-4 flex items-center justify-between text-xs tracking-[-0.01em]"
@@ -116,8 +126,8 @@ export default function Nav({ items, activeId, onHome }) {
                   <Tag
                     {...linkProps(item)}
                     aria-current={activeId === item.id ? "page" : undefined}
-                    className={`h-11 px-3 flex items-center transition-colors hover:text-black ${
-                      activeId === item.id || isOpen ? "text-black" : "text-black/70"
+                    className={`h-11 px-3 flex items-center transition-colors hover:text-apple-text ${
+                      activeId === item.id || isOpen ? "text-apple-text" : "text-apple-text/70"
                     }`}
                   >
                     {item.label}
@@ -128,7 +138,7 @@ export default function Nav({ items, activeId, onHome }) {
                       aria-label={`${item.label} menu`}
                       aria-expanded={isOpen}
                       aria-controls="nav-panel"
-                      onClick={() => setOpenPanel(isOpen ? null : item.id)}
+                      onClick={() => showPanel(isOpen ? null : item.id)}
                       className="absolute -right-2 w-5 h-5 grid place-items-center opacity-0 pointer-events-none focus-visible:opacity-100"
                     >
                       <ChevronDown className="w-3 h-3" />
@@ -156,20 +166,26 @@ export default function Nav({ items, activeId, onHome }) {
             ))}
           </button>
         </nav>
+        </div>
 
-        {/* DROP-DOWN PANEL */}
+        {/* DROP-DOWN PANEL: slides out from behind the bar */}
         <div
           id="nav-panel"
-          className="hidden md:block absolute inset-x-0 top-11 overflow-hidden bg-[#fafafc] nav-panel-height"
-          style={{ height: panelHeight }}
+          className={`hidden md:block absolute inset-x-0 top-11 overflow-hidden transition-[visibility] duration-300 ${
+            panelOpen ? "visible" : "invisible"
+          }`}
         >
-          <div ref={panelRef}>
+          <div
+            className={`nav-panel safe-x bg-apple-nav ${
+              panelOpen ? "translate-y-0" : "-translate-y-full"
+            }`}
+          >
             {panel && (
               <div
-                key={openPanel}
+                key={shownPanel}
                 className="max-w-[1024px] mx-auto px-4 pt-10 pb-16 short:pt-5 short:pb-8"
               >
-                <p className="nav-item-in text-xs text-[#6e6e73]">{panel.title}</p>
+                <p className="nav-item-in text-xs text-apple-text/70">{panel.title}</p>
                 <ul className="mt-3">
                   {panel.links.map((link, i) => {
                     const Tag = link.href ? "a" : "button";
@@ -185,7 +201,7 @@ export default function Nav({ items, activeId, onHome }) {
                         >
                           {link.label}
                           {link.detail && (
-                            <span className="text-[17px] font-normal tracking-normal text-[#6e6e73]">
+                            <span className="text-[17px] font-normal tracking-normal text-apple-text/70">
                               {link.detail}
                             </span>
                           )}
@@ -200,19 +216,19 @@ export default function Nav({ items, activeId, onHome }) {
         </div>
       </header>
 
-      {/* Blurs the page behind an open panel */}
+      {/* Dims the page behind an open panel */}
       <div
         aria-hidden="true"
         onClick={closeAll}
-        className={`hidden md:block fixed inset-0 z-40 bg-[#e8e8ed]/40 backdrop-blur-xl transition-[opacity,visibility] duration-300 ${
-          panel ? "opacity-100 visible" : "opacity-0 invisible"
+        className={`hidden md:block fixed inset-0 z-40 bg-black/40 dark:bg-black/70 transition-[opacity,visibility] duration-300 ${
+          panelOpen ? "opacity-100 visible" : "opacity-0 invisible"
         }`}
       />
 
       {/* MOBILE MENU */}
       <div
         id="mobile-menu"
-        className={`md:hidden safe-x fixed inset-0 z-40 pt-11 bg-[#fafafc] overflow-y-auto overscroll-contain transition-[opacity,visibility] duration-300 ${
+        className={`md:hidden safe-x fixed inset-0 z-40 pt-11 bg-apple-nav overflow-y-auto overscroll-contain transition-[opacity,visibility] duration-300 ${
           menuOpen ? "opacity-100 visible" : "opacity-0 invisible"
         }`}
       >
@@ -231,7 +247,7 @@ export default function Nav({ items, activeId, onHome }) {
                   className="group w-full min-h-[52px] short:min-h-[44px] flex items-center justify-between text-left text-[28px] short:text-2xl font-semibold tracking-[-0.02em]"
                 >
                   {item.label}
-                  <ChevronRight className="w-5 h-5 text-[#86868b]" />
+                  <ChevronRight className="w-5 h-5 text-apple-text/70" />
                 </Tag>
               </li>
             );

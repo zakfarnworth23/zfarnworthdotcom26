@@ -32,7 +32,9 @@ export default function ScrollStatement({ lines, className }) {
         : progress * (words.length + SPREAD);
       words.forEach((word, i) => {
         const amount = Math.min(1, Math.max(0, (lit - i) / SPREAD));
-        word.style.opacity = DIM + (1 - DIM) * amount;
+        // Repaint only the few words that are changing.
+        const opacity = (DIM + (1 - DIM) * amount).toFixed(2);
+        if (word.style.opacity !== String(Number(opacity))) word.style.opacity = opacity;
       });
     };
     const schedule = () => {

@@ -2,6 +2,36 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Follows the device's light or dark setting. */
+:root {
+  color-scheme: light dark;
+  --page: 255 255 255;
+  --bg: 245 245 247;
+  --card: 255 255 255;
+  --nav: 232 232 237;
+  --nav-opacity: 0.72;
+  --feature: 0 0 0;
+  --text: 29 29 31;
+  --subtext: 110 110 115;
+  --blue: 0 102 204;
+  --border: 210 210 215;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: 0 0 0;
+    --bg: 22 22 23;
+    --card: 29 29 31;
+    --nav: 22 22 23;
+    --nav-opacity: 0.92;
+    --feature: 29 29 31;
+    --text: 245 245 247;
+    --subtext: 161 161 166;
+    --blue: 41 151 255;
+    --border: 66 66 69;
+  }
+}
+
 @layer utilities {
   /* Keeps content clear of the notch or camera while backgrounds run edge to edge. */
   .safe-x {
@@ -23,13 +53,17 @@ html {
 
 /* Navigation */
 .nav-glass {
-  background-color: rgba(250, 250, 252, 0.8);
+  background-color: rgb(var(--nav) / var(--nav-opacity));
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
 }
 
-.nav-panel-height {
-  transition: height 320ms cubic-bezier(0.4, 0, 0.2, 1);
+/* Only transform and opacity are animated here, so the browser can run it on
+   the GPU. Avoid animating height or a full-page backdrop blur: both drop
+   frames on high-resolution screens. */
+.nav-panel {
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform;
 }
 
 .nav-item-in {
@@ -47,7 +81,7 @@ html {
   html {
     scroll-behavior: auto;
   }
-  .nav-panel-height {
+  .nav-panel {
     transition: none;
   }
   .nav-item-in {
