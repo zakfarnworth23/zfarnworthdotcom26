@@ -8,7 +8,7 @@ import {
   Github,
 } from "lucide-react";
 import Nav from "./Nav.jsx";
-import ScrollStatement from "./ScrollStatement.jsx";
+import Reveal, { RevealWords } from "./Reveal.jsx";
 
 const PHONE_HIGHLIGHTS = 6;
 
@@ -271,41 +271,49 @@ export default function App() {
             </section>
 
             {/* WELCOME */}
-            <section className="safe-x bg-apple-bg">
-              <div className="max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16 py-20 sm:py-28 lg:py-40 short:py-14">
-                <ScrollStatement
-                  className="text-[clamp(1.875rem,4.7vw,5rem)] leading-[1.12] font-semibold tracking-[-0.03em] text-apple-subtext"
-                  lines={[
-                    { as: "h2", parts: [{ text: "Welcome to my website.", strong: true }] },
-                    {
-                      as: "p",
-                      className: "text-pretty",
-                      parts: [
-                        { text: "I'm a" },
-                        { text: "Workplace Engineer at Capgemini", strong: true },
-                        { text: "in EUS UK (End User Services), where I focus on our client's" },
-                        { text: "Microsoft\u00a0365", strong: true },
-                        { text: "implementation, design, and support, with the integration of other platforms." },
-                      ],
-                    },
-                  ]}
-                />
+            <section className="safe-x bg-apple-bg overflow-hidden">
+              <div className="max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16 py-24 sm:py-32 lg:py-48 short:py-16">
+                <Reveal
+                  as="h2"
+                  className="text-[clamp(3.25rem,8.4vw,9rem)] leading-[1.02] font-semibold tracking-[-0.045em] text-apple-text"
+                >
+                  <RevealWords text="Welcome to my website." />
+                </Reveal>
 
-                <div className="mt-9 sm:mt-12 lg:mt-16 flex flex-wrap items-center gap-x-8 gap-y-2 text-[17px]">
-                  <button
-                    onClick={() => navigateTo("about")}
-                    className="px-6 min-h-[48px] text-white bg-apple-button hover:bg-apple-buttonHover rounded-full transition-colors"
-                  >
-                    Read about me
-                  </button>
-                  <button
-                    onClick={() => scrollToSection("experience")}
-                    className="inline-flex items-center min-h-[48px] text-apple-blue hover:underline underline-offset-4"
-                  >
-                    See my experience
-                    <ChevronRight className="w-4 h-4 ml-0.5" />
-                  </button>
-                </div>
+                <Reveal className="mt-10 sm:mt-14 lg:mt-24 lg:grid lg:grid-cols-2 lg:gap-8">
+                  <div className="lg:col-start-2 max-w-[680px]">
+                    <p className="reveal-item text-[21px] sm:text-[26px] lg:text-[30px] leading-[1.5] sm:leading-[1.45] font-medium tracking-[-0.012em] text-apple-subtext text-pretty">
+                      I&apos;m a{" "}
+                      <span className="text-apple-text">
+                        Workplace Engineer at Capgemini
+                      </span>{" "}
+                      in EUS UK (End User Services), where I focus on our
+                      client&apos;s{" "}
+                      <span className="text-apple-text">Microsoft&nbsp;365</span>{" "}
+                      implementation, design, and support, with the integration
+                      of other platforms.
+                    </p>
+
+                    <div
+                      className="reveal-item mt-10 sm:mt-12 flex flex-wrap items-center gap-x-8 gap-y-3 text-[17px]"
+                      style={{ transitionDelay: "140ms" }}
+                    >
+                      <button
+                        onClick={() => navigateTo("about")}
+                        className="px-6 min-h-[48px] text-white bg-apple-button hover:bg-apple-buttonHover rounded-full transition-colors"
+                      >
+                        Read about me
+                      </button>
+                      <button
+                        onClick={() => scrollToSection("experience")}
+                        className="inline-flex items-center min-h-[48px] text-apple-blue hover:underline underline-offset-4"
+                      >
+                        See my experience
+                        <ChevronRight className="w-4 h-4 ml-0.5" />
+                      </button>
+                    </div>
+                  </div>
+                </Reveal>
               </div>
             </section>
 

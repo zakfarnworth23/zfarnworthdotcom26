@@ -89,6 +89,21 @@ html {
   }
 }
 
+/* One-time entrance used by src/Reveal.jsx */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-item {
+    opacity: 0;
+    transform: translateY(36px);
+    transition:
+      opacity 900ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 1100ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .is-revealed .reveal-item {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* Role tiles settle to full size as they scroll into view, where supported. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
