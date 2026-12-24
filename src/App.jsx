@@ -275,14 +275,13 @@ export default function App() {
               <div className="max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16 py-24 sm:py-32 lg:py-48 short:py-16">
                 <Reveal
                   as="h2"
-                  className="text-[clamp(3.25rem,8.4vw,9rem)] leading-[1.02] font-semibold tracking-[-0.045em] text-apple-text"
+                  className="text-[3.25rem] sm:text-[min(7.9vw,8.75rem)] sm:whitespace-nowrap leading-[1.02] font-semibold tracking-[-0.045em] text-apple-text"
                 >
                   <RevealWords text="Welcome to my website." />
                 </Reveal>
 
-                <Reveal className="mt-10 sm:mt-14 lg:mt-24 lg:grid lg:grid-cols-2 lg:gap-8">
-                  <div className="lg:col-start-2 max-w-[680px]">
-                    <p className="reveal-item text-[21px] sm:text-[26px] lg:text-[30px] leading-[1.5] sm:leading-[1.45] font-medium tracking-[-0.012em] text-apple-subtext text-pretty">
+                <Reveal className="mt-10 sm:mt-14 lg:mt-16">
+                    <p className="reveal-item text-[21px] sm:text-[26px] lg:text-[clamp(1.75rem,2.6vw,2.75rem)] leading-[1.5] sm:leading-[1.45] font-medium tracking-[-0.012em] text-apple-subtext text-pretty">
                       I&apos;m a{" "}
                       <span className="text-apple-text">
                         Workplace Engineer at Capgemini
@@ -295,7 +294,7 @@ export default function App() {
                     </p>
 
                     <div
-                      className="reveal-item mt-10 sm:mt-12 flex flex-wrap items-center gap-x-8 gap-y-3 text-[17px]"
+                      className="reveal-item mt-10 sm:mt-12 lg:mt-14 flex flex-wrap items-center gap-x-8 gap-y-3 text-[17px]"
                       style={{ transitionDelay: "140ms" }}
                     >
                       <button
@@ -312,7 +311,6 @@ export default function App() {
                         <ChevronRight className="w-4 h-4 ml-0.5" />
                       </button>
                     </div>
-                  </div>
                 </Reveal>
               </div>
             </section>
