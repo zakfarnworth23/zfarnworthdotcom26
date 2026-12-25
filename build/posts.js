@@ -1,8 +1,6 @@
 // Build step for Projects & News: fetches posts from Storyblok, gives the
 // pages a list of them, and writes one HTML file per post so each has its own
 // address, title and link preview.
-import { samplePosts } from './sample-posts.js';
-
 const API = process.env.STORYBLOK_API_URL || 'https://api.storyblok.com/v2/cdn';
 const LIVE = process.env.VERCEL_ENV === 'production';
 
@@ -28,8 +26,8 @@ async function fetchPosts(token) {
 
 export async function loadPosts() {
   const token = process.env.STORYBLOK_TOKEN;
-  // Samples never reach the live site.
-  const stories = token ? await fetchPosts(token) : LIVE ? [] : samplePosts;
+  // Without a token the site still builds, just with no Projects section.
+  const stories = token ? await fetchPosts(token) : [];
   return stories
     .filter((story) => story.content?.component === 'post' && /^[\w-]+$/.test(story.slug))
     .sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
