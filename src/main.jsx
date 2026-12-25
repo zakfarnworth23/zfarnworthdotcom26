@@ -6,6 +6,9 @@ import "./index.css";
 const pages = {
   home: () => import("./pages/Home.jsx"),
   about: () => import("./pages/About.jsx"),
+  projects: () => import("./pages/Projects.jsx"),
+  post: () => import("./pages/Post.jsx"),
+  preview: () => import("./pages/Preview.jsx"),
 };
 
 const root = document.getElementById("root");

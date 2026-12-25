@@ -1,0 +1,76 @@
+// What you can fill in for a post and for each design block in the Storyblok
+// editor. Sent to Storyblok by setup.js. How each one looks is in
+// src/components/Blocks.jsx; keep the two in step.
+const fields = (schema) =>
+  Object.fromEntries(Object.entries(schema).map(([name, field], pos) => [name, { pos, ...field }]));
+
+const image = { type: 'asset', filetypes: ['images'] };
+const block = (name, display_name, schema) => ({
+  name, display_name, is_root: false, is_nestable: true, schema: fields(schema),
+});
+
+const postBlocks = [
+  block('headline', 'Headline', { text: { type: 'text', required: true } }),
+  block('text', 'Text', { content: { type: 'richtext' } }),
+  block('quote', 'Quote', { text: { type: 'textarea', required: true }, by: { type: 'text', display_name: 'Who said it' } }),
+  block('image', 'Image', {
+    image: { ...image, required: true },
+    caption: { type: 'text' },
+    wide: { type: 'boolean', display_name: 'Full width' },
+  }),
+  block('gallery', 'Photo gallery', { images: { type: 'multiasset', filetypes: ['images'] } }),
+  block('video', 'Video', {
+    url: { type: 'text', required: true, display_name: 'Video link', description: 'YouTube, Vimeo, or a link to an .mp4 file' },
+    caption: { type: 'text' },
+  }),
+  block('split', 'Image and text', {
+    image,
+    heading: { type: 'text' },
+    text: { type: 'richtext' },
+    flip: { type: 'boolean', display_name: 'Put the image on the right' },
+  }),
+  block('specs', 'Tech used', {
+    title: { type: 'text', description: 'Shows "Built with" if left empty' },
+    items: { type: 'textarea', description: 'One per line' },
+  }),
+  block('buttons', 'Buttons', {
+    items: { type: 'bloks', restrict_components: true, component_whitelist: ['button'] },
+  }),
+];
+
+const button = block('button', 'Button', {
+  label: { type: 'text', required: true },
+  link: { type: 'multilink', allow_target_blank: false, email_link_type: true },
+  quiet: { type: 'boolean', display_name: 'Show as a plain link' },
+});
+
+const post = {
+  name: 'post',
+  display_name: 'Post',
+  is_root: true,
+  is_nestable: false,
+  schema: fields({
+    title: { type: 'text', required: true },
+    type: {
+      type: 'option',
+      required: true,
+      default_value: 'project',
+      options: [
+        { name: 'Project', value: 'project' },
+        { name: 'News', value: 'news' },
+        { name: 'Announcement', value: 'announcement' },
+      ],
+    },
+    date: { type: 'datetime', disable_time: true },
+    summary: { type: 'textarea', description: 'One or two sentences, shown under the title and in lists' },
+    cover: { ...image, display_name: 'Cover image' },
+    body: {
+      type: 'bloks',
+      display_name: 'Design blocks',
+      restrict_components: true,
+      component_whitelist: postBlocks.map(({ name }) => name),
+    },
+  }),
+};
+
+export const components = [button, ...postBlocks, post];

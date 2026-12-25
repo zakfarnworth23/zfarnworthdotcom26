@@ -118,6 +118,58 @@ html {
   }
 }
 
+/* Formatted text from Storyblok (src/components/RichText.jsx) */
+.prose {
+  @apply text-[19px] sm:text-[21px] leading-[1.55] tracking-[-0.01em];
+}
+.prose > * + * {
+  @apply mt-6;
+}
+.prose :is(h2, h3, h4) {
+  @apply font-semibold tracking-[-0.025em] leading-tight text-2xl sm:text-[28px];
+}
+.prose > * + :is(h2, h3, h4) {
+  @apply mt-12;
+}
+.prose a {
+  @apply text-apple-blue underline underline-offset-4;
+}
+.prose ul {
+  @apply list-disc pl-6;
+}
+.prose ol {
+  @apply list-decimal pl-6;
+}
+.prose li + li {
+  @apply mt-2;
+}
+.prose blockquote {
+  @apply border-l-2 border-apple-border pl-6 text-apple-subtext;
+}
+.prose hr {
+  @apply border-apple-border;
+}
+.prose img {
+  @apply rounded-[20px];
+}
+.prose code {
+  @apply font-mono text-[0.88em] bg-apple-bg rounded px-1.5 py-0.5;
+}
+.prose pre {
+  @apply bg-apple-bg rounded-[20px] p-5 sm:p-6 overflow-x-auto;
+}
+.prose pre code {
+  @apply bg-transparent p-0;
+}
+
+.gallery {
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 24px;
+}
+.gallery > li {
+  scroll-snap-align: start;
+}
+
 /* One-time entrance used by src/Reveal.jsx */
 @media (prefers-reduced-motion: no-preference) {
   .reveal-item {

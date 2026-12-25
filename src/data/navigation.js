@@ -1,4 +1,6 @@
+import posts from "virtual:posts";
 import { workExperience } from "./experience.js";
+import { typeNames } from "../storyblok.js";
 
 export const navItems = [
   { id: "overview", label: "Overview", href: "/" },
@@ -15,6 +17,24 @@ export const navItems = [
       })),
     },
   },
+  // Appears once there is something to show.
+  ...(posts.length
+    ? [
+        {
+          id: "projects",
+          label: "Projects",
+          href: "/projects",
+          panel: {
+            title: "Latest",
+            links: posts.slice(0, 3).map((post) => ({
+              label: post.title,
+              detail: typeNames[post.type],
+              href: `/projects/${post.slug}`,
+            })),
+          },
+        },
+      ]
+    : []),
   { id: "about", label: "About", href: "/about" },
   {
     id: "connect",

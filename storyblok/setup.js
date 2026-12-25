@@ -1,0 +1,38 @@
+// Sets up a Storyblok space for this site: creates or updates the post type
+// and design blocks, and adds the "projects" folder. Safe to run again after
+// changing components.js; it never touches your posts.
+//
+//   STORYBLOK_SPACE_ID=... STORYBLOK_MANAGEMENT_TOKEN=... node storyblok/setup.js
+import { components } from './components.js';
+
+const { STORYBLOK_SPACE_ID: space, STORYBLOK_MANAGEMENT_TOKEN: token } = process.env;
+const host = process.env.STORYBLOK_MANAGEMENT_URL || 'https://mapi.storyblok.com/v1';
+if (!space || !token) throw new Error('Set STORYBLOK_SPACE_ID and STORYBLOK_MANAGEMENT_TOKEN');
+
+async function call(method, path, body) {
+  const response = await fetch(`${host}/spaces/${space}/${path}`, {
+    method,
+    headers: { Authorization: token, 'Content-Type': 'application/json' },
+    body: body && JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`${method} ${path}: ${response.status} ${await response.text()}`);
+  // The free plan allows a few requests a second.
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  return response.json();
+}
+
+const existing = (await call('GET', 'components/')).components;
+for (const component of components) {
+  const match = existing.find(({ name }) => name === component.name);
+  if (match) await call('PUT', `components/${match.id}`, { component });
+  else await call('POST', 'components/', { component });
+  console.log(`${match ? 'Updated' : 'Created'} ${component.display_name}`);
+}
+
+const { stories } = await call('GET', 'stories/?with_slug=projects');
+if (!stories.length) {
+  await call('POST', 'stories/', {
+    story: { name: 'Projects', slug: 'projects', is_folder: true, default_root: 'post' },
+  });
+  console.log('Created the Projects folder');
+}

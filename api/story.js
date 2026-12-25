@@ -1,0 +1,34 @@
+// Gives the Storyblok editor a draft post to show on /preview. Runs on Vercel,
+// so the Storyblok token never reaches the browser. Only answers requests that
+// carry the signature Storyblok adds when it opens the page in its editor.
+import { createHash, timingSafeEqual } from 'node:crypto';
+
+const API = process.env.STORYBLOK_API_URL || 'https://api.storyblok.com/v2/cdn';
+const reply = (status, body) =>
+  Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+
+export async function GET(request) {
+  const token = process.env.STORYBLOK_TOKEN;
+  if (!token) return reply(503, { error: 'STORYBLOK_TOKEN is not set for this site' });
+
+  const params = new URL(request.url).searchParams;
+  const space = params.get('_storyblok_tk[space_id]') || '';
+  const timestamp = params.get('_storyblok_tk[timestamp]') || '';
+  const given = Buffer.from(params.get('_storyblok_tk[token]') || '');
+  const expected = Buffer.from(
+    createHash('sha1').update(`${space}:${token}:${timestamp}`).digest('hex')
+  );
+  const recent = Number(timestamp) > Date.now() / 1000 - 3600;
+  if (!recent || given.length !== expected.length || !timingSafeEqual(given, expected)) {
+    return reply(403, { error: 'Open this page from the Storyblok editor' });
+  }
+
+  const slug = (params.get('slug') || '').replace(/^\/|\/$/g, '');
+  if (!/^[\w-]+(\/[\w-]+)*$/.test(slug)) return reply(400, { error: 'Unknown post' });
+
+  const query = new URLSearchParams({ token, version: 'draft', cv: String(Date.now()) });
+  const response = await fetch(`${API}/stories/${slug}?${query}`);
+  if (!response.ok) return reply(response.status, { error: 'Storyblok could not find this post' });
+  const { story } = await response.json();
+  return reply(200, { story });
+}
