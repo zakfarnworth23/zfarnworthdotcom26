@@ -5,10 +5,10 @@ import { ChevronDown, ChevronRight } from "lucide-react";
  * Global navigation: a translucent bar with drop-down panels on wide screens
  * and a full-screen menu on phones.
  *
- * Each item is { id, label, onSelect | href, panel? }, where a panel is
- * { title, links: [{ label, detail?, onSelect | href }] }.
+ * Each item is { id, label, href, panel? }, where a panel is
+ * { title, links: [{ label, detail?, href }] }.
  */
-export default function Nav({ items, activeId, onHome }) {
+export default function Nav({ items, activeId }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [openPanel, setOpenPanel] = useState(null);
   // Stays on the last panel while it slides shut, so it doesn't empty mid-way.
@@ -60,19 +60,19 @@ export default function Nav({ items, activeId, onHome }) {
     hoverTimer.current = setTimeout(() => showPanel(id), id ? 50 : 140);
   };
 
-  const linkProps = ({ href, onSelect }) =>
-    href
-      ? {
-          href,
-          onClick: closeAll,
-          ...(href.startsWith("http") && { target: "_blank", rel: "noreferrer" }),
-        }
-      : {
-          onClick: () => {
-            closeAll();
-            onSelect();
-          },
-        };
+  const linkProps = ({ href }) => ({
+    href,
+    onClick: (event) => {
+      closeAll();
+      // Already on this page: glide to the top rather than reloading it.
+      if (href === window.location.pathname && !event.metaKey && !event.ctrlKey) {
+        event.preventDefault();
+        window.history.replaceState(null, "", href);
+        window.scrollTo({ top: 0 });
+      }
+    },
+    ...(href.startsWith("http") && { target: "_blank", rel: "noreferrer" }),
+  });
 
   return (
     <>
@@ -100,20 +100,16 @@ export default function Nav({ items, activeId, onHome }) {
           aria-label="Main"
           className="max-w-[1024px] mx-auto h-11 px-4 flex items-center justify-between text-xs tracking-[-0.01em]"
         >
-          <button
-            onClick={() => {
-              closeAll();
-              onHome();
-            }}
+          <a
+            {...linkProps({ href: "/" })}
             onPointerEnter={(event) => hoverPanel(event, null)}
-            className="h-11 -ml-2 px-2 text-[15px] font-semibold tracking-[-0.02em]"
+            className="h-11 flex items-center -ml-2 px-2 text-[15px] font-semibold tracking-[-0.02em]"
           >
             Zak Farnworth
-          </button>
+          </a>
 
           <ul className="hidden md:flex items-center gap-2 lg:gap-5">
             {items.map((item) => {
-              const Tag = item.href ? "a" : "button";
               const isOpen = openPanel === item.id;
               return (
                 <li
@@ -123,7 +119,7 @@ export default function Nav({ items, activeId, onHome }) {
                     hoverPanel(event, item.panel ? item.id : null)
                   }
                 >
-                  <Tag
+                  <a
                     {...linkProps(item)}
                     aria-current={activeId === item.id ? "page" : undefined}
                     className={`h-11 px-3 flex items-center transition-colors hover:text-apple-text ${
@@ -131,7 +127,7 @@ export default function Nav({ items, activeId, onHome }) {
                     }`}
                   >
                     {item.label}
-                  </Tag>
+                  </a>
                   {item.panel && (
                     // Keyboard route to the panel; appears only when focused.
                     <button
@@ -188,14 +184,13 @@ export default function Nav({ items, activeId, onHome }) {
                 <p className="nav-item-in text-xs text-apple-text/70">{panel.title}</p>
                 <ul className="mt-3">
                   {panel.links.map((link, i) => {
-                    const Tag = link.href ? "a" : "button";
                     return (
                       <li
                         key={link.label}
                         className="nav-item-in"
                         style={{ animationDelay: `${(i + 1) * 35}ms` }}
                       >
-                        <Tag
+                        <a
                           {...linkProps(link)}
                           className="inline-flex flex-wrap items-baseline gap-x-3 py-1.5 text-left text-2xl font-semibold tracking-[-0.02em] hover:text-apple-blue transition-colors"
                         >
@@ -205,7 +200,7 @@ export default function Nav({ items, activeId, onHome }) {
                               {link.detail}
                             </span>
                           )}
-                        </Tag>
+                        </a>
                       </li>
                     );
                   })}
@@ -234,21 +229,20 @@ export default function Nav({ items, activeId, onHome }) {
       >
         <ul className="px-8 sm:px-12 pt-6 pb-12 short:pt-2 short:pb-6">
           {items.map((item, i) => {
-            const Tag = item.href ? "a" : "button";
             return (
               <li
                 key={item.id}
                 className={menuOpen ? "nav-item-in" : ""}
                 style={{ animationDelay: `${80 + i * 45}ms` }}
               >
-                <Tag
+                <a
                   {...linkProps(item)}
                   aria-current={activeId === item.id ? "page" : undefined}
                   className="group w-full min-h-[52px] short:min-h-[44px] flex items-center justify-between text-left text-[28px] short:text-2xl font-semibold tracking-[-0.02em]"
                 >
                   {item.label}
                   <ChevronRight className="w-5 h-5 text-apple-text/70" />
-                </Tag>
+                </a>
               </li>
             );
           })}

@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
+  content: ["./*.html", "./src/**/*.{js,ts,jsx,tsx}"],
   // Avoid hover styles sticking after a tap on touch screens.
   future: { hoverOnlyWhenSupported: true },
   theme: {
