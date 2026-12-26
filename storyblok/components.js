@@ -73,7 +73,14 @@ const post = {
         { name: 'Project', value: 'project' },
         { name: 'News', value: 'news' },
         { name: 'Announcement', value: 'announcement' },
+        { name: 'Article', value: 'article' },
       ],
+    },
+    category: {
+      type: 'option',
+      source: 'internal',
+      datasource_slug: 'categories',
+      description: 'What the post is about. Add or rename categories under Datasources',
     },
     link: {
       type: 'text',

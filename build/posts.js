@@ -30,22 +30,34 @@ async function fetchPosts(token, folder) {
   }
 }
 
+// The list of categories kept in Storyblok, as { value: name }.
+async function fetchCategories(token) {
+  const query = new URLSearchParams({ token, datasource: 'categories', per_page: '1000', cv: String(Date.now()) });
+  const response = await fetch(`${API}/datasource_entries?${query}`);
+  if (response.status === 404) return {}; // not set up yet
+  if (!response.ok) throw new Error(`Storyblok answered ${response.status}; categories not loaded`);
+  const entries = (await response.json()).datasource_entries || [];
+  return Object.fromEntries(entries.map(({ name, value }) => [value, name]));
+}
+
 export async function loadPosts() {
   const token = process.env.STORYBLOK_TOKEN;
   // Without a token the site still builds, just with no Projects section.
   const stories = token
     ? (await Promise.all(FOLDERS.map((folder) => fetchPosts(token, folder)))).flat()
     : [];
+  const categories = token ? await fetchCategories(token) : {};
   const posts = stories
     .filter((story) => story.content?.component === 'post' && /^[\w-]+(\/[\w-]+)+$/.test(story.full_slug))
     .sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
-  return Promise.all(
+  const loaded = await Promise.all(
     posts.map(async (story) => {
       const content = { ...story.content, link: await expandLink(story.content.link) };
       const link = readLink(content.link);
-      return { ...story, content, link, preview: link && (await linkPreview(link)) };
+      return { ...story, content, link, preview: link && (await linkPreview(link)), category: categories[content.category] || null };
     })
   );
+  return { posts: loaded, categories };
 }
 
 // A post that is only a link to another site has no page of its own; its card
@@ -66,6 +78,7 @@ const summarise = (story) => ({
   site: story.link ? story.preview?.site || story.link.site : null,
   title: story.content.title || story.preview?.title || story.name,
   type: postType(story),
+  category: story.category && { value: story.content.category, name: story.category },
   date: dateOf(story),
   summary: story.content.summary || story.preview?.summary || '',
   cover: story.content.cover?.filename
@@ -113,6 +126,7 @@ function postHtml(template, story) {
     `<meta property="og:title" content="${escapeHtml(title)}" />`,
     `<meta property="og:description" content="${description}" />`,
   ];
+  if (story.category) meta.push(`<meta property="article:section" content="${escapeHtml(story.category)}" />`);
   if (cover?.filename.startsWith('https://')) {
     meta.push(
       `<meta property="og:image" content="${escapeHtml(shareImage(cover))}" />`,
@@ -129,14 +143,15 @@ function postHtml(template, story) {
     .replace('</body>', () => `  <script type="application/json" id="story">${data}</script>\n  </body>`);
 }
 
-export function postPages(posts) {
+export function postPages({ posts, categories }) {
   const id = 'virtual:posts';
   return {
     name: 'post-pages',
     enforce: 'post',
     resolveId: (source) => (source === id ? `\0${id}` : null),
     load: (source) =>
-      source === `\0${id}` ? `export default ${JSON.stringify(posts.map(summarise))};` : null,
+      source === `\0${id}` ? `export const categories = ${JSON.stringify(categories)};
+export default ${JSON.stringify(posts.map(summarise))};` : null,
 
     generateBundle(_, bundle) {
       const template = bundle['post.html'];

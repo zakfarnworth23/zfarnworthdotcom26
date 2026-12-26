@@ -1,5 +1,5 @@
 // Sets up a Storyblok space for this site: creates or updates the post type
-// and design blocks, and adds the "projects" and "news" folders. Safe to run again after
+// and design blocks, the list of categories, and the "projects" and "news" folders. Safe to run again after
 // changing components.js; it never touches your posts.
 //
 //   STORYBLOK_SPACE_ID=... STORYBLOK_MANAGEMENT_TOKEN=... node storyblok/setup.js
@@ -19,6 +19,20 @@ async function call(method, path, body) {
   // The free plan allows a few requests a second.
   await new Promise((resolve) => setTimeout(resolve, 400));
   return response.json();
+}
+
+// Only fills in the categories the first time; after that they are yours.
+const { datasources } = await call('GET', 'datasources/');
+if (!datasources.some(({ slug }) => slug === 'categories')) {
+  const { datasource } = await call('POST', 'datasources/', {
+    datasource: { name: 'Categories', slug: 'categories' },
+  });
+  for (const name of ['Technology', 'History', 'Personal']) {
+    await call('POST', 'datasource_entries/', {
+      datasource_entry: { name, value: name.toLowerCase(), datasource_id: datasource.id },
+    });
+  }
+  console.log('Created the categories');
 }
 
 const existing = (await call('GET', 'components/')).components;

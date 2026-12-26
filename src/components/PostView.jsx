@@ -2,7 +2,7 @@ import React from "react";
 import { ArrowUpRight, ChevronRight, Facebook, Linkedin, Mail } from "lucide-react";
 import Blocks, { COLUMN, WIDE } from "./Blocks.jsx";
 import PostCards from "./PostCards.jsx";
-import posts from "virtual:posts";
+import posts, { categories } from "virtual:posts";
 import { editable, formatDate, imageProps, postType, readLink } from "../storyblok.js";
 
 function Share({ title }) {
@@ -30,11 +30,15 @@ function Share({ title }) {
   );
 }
 
-// Up to three other posts, the same kind first.
-function related(href, type) {
-  const others = posts.filter((post) => post.href !== href);
-  const alike = (post) => (post.type === "project") === (type === "project");
-  return [...others.filter(alike), ...others.filter((post) => !alike(post))].slice(0, 3);
+// Up to three other posts: the same category first, then the same kind.
+function related(href, type, category) {
+  const score = (post) =>
+    (category && post.category?.value === category ? 2 : 0) +
+    ((post.type === "project") === (type === "project") ? 1 : 0);
+  return posts
+    .filter((post) => post.href !== href)
+    .sort((a, b) => score(b) - score(a))
+    .slice(0, 3);
 }
 
 const ruled = "pb-4 border-b border-apple-text/40 font-semibold tracking-[-0.025em] leading-[1.15] break-words";
@@ -49,8 +53,9 @@ export default function PostView({ story, preview = false }) {
   const link = readLink(content.link);
   const cover = imageProps(content.cover);
   const date = content.date || story.date || story.first_published_at;
+  const category = categories[content.category];
   const title = content.title || story.name;
-  const more = related(`/${story.full_slug}`, type);
+  const more = related(`/${story.full_slug}`, type, content.category);
 
   return (
     <main className="safe-x">
@@ -58,9 +63,18 @@ export default function PostView({ story, preview = false }) {
         <article {...editable(content)}>
           <header>
             <h1 className={`${WIDE} ${ruled} text-[28px] sm:text-[clamp(2.25rem,3.6vw,3.25rem)]`}>{title}</h1>
-            {date && (
+            {(date || category) && (
               <p className="mt-7 sm:mt-10 text-center text-[15px] text-apple-subtext">
-                Published <time dateTime={date.slice(0, 10)}>{formatDate(date)}</time>
+                {category &&
+                  (type === "project" ? (
+                    category
+                  ) : (
+                    <a href={`/projects?category=${encodeURIComponent(content.category)}#news`} className="text-apple-blue hover:underline underline-offset-4">
+                      {category}
+                    </a>
+                  ))}
+                {date && category && " · "}
+                {date && <>Published <time dateTime={date.slice(0, 10)}>{formatDate(date)}</time></>}
               </p>
             )}
             {content.summary && (

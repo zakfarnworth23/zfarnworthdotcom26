@@ -49,10 +49,14 @@ const HoverShade = () => (
   />
 );
 
+// News is labelled with its category if it has one; projects always say so.
+const labelOf = ({ type, category }) =>
+  [(type === "project" || !category) && (typeNames[type] || "News"), category?.name].filter(Boolean).join(" · ");
+
 // The line under the label runs in from the edge of the card.
 const Label = ({ post }) => (
-  <p className="self-start pl-5 sm:pl-7 pb-3 border-b border-white/90 text-[13px] leading-none font-medium uppercase tracking-[0.2em] text-white">
-    {typeNames[post.type] || "News"}
+  <p className="self-start pl-5 sm:pl-7 pb-3 border-b border-white/90 text-[13px] leading-tight font-medium uppercase tracking-[0.2em] text-white">
+    {labelOf(post)}
   </p>
 );
 

@@ -96,7 +96,7 @@ export function readLink(text) {
   return link;
 }
 
-export const typeNames = { project: "Project", news: "News", announcement: "Announcement" };
+export const typeNames = { project: "Project", news: "News", announcement: "Announcement", article: "Article" };
 
 export const formatDate = (date) =>
   date
