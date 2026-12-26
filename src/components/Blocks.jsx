@@ -6,48 +6,47 @@ import { editable, imageProps, linkUrl, safeUrl } from "../storyblok.js";
 // The design blocks available in the Storyblok editor. Their fields are
 // defined in storyblok/components.js; keep the two in step.
 
-const WIDE = "max-w-[1552px] mx-auto";
-// For pictures that are not full width.
-const COLUMN = "max-w-[1000px]";
+// The full width of the page, and the central column that text sits in.
+export const WIDE = "max-w-[1552px] mx-auto";
+export const COLUMN = "max-w-[760px] mx-auto";
 const textSizes = { small: "prose-small", large: "prose-large" };
 
 function Picture({ asset, sizes, className = "" }) {
   const props = imageProps(asset, sizes);
   return props ? (
-    <img {...props} loading="lazy" className={`block w-full h-auto rounded-[20px] sm:rounded-[28px] ${className}`} />
+    <img {...props} loading="lazy" className={`block w-full h-auto ${className}`} />
   ) : (
-    <div className={`aspect-video grid place-items-center rounded-[20px] sm:rounded-[28px] bg-apple-bg text-apple-subtext ${className}`}>
+    <div className={`aspect-video grid place-items-center bg-apple-bg text-apple-subtext ${className}`}>
       Choose an image
     </div>
   );
 }
 
 const Headline = ({ blok }) => (
-  <h2 className={`${WIDE} text-[clamp(2.25rem,5.4vw,4.75rem)] leading-[1.05] font-semibold tracking-[-0.035em] text-balance`}>
+  <h2 className={`${COLUMN} text-[26px] sm:text-[34px] leading-[1.15] font-semibold tracking-[-0.025em] text-balance`}>
     {blok.text || "Headline"}
   </h2>
 );
 
 const Text = ({ blok }) => (
-  <div className={WIDE}>
+  <div className={COLUMN}>
     <RichText doc={blok.content} className={textSizes[blok.size]} />
   </div>
 );
 
 const Quote = ({ blok }) => (
-  <figure className={`${WIDE} py-4 sm:py-8`}>
-    <blockquote className="text-[clamp(1.75rem,3.6vw,3rem)] leading-[1.2] font-semibold tracking-[-0.025em] text-balance">
-      “{blok.text}”
+  <figure className={`${COLUMN} py-2 sm:py-4`}>
+    <div aria-hidden="true" className="h-9 sm:h-11 text-[88px] sm:text-[104px] leading-[0.95] font-bold text-apple-blue">“</div>
+    <blockquote className="mt-3 text-[26px] sm:text-[32px] leading-[1.25] font-medium tracking-[-0.02em] text-balance">
+      {blok.text}
     </blockquote>
-    {blok.by && <figcaption className="mt-5 text-[17px] text-apple-subtext">{blok.by}</figcaption>}
+    {blok.by && <figcaption className="mt-4 text-[17px] text-apple-subtext">{blok.by}</figcaption>}
   </figure>
 );
 
 const Image = ({ blok }) => (
-  <figure className={WIDE}>
-    <div className={blok.wide ? "" : COLUMN}>
-      <Picture asset={blok.image} sizes={blok.wide ? "100vw" : "(min-width: 1100px) 1000px, 100vw"} />
-    </div>
+  <figure className={blok.wide ? WIDE : COLUMN}>
+    <Picture asset={blok.image} sizes={blok.wide ? "100vw" : "(min-width: 800px) 760px, 100vw"} />
     {blok.caption && <figcaption className="mt-3 text-sm text-apple-subtext">{blok.caption}</figcaption>}
   </figure>
 );
@@ -75,9 +74,9 @@ function embedUrl(url = "") {
 
 function Video({ blok }) {
   const embed = embedUrl(blok.url);
-  const frame = "block w-full aspect-video rounded-[20px] sm:rounded-[28px] bg-black";
+  const frame = "block w-full aspect-video bg-black";
   return (
-    <figure className={WIDE}>
+    <figure className={COLUMN}>
       {embed ? (
         <iframe src={embed} title={blok.caption || "Video"} loading="lazy" allow="fullscreen; picture-in-picture" className={frame} />
       ) : (
@@ -89,25 +88,25 @@ function Video({ blok }) {
 }
 
 const Split = ({ blok }) => (
-  <div className={`${WIDE} grid md:grid-cols-2 gap-8 md:gap-14 items-center`}>
+  <div className={`max-w-[1100px] mx-auto grid md:grid-cols-2 gap-8 md:gap-14 items-center`}>
     <Picture asset={blok.image} sizes="(min-width: 768px) 50vw, 100vw" className={blok.flip ? "md:order-2" : ""} />
     <div>
       {blok.heading && (
-        <h2 className="mb-4 text-[clamp(1.75rem,3.2vw,2.75rem)] leading-[1.1] font-semibold tracking-[-0.03em] text-balance">
+        <h2 className="mb-4 text-[26px] sm:text-[30px] leading-[1.15] font-semibold tracking-[-0.025em] text-balance">
           {blok.heading}
         </h2>
       )}
-      <RichText doc={blok.text} className="prose-beside" />
+      <RichText doc={blok.text} />
     </div>
   </div>
 );
 
 const Specs = ({ blok }) => (
-  <div className={`${WIDE} rounded-[28px] bg-apple-feature text-white px-6 py-9 sm:p-12`}>
-    <h2 className="text-[clamp(1.75rem,3.2vw,2.75rem)] leading-tight font-semibold tracking-[-0.03em]">
+  <div className={`${COLUMN} bg-apple-feature text-white px-6 py-8 sm:p-10`}>
+    <h2 className="text-[26px] sm:text-[30px] leading-tight font-semibold tracking-[-0.025em]">
       {blok.title || "Built with"}
     </h2>
-    <ul className="mt-8 sm:mt-10 grid grid-cols-2 lg:grid-cols-4 gap-x-5 sm:gap-x-8">
+    <ul className="mt-6 sm:mt-8 grid grid-cols-2 gap-x-5 sm:gap-x-8">
       {(blok.items || "").split("\n").filter((item) => item.trim()).map((item, i) => (
         <li key={i} className="border-t border-white/20 py-3.5 sm:py-4 text-base sm:text-[17px] font-medium leading-snug break-words">
           {item}
@@ -133,7 +132,7 @@ const Button = ({ blok }) => {
 };
 
 const Buttons = ({ blok }) => (
-  <div className={`${WIDE} flex flex-wrap items-center gap-x-8 gap-y-3 text-[17px]`}>
+  <div className={`${COLUMN} flex flex-wrap items-center gap-x-8 gap-y-3 text-[17px]`}>
     <Blocks bloks={blok.items} />
   </div>
 );

@@ -1,73 +1,123 @@
 import React from "react";
-import { ArrowUpRight, ChevronRight } from "lucide-react";
-import Blocks from "./Blocks.jsx";
-import { editable, formatDate, imageProps, postType, readLink, typeNames } from "../storyblok.js";
+import { ArrowUpRight, ChevronRight, Facebook, Linkedin, Mail } from "lucide-react";
+import Blocks, { COLUMN, WIDE } from "./Blocks.jsx";
+import PostCards from "./PostCards.jsx";
+import posts from "virtual:posts";
+import { editable, formatDate, imageProps, postType, readLink } from "../storyblok.js";
 
-/** A whole post. Used by the public post pages and by the Storyblok editor. */
-export default function PostView({ story }) {
+function Share({ title }) {
+  const url = encodeURIComponent(window.location.origin + window.location.pathname);
+  const places = [
+    ["LinkedIn", Linkedin, `https://www.linkedin.com/sharing/share-offsite/?url=${url}`],
+    ["Facebook", Facebook, `https://www.facebook.com/sharer/sharer.php?u=${url}`],
+    ["email", Mail, `mailto:?subject=${encodeURIComponent(title)}&body=${url}`],
+  ];
+  return (
+    <div className={`${COLUMN} mt-10 sm:mt-12 flex items-center gap-1 text-[17px]`}>
+      <span className="mr-2">Share this article:</span>
+      {places.map(([name, Icon, href]) => (
+        <a
+          key={name}
+          href={href}
+          {...(href.startsWith("http") && { target: "_blank", rel: "noreferrer" })}
+          aria-label={`Share by ${name}`}
+          className="w-11 h-11 grid place-items-center text-apple-blue hover:opacity-70 transition-opacity"
+        >
+          <Icon className="w-[22px] h-[22px]" />
+        </a>
+      ))}
+    </div>
+  );
+}
+
+// Up to three other posts, the same kind first.
+function related(href, type) {
+  const others = posts.filter((post) => post.href !== href);
+  const alike = (post) => (post.type === "project") === (type === "project");
+  return [...others.filter(alike), ...others.filter((post) => !alike(post))].slice(0, 3);
+}
+
+const ruled = "pb-4 border-b border-apple-text/40 font-semibold tracking-[-0.025em] leading-[1.15] break-words";
+
+/**
+ * A whole post: title, date, summary, cover picture, design blocks, then share
+ * links and related posts. The Storyblok editor shows it with `preview`.
+ */
+export default function PostView({ story, preview = false }) {
   const { content } = story;
   const type = postType(story);
-  const isProject = type === "project";
   const link = readLink(content.link);
   const cover = imageProps(content.cover);
   const date = content.date || story.date || story.first_published_at;
+  const title = content.title || story.name;
+  const more = related(`/${story.full_slug}`, type);
 
   return (
     <main className="safe-x">
-      <article {...editable(content)} className="px-4 sm:px-10 lg:px-16 pt-9 sm:pt-20 pb-14 sm:pb-24">
-        <header className="max-w-[1552px] mx-auto">
-          <p className="text-[15px] sm:text-[17px] font-medium text-apple-subtext">
-            {typeNames[type] || "News"}
-            {date && <> · <time dateTime={date.slice(0, 10)}>{formatDate(date)}</time></>}
-          </p>
-          <h1 className="mt-3 sm:mt-4 text-[clamp(2.125rem,9.4vw,2.5rem)] sm:text-[clamp(2.75rem,5.4vw,5.5rem)] leading-[1.06] sm:leading-[1.04] font-semibold tracking-[-0.04em] sm:text-balance break-words">
-            {content.title || story.name}
-          </h1>
-          {content.summary && (
-            <p className="mt-4 sm:mt-6 text-xl sm:text-[clamp(1.5rem,2.1vw,2rem)] leading-[1.35] font-medium tracking-[-0.012em] text-apple-subtext sm:text-pretty">
-              {content.summary}
-            </p>
-          )}
-        </header>
-
-        {cover && (
-          <img
-            {...cover}
-            className="block w-full max-w-[1552px] mx-auto mt-8 sm:mt-16 aspect-[4/3] sm:aspect-[2/1] object-cover rounded-[20px] sm:rounded-[28px]"
-          />
-        )}
-
-        {content.body?.length > 0 && (
-          <div className={`post-blocks ${!cover && content.body[0].component === "text" ? "mt-6 sm:mt-10" : "mt-9 sm:mt-16"}`}>
-            <Blocks bloks={content.body} />
-          </div>
-        )}
-
-        {link && (
-          <div className="max-w-[1552px] mx-auto mt-9 sm:mt-14">
-            {link.embed && (
-              <iframe
-                key={link.embed}
-                src={link.embed}
-                title="Post on LinkedIn"
-                loading="lazy"
-                allowFullScreen
-                className="block w-full max-w-[800px] h-[850px] sm:h-[900px] mb-6 rounded-[14px] border border-apple-border bg-white"
-              />
+      <div className="px-4 sm:px-10 lg:px-16 pt-8 sm:pt-14 pb-14 sm:pb-24">
+        <article {...editable(content)}>
+          <header>
+            <h1 className={`${WIDE} ${ruled} text-[28px] sm:text-[clamp(2.25rem,3.6vw,3.25rem)]`}>{title}</h1>
+            {date && (
+              <p className="mt-7 sm:mt-10 text-center text-[15px] text-apple-subtext">
+                Published <time dateTime={date.slice(0, 10)}>{formatDate(date)}</time>
+              </p>
             )}
-            <a href={link.url} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] text-[17px] text-apple-blue hover:underline underline-offset-4">
-              {link.site === "LinkedIn" ? "View on LinkedIn" : `Read on ${link.site}`}
-              <ArrowUpRight className="w-4 h-4 ml-1" />
-            </a>
-          </div>
-        )}
-      </article>
+            {content.summary && (
+              <p className={`${COLUMN} mt-6 sm:mt-7 text-lg sm:text-[21px] leading-[1.5] font-semibold sm:text-pretty`}>
+                {content.summary}
+              </p>
+            )}
+          </header>
 
-      <div className="px-4 sm:px-10 lg:px-16 border-t border-apple-border">
-        <a href={isProject ? "/projects" : "/projects#news"} className="max-w-[1552px] mx-auto py-5 sm:py-8 flex items-center text-[17px] text-apple-blue hover:underline underline-offset-4">
-          {isProject ? "See all projects" : "See all news"}
-          <ChevronRight className="w-4 h-4 ml-0.5" />
-        </a>
+          {cover && (
+            <img
+              {...cover}
+              className="block w-full max-w-[1552px] mx-auto mt-8 sm:mt-10 aspect-square sm:aspect-[2/1] lg:aspect-[5/2] object-cover"
+            />
+          )}
+
+          {content.body?.length > 0 && (
+            <div className="post-blocks mt-8 sm:mt-10">
+              <Blocks bloks={content.body} />
+            </div>
+          )}
+
+          {link && (
+            <div className={`${COLUMN} mt-8 sm:mt-10`}>
+              {link.embed && (
+                <iframe
+                  key={link.embed}
+                  src={link.embed}
+                  title="Post on LinkedIn"
+                  loading="lazy"
+                  allowFullScreen
+                  className="block w-full h-[850px] sm:h-[900px] mb-5 border border-apple-border bg-white"
+                />
+              )}
+              <a href={link.url} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] text-[17px] text-apple-blue hover:underline underline-offset-4">
+                {link.site === "LinkedIn" ? "View on LinkedIn" : `Read on ${link.site}`}
+                <ArrowUpRight className="w-4 h-4 ml-1" />
+              </a>
+            </div>
+          )}
+        </article>
+
+        {!preview && <Share title={title} />}
+
+        {more.length > 0 && (
+          <section className={`${WIDE} mt-14 sm:mt-20`}>
+            <h2 className={`${ruled} mb-6 sm:mb-10 text-2xl sm:text-[32px]`}>Related content</h2>
+            <PostCards posts={more} />
+          </section>
+        )}
+
+        <p className={`${WIDE} mt-6 sm:mt-8`}>
+          <a href={type === "project" ? "/projects" : "/projects#news"} className="inline-flex items-center min-h-[44px] text-[17px] text-apple-blue hover:underline underline-offset-4">
+            {type === "project" ? "See all projects" : "See all news"}
+            <ChevronRight className="w-4 h-4 ml-0.5" />
+          </a>
+        </p>
       </div>
     </main>
   );

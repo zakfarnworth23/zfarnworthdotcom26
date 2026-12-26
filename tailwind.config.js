@@ -6,7 +6,7 @@ export default {
   theme: {
     extend: {
       // Phones held in landscape, including the outer screen of a foldable.
-      screens: { short: { raw: '(max-height: 500px)' } },
+      screens: { short: { raw: '(max-height: 500px)' }, touch: { raw: '(hover: none)' } },
       fontFamily: {
         sans: [
           '-apple-system',

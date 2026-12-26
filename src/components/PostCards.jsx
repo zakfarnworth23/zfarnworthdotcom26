@@ -30,11 +30,22 @@ function Picture({ post, sizes }) {
   );
 }
 
-// Darkens the picture while the card is pointed at or focused.
+// Touch screens have no hover, so a press is marked instead and held for a
+// moment after the finger lifts. Scrolling away cancels it.
+const press = {
+  onPointerDown: ({ pointerType, currentTarget }) => {
+    if (pointerType !== "mouse") currentTarget.dataset.pressed = "";
+  },
+  onPointerCancel: ({ currentTarget }) => delete currentTarget.dataset.pressed,
+  onPointerUp: ({ currentTarget }) => setTimeout(() => delete currentTarget.dataset.pressed, 700),
+};
+
+// Darkens the picture while the card is pointed at, pressed or focused. On touch
+// screens it is stronger and quicker, to be seen before the next page opens.
 const HoverShade = () => (
   <div
     aria-hidden="true"
-    className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/25 via-40% to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 ease-in-out"
+    className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/25 via-40% to-transparent opacity-0 group-hover:opacity-100 group-data-[pressed]:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 ease-in-out touch:from-black/80 touch:via-black/55 touch:duration-150"
   />
 );
 
@@ -70,14 +81,14 @@ const CardLink = ({ post }) => (
 
 function LeadCard({ post, as: Heading, className, style }) {
   return (
-    <article style={style} className={`group relative isolate overflow-hidden flex flex-col justify-end text-white ${className}`}>
+    <article {...press} style={style} className={`group relative isolate overflow-hidden flex flex-col justify-end text-white ${className}`}>
       <Picture post={post} sizes="(min-width: 1024px) 66vw, (min-width: 640px) 50vw, 100vw" />
       <HoverShade />
       {/* Shading follows the words, so they stay readable on a bright photo. */}
       <div className={`relative flex flex-col pt-28 ${post.cover ? "bg-gradient-to-t from-black/65 via-black/55 via-60% to-transparent" : ""}`}>
         <Label post={post} />
         <div className="px-5 sm:px-7 pt-5 pb-7 sm:pb-9">
-          <Heading className="text-[28px] sm:text-[clamp(1.75rem,2.6vw,2.625rem)] leading-[1.14] font-semibold tracking-[-0.025em] break-words line-clamp-4 group-hover:underline decoration-2 underline-offset-4">
+          <Heading className="text-[28px] sm:text-[clamp(1.75rem,2.6vw,2.625rem)] leading-[1.14] font-semibold tracking-[-0.025em] break-words line-clamp-4 group-hover:underline group-data-[pressed]:underline decoration-2 underline-offset-4">
             <CardLink post={post} />
           </Heading>
           <p className="mt-4 text-sm tracking-[0.02em]"><PostDate post={post} /></p>
@@ -89,7 +100,7 @@ function LeadCard({ post, as: Heading, className, style }) {
 
 function SmallCard({ post, as: Heading }) {
   return (
-    <article className="group relative flex flex-col bg-apple-bg">
+    <article {...press} className="group relative flex flex-col bg-apple-bg">
       <div className="relative isolate overflow-hidden aspect-[8/5] flex flex-col justify-end pb-6">
         <Picture post={post} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
         <HoverShade />
@@ -99,7 +110,7 @@ function SmallCard({ post, as: Heading }) {
         <div className="relative flex flex-col"><Label post={post} /></div>
       </div>
       <div className="flex-1 flex flex-col px-5 sm:px-7 pt-6 pb-7">
-        <Heading className="text-2xl sm:text-[26px] leading-[1.18] font-semibold tracking-[-0.02em] break-words line-clamp-3 group-hover:underline decoration-2 underline-offset-4">
+        <Heading className="text-2xl sm:text-[26px] leading-[1.18] font-semibold tracking-[-0.02em] break-words line-clamp-3 group-hover:underline group-data-[pressed]:underline decoration-2 underline-offset-4">
           <CardLink post={post} />
         </Heading>
         <p className="mt-2.5 text-sm tracking-[0.02em] text-apple-subtext"><PostDate post={post} /></p>

@@ -64,7 +64,11 @@ const summarise = (story) => ({
   date: dateOf(story),
   summary: story.content.summary || story.preview?.summary || '',
   cover: story.content.cover?.filename
-    ? { filename: story.content.cover.filename, alt: story.content.cover.alt || '' }
+    ? {
+        filename: story.content.cover.filename,
+        alt: story.content.cover.alt || '',
+        focus: story.content.cover.focus || '',
+      }
     : story.preview?.image
       ? { filename: story.preview.image, alt: '' }
       : null,

@@ -43,7 +43,7 @@ export default function Preview() {
   return (
     <Layout page="projects">
       {story?.content?.component === "post" ? (
-        <PostView story={shown} />
+        <PostView story={shown} preview />
       ) : (
         <main className="min-h-[70vh] grid place-items-center px-6 text-center text-[21px] text-apple-subtext">
           {story ? "Choose a post to preview it here" : message}

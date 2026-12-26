@@ -30,15 +30,22 @@ export function imageProps(asset, sizes = "100vw") {
   const src = safeUrl(asset?.filename);
   if (!src) return null;
   const alt = asset.alt || "";
-  if (!src.startsWith("https://a.storyblok.com/") || /\.(svg|gif)$/i.test(src)) return { src, alt };
-  const [, width, height] = src.match(/\/(\d+)x(\d+)\//) || [];
+  // The focus point set in Storyblok ("left x top:right x bottom", in pixels)
+  // stays in view when the picture is cropped.
+  const [, w, h] = src.match(/\/(\d+)x(\d+)\//) || [];
+  const [, x1, y1, x2, y2] = (asset.focus || "").match(/^(\d+)x(\d+):(\d+)x(\d+)$/) || [];
+  const at100 = (a, b, size) => `${Math.min(100, Math.round(((+a + +b) / 2 / size) * 100))}%`;
+  const style =
+    x1 && w > 0 && h > 0 ? { objectPosition: `${at100(x1, x2, w)} ${at100(y1, y2, h)}` } : undefined;
+  if (!src.startsWith("https://a.storyblok.com/") || /\.(svg|gif)$/i.test(src)) return { src, alt, style };
   const at = (w) => `${src}/m/${w}x0/filters:quality(80)`;
   return {
     src: at(1600),
     srcSet: [640, 1080, 1600, 2400].map((w) => `${at(w)} ${w}w`).join(", "),
     sizes,
     alt,
-    ...(width && { width, height }),
+    style,
+    ...(w && { width: w, height: h }),
   };
 }
 
