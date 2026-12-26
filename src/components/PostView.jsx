@@ -20,11 +20,11 @@ export default function PostView({ story }) {
             {typeNames[type] || "News"}
             {date && <> · <time dateTime={date.slice(0, 10)}>{formatDate(date)}</time></>}
           </p>
-          <h1 className="mt-3 sm:mt-4 text-[clamp(2.25rem,10.4vw,2.75rem)] sm:text-[clamp(2.75rem,8.4vw,8.75rem)] leading-[1.04] sm:leading-none font-semibold tracking-[-0.045em] sm:text-balance break-words">
+          <h1 className="mt-3 sm:mt-4 text-[clamp(2.125rem,9.4vw,2.5rem)] sm:text-[clamp(2.75rem,5.4vw,5.5rem)] leading-[1.06] sm:leading-[1.04] font-semibold tracking-[-0.04em] sm:text-balance break-words">
             {content.title || story.name}
           </h1>
           {content.summary && (
-            <p className="mt-4 sm:mt-8 text-[21px] sm:text-[clamp(1.625rem,2.4vw,2.25rem)] leading-[1.35] font-medium tracking-[-0.012em] text-apple-subtext sm:text-pretty">
+            <p className="mt-4 sm:mt-6 text-xl sm:text-[clamp(1.5rem,2.1vw,2rem)] leading-[1.35] font-medium tracking-[-0.012em] text-apple-subtext sm:text-pretty">
               {content.summary}
             </p>
           )}
@@ -52,7 +52,7 @@ export default function PostView({ story }) {
                 title="Post on LinkedIn"
                 loading="lazy"
                 allowFullScreen
-                className="block w-full max-w-[560px] h-[680px] mb-6 rounded-[14px] border border-apple-border bg-white"
+                className="block w-full max-w-[800px] h-[850px] sm:h-[900px] mb-6 rounded-[14px] border border-apple-border bg-white"
               />
             )}
             <a href={link.url} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] text-[17px] text-apple-blue hover:underline underline-offset-4">
