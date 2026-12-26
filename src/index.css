@@ -168,6 +168,11 @@ html {
   @apply bg-transparent p-0;
 }
 
+/* Stands in for a missing cover picture (src/components/Latest.jsx). */
+.latest-blank {
+  background: linear-gradient(135deg, #0a3d8f, #0071e3 55%, #5e5ce6);
+}
+
 /* Space between design blocks. Text sits close to what it follows. */
 .post-blocks > * + * {
   @apply mt-14 sm:mt-20;

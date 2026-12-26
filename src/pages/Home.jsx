@@ -1,6 +1,7 @@
 import React from "react";
 import { ExternalLink, ChevronDown, ChevronRight, Mail, Linkedin, Github } from "lucide-react";
 import Layout from "../components/Layout.jsx";
+import Latest from "../components/Latest.jsx";
 import Reveal, { RevealWords } from "../components/Reveal.jsx";
 import RoleTile from "../components/RoleTile.jsx";
 import { workExperience } from "../data/experience.js";
@@ -74,6 +75,8 @@ export default function Home() {
             </Reveal>
           </div>
         </section>
+
+        <Latest />
 
         {/* EXPERIENCE */}
         <section
