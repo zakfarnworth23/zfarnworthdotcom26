@@ -1,0 +1,119 @@
+import React from "react";
+import Reveal from "./Reveal.jsx";
+import { formatDate, imageProps, typeNames } from "../storyblok.js";
+
+// Which of the lead cards are wide, by how many there are, so that every row
+// is full. Tablets have two columns and laptops three.
+const layouts = {
+  1: ["sm:col-span-2 lg:col-span-3"],
+  2: ["lg:col-span-2", ""],
+  3: ["sm:col-span-2 lg:col-span-1", "", ""],
+  4: ["lg:col-span-2", "", "", "lg:col-span-2"],
+};
+
+function Picture({ post, sizes }) {
+  const cover = imageProps(post.cover, sizes);
+  return cover ? (
+    <img
+      {...cover}
+      loading="lazy"
+      className="absolute inset-0 w-full h-full object-cover motion-safe:group-hover:scale-[1.03] transition-transform duration-700"
+    />
+  ) : (
+    // No cover picture: a plain panel with initials.
+    <div aria-hidden="true" className="absolute inset-0 bg-[#0a3d8f]">
+      <span className="absolute top-5 right-6 sm:top-6 sm:right-7 text-[44px] sm:text-[56px] leading-none font-semibold tracking-[-0.06em] text-white/35">
+        ZF
+      </span>
+    </div>
+  );
+}
+
+// The line under the label runs in from the edge of the card.
+const Label = ({ post }) => (
+  <p className="self-start pl-5 sm:pl-7 pb-3 border-b border-white/90 text-[13px] leading-none font-medium uppercase tracking-[0.2em] text-white">
+    {typeNames[post.type] || "News"}
+  </p>
+);
+
+const PostDate = ({ post }) => <time dateTime={post.date}>{formatDate(post.date)}</time>;
+
+// The link covers the whole card.
+const CardLink = ({ post }) => (
+  <a href={post.href} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:-outline-offset-[6px] focus-visible:after:outline-current">
+    {post.title}
+  </a>
+);
+
+function LeadCard({ post, as: Heading, className, style }) {
+  return (
+    <article style={style} className={`group relative isolate overflow-hidden flex flex-col justify-end text-white ${className}`}>
+      <Picture post={post} sizes="(min-width: 1024px) 66vw, (min-width: 640px) 50vw, 100vw" />
+      {/* Shading follows the words, so they stay readable on a bright photo. */}
+      <div className={`relative flex flex-col pt-28 ${post.cover ? "bg-gradient-to-t from-black/85 via-black/60 via-60% to-transparent" : ""}`}>
+        <Label post={post} />
+        <div className="px-5 sm:px-7 pt-5 pb-7 sm:pb-9">
+          <Heading className="text-[28px] sm:text-[clamp(1.75rem,2.6vw,2.625rem)] leading-[1.14] font-semibold tracking-[-0.025em] break-words line-clamp-4 group-hover:underline decoration-2 underline-offset-4">
+            <CardLink post={post} />
+          </Heading>
+          <p className="mt-4 text-sm tracking-[0.02em]"><PostDate post={post} /></p>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function SmallCard({ post, as: Heading }) {
+  return (
+    <article className="group relative flex flex-col bg-apple-bg">
+      <div className="relative isolate overflow-hidden aspect-[8/5] flex flex-col justify-end pb-6">
+        <Picture post={post} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
+        {post.cover && (
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/55 via-30% to-transparent to-70%" />
+        )}
+        <div className="relative flex flex-col"><Label post={post} /></div>
+      </div>
+      <div className="flex-1 flex flex-col px-5 sm:px-7 pt-6 pb-7">
+        <Heading className="text-2xl sm:text-[26px] leading-[1.18] font-semibold tracking-[-0.02em] break-words line-clamp-3 group-hover:underline decoration-2 underline-offset-4">
+          <CardLink post={post} />
+        </Heading>
+        <p className="mt-2.5 text-sm tracking-[0.02em] text-apple-subtext"><PostDate post={post} /></p>
+        {post.summary && <p className="mt-4 text-[17px] leading-[1.45] text-apple-subtext line-clamp-2">{post.summary}</p>}
+        <p aria-hidden="true" className="mt-auto pt-8 flex items-center gap-2.5 text-[15px] font-semibold text-apple-blue">
+          Read more
+          <svg viewBox="0 0 10 14" className="h-3 motion-safe:group-hover:translate-x-1 transition-transform"><path d="M0 0l10 7-10 7z" fill="currentColor" /></svg>
+        </p>
+      </div>
+    </article>
+  );
+}
+
+/**
+ * Posts as picture cards: the newest four large, any others smaller below.
+ * `reveal` makes the large ones rise in as they scroll into view.
+ */
+export default function PostCards({ posts, as = "h3", reveal = false }) {
+  const lead = posts.slice(0, 4);
+  const others = posts.slice(4);
+  const Grid = reveal ? Reveal : "div";
+  return (
+    <>
+      <Grid className="grid sm:grid-cols-2 lg:grid-cols-3 gap-1.5 auto-rows-[minmax(92vw,auto)] sm:auto-rows-[minmax(46vw,auto)] lg:auto-rows-[minmax(clamp(22rem,30vw,32rem),auto)]">
+        {lead.map((post, i) => (
+          <LeadCard
+            key={post.href}
+            post={post}
+            as={as}
+            className={`${layouts[lead.length][i]} ${reveal ? "reveal-item" : ""}`}
+            style={reveal ? { transitionDelay: `${i * 80}ms` } : undefined}
+          />
+        ))}
+      </Grid>
+      {others.length > 0 && (
+        <div className="mt-10 sm:mt-14 pt-10 sm:pt-14 border-t border-apple-border grid sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+          {others.map((post) => <SmallCard key={post.href} post={post} as={as} />)}
+        </div>
+      )}
+    </>
+  );
+}
