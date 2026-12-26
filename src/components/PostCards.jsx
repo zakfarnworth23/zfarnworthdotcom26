@@ -88,7 +88,7 @@ function LeadCard({ post, as: Heading, className, style }) {
       <div className={`relative flex flex-col pt-28 ${post.cover ? "bg-gradient-to-t from-black/65 via-black/55 via-60% to-transparent" : ""}`}>
         <Label post={post} />
         <div className="px-5 sm:px-7 pt-5 pb-7 sm:pb-9">
-          <Heading className="text-[28px] sm:text-[clamp(1.75rem,2.6vw,2.625rem)] leading-[1.14] font-semibold tracking-[-0.025em] break-words line-clamp-4 group-hover:underline group-data-[pressed]:underline decoration-2 underline-offset-4">
+          <Heading className="text-[28px] sm:text-[clamp(1.75rem,2.6vw,2.625rem)] leading-[1.14] font-semibold tracking-[-0.025em] break-words line-clamp-3 group-hover:underline group-data-[pressed]:underline decoration-2 underline-offset-4">
             <CardLink post={post} />
           </Heading>
           <p className="mt-4 text-sm tracking-[0.02em]"><PostDate post={post} /></p>
