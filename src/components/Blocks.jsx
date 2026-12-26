@@ -7,7 +7,7 @@ import { editable, imageProps, linkUrl, safeUrl } from "../storyblok.js";
 // defined in storyblok/components.js; keep the two in step.
 
 const WIDE = "max-w-[1552px] mx-auto";
-// In line with the title, but narrower so lines stay comfortable to read.
+// For pictures that are not full width.
 const COLUMN = "max-w-[1000px]";
 const textSizes = { small: "prose-small", large: "prose-large" };
 
@@ -30,7 +30,7 @@ const Headline = ({ blok }) => (
 
 const Text = ({ blok }) => (
   <div className={WIDE}>
-    <RichText doc={blok.content} className={`max-w-[42em] ${textSizes[blok.size] || ""}`} />
+    <RichText doc={blok.content} className={textSizes[blok.size]} />
   </div>
 );
 
@@ -97,7 +97,7 @@ const Split = ({ blok }) => (
           {blok.heading}
         </h2>
       )}
-      <RichText doc={blok.text} />
+      <RichText doc={blok.text} className="prose-beside" />
     </div>
   </div>
 );
