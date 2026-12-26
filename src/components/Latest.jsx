@@ -63,10 +63,13 @@ function Details({ post, large, className = "" }) {
           {post.summary}
         </p>
       )}
-      <p className={`flex flex-wrap gap-x-2.5 text-sm text-apple-subtext ${large ? "mt-4" : "mt-2 sm:mt-3"}`}>
-        <time dateTime={post.date}>{formatDate(post.date)}</time>
-        <span className="border-l border-apple-border pl-2.5">{typeNames[post.type] || "News"}</span>
-      </p>
+      {/* The first divider on each line is clipped off the left edge. */}
+      <div className={`overflow-hidden text-sm text-apple-subtext ${large ? "mt-4" : "mt-2 sm:mt-3"}`}>
+        <p className="-ml-[11px] flex flex-wrap *:border-l *:border-apple-border *:px-2.5">
+          <time dateTime={post.date}>{formatDate(post.date)}</time>
+          <span>{typeNames[post.type] || "News"}</span>
+        </p>
+      </div>
     </div>
   );
 }
