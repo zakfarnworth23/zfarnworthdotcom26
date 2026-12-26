@@ -77,18 +77,40 @@ const summarise = (story) => ({
 const escapeHtml = (text) =>
   text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
+// The words of a post, for a description when it has no summary.
+const wordsIn = (node) =>
+  node?.type === 'hard_break' ? ' ' : node?.text ?? (node?.content || []).map(wordsIn).join(node?.type === 'paragraph' ? '' : ' ');
+
+function describe({ content }, summary) {
+  const words = content.body?.filter(({ component }) => component === 'text').map((block) => wordsIn(block.content));
+  const text = (summary || words?.join(' ') || '').replace(/\s+/g, ' ').trim();
+  return text.length > 200 ? `${text.slice(0, 200).replace(/\s+\S*$/, '')}…` : text;
+}
+
+// Link previews are wide, so send a picture already cropped to that shape,
+// around the focus point if one is set.
+function shareImage({ filename, focus }) {
+  if (!filename.startsWith('https://a.storyblok.com/') || /\.(svg|gif)$/i.test(filename)) return filename;
+  const focal = /^\d+x\d+:\d+x\d+$/.test(focus || '') ? `:focal(${focus})` : '';
+  return `${filename}/m/1200x630/filters${focal}:format(jpeg):quality(80)`;
+}
+
 function postHtml(template, story) {
-  const { title, summary, cover } = summarise(story);
+  const { title, summary, cover, date } = summarise(story);
+  const description = escapeHtml(describe(story, summary));
   const meta = [
     `<title>${escapeHtml(title)} - Zak Farnworth</title>`,
-    `<meta name="description" content="${escapeHtml(summary)}" />`,
+    `<meta name="description" content="${description}" />`,
+    `<meta property="og:site_name" content="Zak Farnworth" />`,
     `<meta property="og:type" content="article" />`,
+    `<meta property="article:published_time" content="${escapeHtml(date)}" />`,
     `<meta property="og:title" content="${escapeHtml(title)}" />`,
-    `<meta property="og:description" content="${escapeHtml(summary)}" />`,
+    `<meta property="og:description" content="${description}" />`,
   ];
   if (cover?.filename.startsWith('https://')) {
     meta.push(
-      `<meta property="og:image" content="${escapeHtml(cover.filename)}" />`,
+      `<meta property="og:image" content="${escapeHtml(shareImage(cover))}" />`,
+      `<meta property="og:image:alt" content="${escapeHtml(cover.alt || title)}" />`,
       `<meta name="twitter:card" content="summary_large_image" />`
     );
   }
