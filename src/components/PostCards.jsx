@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useLayoutEffect, useRef } from "react";
 import { ArrowUpRight, Linkedin } from "lucide-react";
 import Reveal from "./Reveal.jsx";
 import { formatDate, imageProps, typeNames } from "../storyblok.js";
@@ -72,10 +72,45 @@ const PostDate = ({ post }) => (
   </span>
 );
 
-// The link covers the whole card.
+// A headline too long for its three lines ends on a whole word, where the
+// browser alone would cut through the middle of one.
+function WholeWords({ children: text }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const span = ref.current;
+    const box = span.closest("h2, h3");
+    const words = text.split(/\s+/);
+    const fits = (count) => {
+      span.textContent =
+        count < words.length ? `${words.slice(0, count).join(" ").replace(/[\s,;:.&–—-]+$/, "")}…` : text;
+      return box.scrollHeight <= box.clientHeight + 1;
+    };
+    let width;
+    const fit = () => {
+      if (box.clientWidth === width) return;
+      width = box.clientWidth;
+      if (fits(words.length)) return;
+      let low = 1;
+      let high = words.length - 1;
+      while (low < high) {
+        const middle = Math.ceil((low + high) / 2);
+        if (fits(middle)) low = middle;
+        else high = middle - 1;
+      }
+      fits(low);
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [text]);
+  return <span ref={ref} aria-hidden="true" />;
+}
+
+// The link covers the whole card. Screen readers get the full headline.
 const CardLink = ({ post }) => (
-  <a href={post.href} {...(isAway(post) && { target: "_blank", rel: "noreferrer" })} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:-outline-offset-[6px] focus-visible:after:outline-current">
-    {post.title}
+  <a href={post.href} {...(isAway(post) && { target: "_blank", rel: "noreferrer" })} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:-outline-offset-[6px] focus-visible:after:outline-current" aria-label={post.title}>
+    <WholeWords>{post.title}</WholeWords>
   </a>
 );
 
@@ -88,7 +123,7 @@ function LeadCard({ post, as: Heading, className, style }) {
       <div className={`relative flex flex-col pt-28 ${post.cover ? "bg-gradient-to-t from-black/65 via-black/55 via-60% to-transparent" : ""}`}>
         <Label post={post} />
         <div className="px-5 sm:px-7 pt-5 pb-7 sm:pb-9">
-          <Heading className="text-[28px] sm:text-[clamp(1.75rem,2.6vw,2.625rem)] leading-[1.14] font-semibold tracking-[-0.025em] break-words line-clamp-3 group-hover:underline group-data-[pressed]:underline decoration-2 underline-offset-4">
+          <Heading className="text-[26px] sm:text-[clamp(1.75rem,2.6vw,2.625rem)] leading-[1.14] font-semibold tracking-[-0.025em] break-words line-clamp-3 group-hover:underline group-data-[pressed]:underline decoration-2 underline-offset-4">
             <CardLink post={post} />
           </Heading>
           <p className="mt-4 text-sm tracking-[0.02em]"><PostDate post={post} /></p>
