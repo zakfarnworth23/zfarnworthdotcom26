@@ -11,8 +11,11 @@ export const WIDE = "max-w-[1552px] mx-auto";
 export const COLUMN = "max-w-[760px] mx-auto";
 const textSizes = { small: "prose-small", large: "prose-large" };
 
-function Picture({ asset, sizes, className = "" }) {
+// An empty picture shows a prompt in the Storyblok editor and nothing on the
+// site. Only content loaded for the editor is marked `_editable`.
+function Picture({ blok, asset = blok.image, sizes, className = "" }) {
   const props = imageProps(asset, sizes);
+  if (!props && !blok._editable) return null;
   return props ? (
     <img {...props} loading="lazy" className={`block w-full h-auto ${className}`} />
   ) : (
@@ -46,7 +49,7 @@ const Quote = ({ blok }) => (
 
 const Image = ({ blok }) => (
   <figure className={blok.wide ? WIDE : COLUMN}>
-    <Picture asset={blok.image} sizes={blok.wide ? "100vw" : "(min-width: 800px) 760px, 100vw"} />
+    <Picture blok={blok} sizes={blok.wide ? "100vw" : "(min-width: 800px) 760px, 100vw"} />
     {blok.caption && <figcaption className="mt-3 text-sm text-apple-subtext">{blok.caption}</figcaption>}
   </figure>
 );
@@ -59,7 +62,7 @@ const Gallery = ({ blok }) => (
   >
     {(blok.images || []).map((asset, i) => (
       <li key={asset.id || i} className="flex-none w-[84%] sm:w-[62%] lg:w-[46%]">
-        <Picture asset={asset} sizes="(min-width: 1024px) 46vw, 84vw" className="aspect-[3/2] object-cover" />
+        <Picture blok={blok} asset={asset} sizes="(min-width: 1024px) 46vw, 84vw" className="aspect-[3/2] object-cover" />
       </li>
     ))}
   </ul>
@@ -89,7 +92,7 @@ function Video({ blok }) {
 
 const Split = ({ blok }) => (
   <div className={`max-w-[1100px] mx-auto grid md:grid-cols-2 gap-8 md:gap-14 items-center`}>
-    <Picture asset={blok.image} sizes="(min-width: 768px) 50vw, 100vw" className={blok.flip ? "md:order-2" : ""} />
+    <Picture blok={blok} sizes="(min-width: 768px) 50vw, 100vw" className={blok.flip ? "md:order-2" : ""} />
     <div>
       {blok.heading && (
         <h2 className="mb-4 text-[26px] sm:text-[30px] leading-[1.15] font-semibold tracking-[-0.025em] text-balance">
