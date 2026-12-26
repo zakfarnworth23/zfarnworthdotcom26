@@ -49,3 +49,19 @@ export async function linkPreview({ url, site }) {
     return null;
   }
 }
+
+/** Swaps LinkedIn's short share address for the full one it leads to. */
+export async function expandLink(text = '') {
+  const [, path] = (text || '').trim().match(/^(?:https?:\/\/)?lnkd\.in(\/[\w/-]+)/i) || [];
+  if (!path) return text;
+  try {
+    const response = await fetch(`https://lnkd.in${path}`, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(8000),
+    });
+    const target = new URL(response.headers.get('location'));
+    return /(^|\.)linkedin\.com$/.test(target.hostname) ? target.origin + target.pathname : text;
+  } catch {
+    return text;
+  }
+}

@@ -1,7 +1,7 @@
 // Build step for Projects & News: fetches posts from Storyblok, gives the
 // pages a list of them, and writes one HTML file per post so each has its own
 // address, title and link preview.
-import { linkPreview } from './link-preview.js';
+import { expandLink, linkPreview } from './link-preview.js';
 import { postType, readLink } from '../src/storyblok.js';
 
 const API = process.env.STORYBLOK_API_URL || 'https://api.storyblok.com/v2/cdn';
@@ -41,8 +41,9 @@ export async function loadPosts() {
     .sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
   return Promise.all(
     posts.map(async (story) => {
-      const link = readLink(story.content.link);
-      return { ...story, link, preview: link && (await linkPreview(link)) };
+      const content = { ...story.content, link: await expandLink(story.content.link) };
+      const link = readLink(content.link);
+      return { ...story, content, link, preview: link && (await linkPreview(link)) };
     })
   );
 }

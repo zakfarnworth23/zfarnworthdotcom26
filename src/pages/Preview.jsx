@@ -25,10 +25,25 @@ export default function Preview() {
     document.head.append(script);
   }, []);
 
+  // LinkedIn's short share addresses have to be looked up before they can show.
+  const typed = story?.content?.link || "";
+  const [expanded, setExpanded] = useState({});
+  useEffect(() => {
+    if (!/lnkd\.in\/./i.test(typed)) return;
+    fetch(`/api/link?url=${encodeURIComponent(typed)}`)
+      .then((response) => response.json())
+      .then(({ url }) => setExpanded({ from: typed, to: url }))
+      .catch(() => {});
+  }, [typed]);
+  const shown =
+    expanded.from === typed && story
+      ? { ...story, content: { ...story.content, link: expanded.to } }
+      : story;
+
   return (
     <Layout page="projects">
       {story?.content?.component === "post" ? (
-        <PostView story={story} />
+        <PostView story={shown} />
       ) : (
         <main className="min-h-[70vh] grid place-items-center px-6 text-center text-[21px] text-apple-subtext">
           {story ? "Choose a post to preview it here" : message}
