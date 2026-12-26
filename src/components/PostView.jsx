@@ -1,6 +1,6 @@
 import React from "react";
-import { ArrowUpRight, ChevronRight, Facebook, Linkedin, Mail } from "lucide-react";
-import Blocks, { COLUMN, WIDE } from "./Blocks.jsx";
+import { ChevronRight, Facebook, Linkedin, Mail } from "lucide-react";
+import Blocks, { COLUMN, LinkedPost, WIDE } from "./Blocks.jsx";
 import PostCards from "./PostCards.jsx";
 import posts, { categories } from "virtual:posts";
 import { editable, formatDate, imageProps, postType, readLink } from "../storyblok.js";
@@ -51,6 +51,12 @@ export default function PostView({ story, preview = false }) {
   const { content } = story;
   const type = postType(story);
   const link = readLink(content.link);
+  // A LinkedIn block shows the post's own link unless it has another. With no
+  // such block, the link goes at the end.
+  const placed = content.body?.some(({ component }) => component === "linkedin");
+  const body = content.body?.map((blok) =>
+    blok.component === "linkedin" && !blok.link ? { ...blok, link: content.link } : blok
+  );
   const cover = imageProps(content.cover);
   const date = content.date || story.date || story.first_published_at;
   const category = categories[content.category];
@@ -93,26 +99,13 @@ export default function PostView({ story, preview = false }) {
 
           {content.body?.length > 0 && (
             <div className="post-blocks mt-8 sm:mt-10">
-              <Blocks bloks={content.body} />
+              <Blocks bloks={body} />
             </div>
           )}
 
-          {link && (
-            <div className={`${COLUMN} mt-8 sm:mt-10`}>
-              {link.embed && (
-                <iframe
-                  key={link.embed}
-                  src={link.embed}
-                  title="Post on LinkedIn"
-                  loading="lazy"
-                  allowFullScreen
-                  className="block w-full h-[850px] sm:h-[900px] mb-5 border border-apple-border bg-white"
-                />
-              )}
-              <a href={link.url} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] text-[17px] text-apple-blue hover:underline underline-offset-4">
-                {link.site === "LinkedIn" ? "View on LinkedIn" : `Read on ${link.site}`}
-                <ArrowUpRight className="w-4 h-4 ml-1" />
-              </a>
+          {link && !placed && (
+            <div className="mt-8 sm:mt-10">
+              <LinkedPost link={link} />
             </div>
           )}
         </article>

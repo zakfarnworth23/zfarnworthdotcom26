@@ -52,7 +52,15 @@ export async function loadPosts() {
     .sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
   const loaded = await Promise.all(
     posts.map(async (story) => {
-      const content = { ...story.content, link: await expandLink(story.content.link) };
+      const content = {
+        ...story.content,
+        link: await expandLink(story.content.link),
+        body: await Promise.all(
+          (story.content.body || []).map(async (blok) =>
+            blok.component === 'linkedin' ? { ...blok, link: await expandLink(blok.link) } : blok
+          )
+        ),
+      };
       const link = readLink(content.link);
       return { ...story, content, link, preview: link && (await linkPreview(link)), category: categories[content.category] || null };
     })

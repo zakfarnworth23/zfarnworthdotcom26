@@ -26,19 +26,25 @@ export default function Preview() {
   }, []);
 
   // LinkedIn's short share addresses have to be looked up before they can show.
-  const typed = story?.content?.link || "";
   const [expanded, setExpanded] = useState({});
+  const content = story?.content;
+  const short = [content, ...(content?.body || [])]
+    .map((part) => part?.link)
+    .filter((link) => typeof link === "string" && /lnkd\.in\/./i.test(link) && !(link in expanded));
+  const waiting = short.join(" ");
   useEffect(() => {
-    if (!/lnkd\.in\/./i.test(typed)) return;
-    fetch(`/api/link?url=${encodeURIComponent(typed)}`)
-      .then((response) => response.json())
-      .then(({ url }) => setExpanded({ from: typed, to: url }))
-      .catch(() => {});
-  }, [typed]);
-  const shown =
-    expanded.from === typed && story
-      ? { ...story, content: { ...story.content, link: expanded.to } }
-      : story;
+    waiting.split(" ").filter(Boolean).forEach((typed) =>
+      fetch(`/api/link?url=${encodeURIComponent(typed)}`)
+        .then((response) => response.json())
+        .then(({ url }) => setExpanded((known) => ({ ...known, [typed]: url })))
+        .catch(() => {})
+    );
+  }, [waiting]);
+  const expand = (part) => (expanded[part.link] ? { ...part, link: expanded[part.link] } : part);
+  const shown = content && {
+    ...story,
+    content: { ...expand(content), body: content.body?.map(expand) },
+  };
 
   return (
     <Layout page="projects">

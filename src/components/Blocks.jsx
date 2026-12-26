@@ -1,7 +1,7 @@
 import React from "react";
-import { ChevronRight } from "lucide-react";
+import { ArrowUpRight, ChevronRight } from "lucide-react";
 import RichText from "./RichText.jsx";
-import { editable, imageProps, linkUrl, safeUrl } from "../storyblok.js";
+import { editable, imageProps, linkUrl, readLink, safeUrl } from "../storyblok.js";
 
 // The design blocks available in the Storyblok editor. Their fields are
 // defined in storyblok/components.js; keep the two in step.
@@ -90,6 +90,37 @@ function Video({ blok }) {
   );
 }
 
+/** A LinkedIn post shown in full, or a plain link to any other page. */
+export const LinkedPost = ({ link }) => (
+  <div className={COLUMN}>
+    {link.embed && (
+      <iframe
+        key={link.embed}
+        src={link.embed}
+        title="Post on LinkedIn"
+        loading="lazy"
+        allowFullScreen
+        className="block w-full h-[850px] sm:h-[900px] mb-5 border border-apple-border bg-white"
+      />
+    )}
+    <a href={link.url} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] text-[17px] text-apple-blue hover:underline underline-offset-4">
+      {link.site === "LinkedIn" ? "View on LinkedIn" : `Read on ${link.site}`}
+      <ArrowUpRight className="w-4 h-4 ml-1" />
+    </a>
+  </div>
+);
+
+function LinkedIn({ blok }) {
+  const link = readLink(blok.link);
+  if (link) return <LinkedPost link={link} />;
+  // Only the Storyblok editor marks blocks `_editable`.
+  return blok._editable ? (
+    <div className={`${COLUMN} aspect-video grid place-items-center bg-apple-bg text-apple-subtext px-6 text-center`}>
+      Paste a LinkedIn address here, or in the Link box
+    </div>
+  ) : null;
+}
+
 const Split = ({ blok }) => (
   <div className={`max-w-[1100px] mx-auto grid md:grid-cols-2 gap-8 md:gap-14 items-center`}>
     <Picture blok={blok} sizes="(min-width: 768px) 50vw, 100vw" className={blok.flip ? "md:order-2" : ""} />
@@ -147,6 +178,7 @@ const blocks = {
   image: Image,
   gallery: Gallery,
   video: Video,
+  linkedin: LinkedIn,
   split: Split,
   specs: Specs,
   buttons: Buttons,

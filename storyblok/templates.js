@@ -65,7 +65,11 @@ const templates = [
     content: {
       type: 'news',
       summary: '',
-      body: [text('Paste the LinkedIn address into the Link box. Say why it matters here, or delete this block.')],
+      body: [
+        text('Paste the LinkedIn address into the Link box. Introduce the post here, or delete this block.'),
+        block('linkedin', { link: '' }),
+        text('Add anything you want to say after it here, or delete this block.'),
+      ],
     },
   },
   {

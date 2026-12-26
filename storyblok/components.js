@@ -37,6 +37,13 @@ const postBlocks = [
     url: { type: 'text', required: true, display_name: 'Video link', description: 'YouTube, Vimeo, or a link to an .mp4 file' },
     caption: { type: 'text' },
   }),
+  block('linkedin', 'LinkedIn post', {
+    link: {
+      type: 'text',
+      display_name: 'LinkedIn address',
+      description: 'Leave empty to show the post from the Link box at the top',
+    },
+  }),
   block('split', 'Image and text', {
     image,
     heading: { type: 'text' },
