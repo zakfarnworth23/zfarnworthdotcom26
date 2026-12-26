@@ -152,6 +152,29 @@ html {
 .prose blockquote {
   @apply border-l-2 border-apple-border pl-6 text-apple-subtext;
 }
+/* Coloured words, lightened in dark mode so that deep colours stay readable. */
+.prose .ink {
+  color: var(--ink);
+}
+@media (prefers-color-scheme: dark) {
+  @supports (color: color-mix(in srgb, red, white)) {
+    .prose .ink {
+      color: color-mix(in srgb, var(--ink) 60%, white);
+    }
+  }
+}
+.prose mark {
+  @apply bg-[#fff3a3] text-[#1d1d1f] px-0.5;
+}
+.prose table {
+  @apply w-full border-collapse text-[0.9em] leading-[1.5];
+}
+.prose :is(th, td) {
+  @apply min-w-[7rem] border border-apple-border px-3 py-2.5 text-left align-top;
+}
+.prose th {
+  @apply bg-apple-bg font-semibold;
+}
 .prose hr {
   @apply border-apple-border;
 }
