@@ -163,8 +163,26 @@ html {
 }
 
 .gallery {
+  /* Runs to the screen edges, with the first photo in line with the text. */
+  --pad: 24px;
+  --inset: calc(var(--pad) + max(0px, (100% - 1552px) / 2));
+  margin-inline: calc(-1 * var(--pad));
+  padding-inline: var(--inset);
+  scroll-padding-inline: max(var(--pad), (100% - 1552px) / 2);
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: 24px;
+}
+@media (min-width: 640px) {
+  .gallery {
+    --pad: 40px;
+  }
+}
+@media (min-width: 1024px) {
+  .gallery {
+    --pad: 64px;
+  }
+  .prose-lead {
+    @apply text-2xl leading-[1.5];
+  }
 }
 .gallery > li {
   scroll-snap-align: start;

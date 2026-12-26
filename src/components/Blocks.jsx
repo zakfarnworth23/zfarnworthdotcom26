@@ -6,8 +6,10 @@ import { editable, imageProps, linkUrl, safeUrl } from "../storyblok.js";
 // The design blocks available in the Storyblok editor. Their fields are
 // defined in storyblok/components.js; keep the two in step.
 
-const COLUMN = "max-w-[720px] mx-auto";
-const WIDE = "max-w-[1200px] mx-auto";
+const WIDE = "max-w-[1552px] mx-auto";
+// Reading text starts a quarter of the way in on wide screens, so the page
+// feels full while lines stay a comfortable length.
+const COLUMN = `${WIDE} lg:pl-[25%]`;
 
 function Picture({ asset, sizes, className = "" }) {
   const props = imageProps(asset, sizes);
@@ -26,7 +28,11 @@ const Headline = ({ blok }) => (
   </h2>
 );
 
-const Text = ({ blok }) => <RichText doc={blok.content} className={COLUMN} />;
+const Text = ({ blok }) => (
+  <div className={COLUMN}>
+    <RichText doc={blok.content} className="prose-lead max-w-[920px]" />
+  </div>
+);
 
 const Quote = ({ blok }) => (
   <figure className={`${WIDE} py-4 sm:py-8`}>
@@ -38,8 +44,8 @@ const Quote = ({ blok }) => (
 );
 
 const Image = ({ blok }) => (
-  <figure className={blok.wide ? "max-w-[1680px] mx-auto" : COLUMN}>
-    <Picture asset={blok.image} sizes={blok.wide ? "100vw" : "(min-width: 768px) 720px, 100vw"} />
+  <figure className={blok.wide ? WIDE : COLUMN}>
+    <Picture asset={blok.image} sizes={blok.wide ? "100vw" : "(min-width: 1024px) 70vw, 100vw"} />
     {blok.caption && <figcaption className="mt-3 text-sm text-apple-subtext">{blok.caption}</figcaption>}
   </figure>
 );
@@ -48,7 +54,7 @@ const Gallery = ({ blok }) => (
   <ul
     tabIndex={0}
     aria-label="Photo gallery"
-    className="gallery flex gap-4 sm:gap-5 overflow-x-auto -mx-6 sm:-mx-10 px-6 sm:px-10 pb-3"
+    className="gallery flex gap-4 sm:gap-5 overflow-x-auto pb-3"
   >
     {(blok.images || []).map((asset, i) => (
       <li key={asset.id || i} className="flex-none w-[84%] sm:w-[62%] lg:w-[46%]">

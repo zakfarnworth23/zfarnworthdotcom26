@@ -18,8 +18,9 @@ export default function Layout({ page, darkNav = false, children }) {
         <Nav items={navItems} activeId={page} />
       </div>
 
-      <div className="pt-11">
-        {children}
+      {/* Keeps the footer at the bottom of the window on short pages. */}
+      <div className="pt-11 min-h-screen flex flex-col">
+        <div className="flex-1">{children}</div>
         <Footer />
       </div>
     </div>

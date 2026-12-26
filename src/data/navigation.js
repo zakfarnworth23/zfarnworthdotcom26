@@ -37,12 +37,12 @@ export const navItems = [
       })),
     },
   },
+  { id: "about", label: "About", href: "/about" },
   ...postsItem("projects", "Projects", "/projects", projects),
   ...postsItem("news", "News", "/projects#news", news),
-  { id: "about", label: "About", href: "/about" },
   {
-    id: "connect",
-    label: "Connect",
+    id: "contact",
+    label: "Contact",
     href: "/#contact",
     panel: {
       title: "Get In Touch",
