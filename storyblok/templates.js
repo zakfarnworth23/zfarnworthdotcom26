@@ -1,5 +1,5 @@
-// Adds ready-made drafts to the News and Projects folders, to duplicate when
-// writing a new post. Skips any that already exist. They stay unpublished, so
+// Adds ready-made drafts to the Templates and Projects folders, to duplicate
+// when writing a new post, then move to News if needed. Skips any that already exist. They stay unpublished, so
 // they never show on the site.
 //
 //   STORYBLOK_SPACE_ID=... STORYBLOK_MANAGEMENT_TOKEN=... node storyblok/templates.js
@@ -29,7 +29,7 @@ const summary = 'One or two sentences that sum up the story. This shows in bold 
 
 const templates = [
   {
-    folder: 'news',
+    folder: 'templates',
     name: 'TEMPLATE: Announcement, text only',
     slug: 'template-announcement',
     content: {
@@ -42,7 +42,7 @@ const templates = [
     },
   },
   {
-    folder: 'news',
+    folder: 'templates',
     name: 'TEMPLATE: Announcement with pictures',
     slug: 'template-announcement-pictures',
     content: {
@@ -59,7 +59,7 @@ const templates = [
     },
   },
   {
-    folder: 'news',
+    folder: 'templates',
     name: 'TEMPLATE: LinkedIn post',
     slug: 'template-linkedin',
     content: {
@@ -109,7 +109,13 @@ async function call(method, path, body) {
 for (const { folder, name, slug, content } of templates) {
   const { stories: found } = await call('GET', `stories/?with_slug=${folder}/${slug}`);
   if (found.length) continue;
-  const [parent] = (await call('GET', `stories/?with_slug=${folder}`)).stories;
+  let [parent] = (await call('GET', `stories/?with_slug=${folder}`)).stories;
+  if (!parent && folder === 'templates') {
+    const created = await call('POST', 'stories/', {
+      story: { name: 'Templates', slug: folder, is_folder: true, default_root: 'post' },
+    });
+    parent = created.story;
+  }
   if (!parent) throw new Error(`There is no ${folder} folder; run setup.js first`);
   await call('POST', 'stories/', {
     story: {
