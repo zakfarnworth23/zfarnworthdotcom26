@@ -2,14 +2,14 @@
 // pages a list of them, and writes one HTML file per post so each has its own
 // address, title and link preview.
 const API = process.env.STORYBLOK_API_URL || 'https://api.storyblok.com/v2/cdn';
-const LIVE = process.env.VERCEL_ENV === 'production';
 
 async function fetchPosts(token) {
   const stories = [];
   for (let page = 1; ; page++) {
     const query = new URLSearchParams({
       token,
-      version: LIVE ? 'published' : 'draft',
+      // Drafts only show in the Storyblok editor (api/story.js).
+      version: 'published',
       starts_with: 'projects/',
       per_page: '100',
       page: String(page),
