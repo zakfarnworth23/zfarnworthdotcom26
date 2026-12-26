@@ -1,5 +1,5 @@
 // Sets up a Storyblok space for this site: creates or updates the post type
-// and design blocks, and adds the "projects" folder. Safe to run again after
+// and design blocks, and adds the "projects" and "news" folders. Safe to run again after
 // changing components.js; it never touches your posts.
 //
 //   STORYBLOK_SPACE_ID=... STORYBLOK_MANAGEMENT_TOKEN=... node storyblok/setup.js
@@ -29,10 +29,9 @@ for (const component of components) {
   console.log(`${match ? 'Updated' : 'Created'} ${component.display_name}`);
 }
 
-const { stories } = await call('GET', 'stories/?with_slug=projects');
-if (!stories.length) {
-  await call('POST', 'stories/', {
-    story: { name: 'Projects', slug: 'projects', is_folder: true, default_root: 'post' },
-  });
-  console.log('Created the Projects folder');
+for (const [slug, name] of [['projects', 'Projects'], ['news', 'News']]) {
+  const { stories } = await call('GET', `stories/?with_slug=${slug}`);
+  if (stories.length) continue;
+  await call('POST', 'stories/', { story: { name, slug, is_folder: true, default_root: 'post' } });
+  console.log(`Created the ${name} folder`);
 }

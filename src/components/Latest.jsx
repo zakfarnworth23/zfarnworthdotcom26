@@ -50,7 +50,7 @@ function Details({ post, large, className = "" }) {
         }`}
       >
         {/* The link covers the whole card. */}
-        <a href={`/projects/${post.slug}`} className="after:absolute after:inset-0 after:rounded-[20px]">
+        <a href={post.href} className="after:absolute after:inset-0 after:rounded-[20px]">
           {post.title}
         </a>
       </h3>
@@ -112,7 +112,7 @@ export default function Latest() {
                 const large = others.length === 1;
                 return (
                   <article
-                    key={post.slug}
+                    key={post.href}
                     style={{ transitionDelay: `${(i + 1) * 80}ms` }}
                     className={`reveal-item group relative ${
                       large

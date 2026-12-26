@@ -42,6 +42,10 @@ export function imageProps(asset, sizes = "100vw") {
   };
 }
 
+/** Anything in the News folder is news, even if its Type was left on Project. */
+export const postType = ({ full_slug, content }) =>
+  content.type === "project" && full_slug?.startsWith("news/") ? "news" : content.type || "news";
+
 export const typeNames = { project: "Project", news: "News", announcement: "Announcement" };
 
 export const formatDate = (date) =>

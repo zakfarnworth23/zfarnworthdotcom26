@@ -1,3 +1,10 @@
 {
-  "cleanUrls": true
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/news",
+      "destination": "/projects#news",
+      "permanent": false
+    }
+  ]
 }

@@ -15,7 +15,7 @@ const postsItem = (id, label, href, posts) =>
             links: posts.slice(0, 3).map((post) => ({
               label: post.title,
               detail: formatDate(post.date),
-              href: `/projects/${post.slug}`,
+              href: post.href,
             })),
           },
         },

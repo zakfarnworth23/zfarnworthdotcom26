@@ -8,7 +8,7 @@ function ProjectTile({ post, featured }) {
   const cover = imageProps(post.cover, featured ? "100vw" : "(min-width: 768px) 50vw, 100vw");
   return (
     <a
-      href={`/projects/${post.slug}`}
+      href={post.href}
       className={`group flex flex-col rounded-[28px] overflow-hidden bg-apple-bg ${featured ? "md:col-span-2" : ""}`}
     >
       {cover && (
@@ -42,7 +42,7 @@ function ProjectTile({ post, featured }) {
 
 const NewsRow = ({ post }) => (
   <li className="border-t border-apple-border">
-    <a href={`/projects/${post.slug}`} className="group grid lg:grid-cols-4 gap-x-8 gap-y-2 py-7 sm:py-9">
+    <a href={post.href} className="group grid lg:grid-cols-4 gap-x-8 gap-y-2 py-7 sm:py-9">
       <p className="text-[15px] sm:text-[17px] text-apple-subtext">
         <time dateTime={post.date}>{formatDate(post.date)}</time> · {typeNames[post.type] || "News"}
       </p>
@@ -73,7 +73,7 @@ export default function Projects() {
               </h1>
               <div className="grid md:grid-cols-2 gap-4 sm:gap-5">
                 {projects.map((post, i) => (
-                  <ProjectTile key={post.slug} post={post} featured={i === 0} />
+                  <ProjectTile key={post.href} post={post} featured={i === 0} />
                 ))}
               </div>
             </>
@@ -83,7 +83,7 @@ export default function Projects() {
             <section id="news" className={`scroll-mt-11 px-2 sm:px-4 lg:px-8 ${projects.length ? "pt-20 sm:pt-28" : ""}`}>
               <NewsHeading className={`mb-10 sm:mb-14 text-[clamp(2.75rem,6vw,6rem)] ${title}`}>News.</NewsHeading>
               <ul className="border-b border-apple-border">
-                {news.map((post) => <NewsRow key={post.slug} post={post} />)}
+                {news.map((post) => <NewsRow key={post.href} post={post} />)}
               </ul>
             </section>
           )}

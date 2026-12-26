@@ -1,12 +1,13 @@
 import React from "react";
 import { ChevronRight } from "lucide-react";
 import Blocks from "./Blocks.jsx";
-import { editable, formatDate, imageProps, typeNames } from "../storyblok.js";
+import { editable, formatDate, imageProps, postType, typeNames } from "../storyblok.js";
 
 /** A whole post. Used by the public post pages and by the Storyblok editor. */
 export default function PostView({ story }) {
   const { content } = story;
-  const isProject = content.type === "project";
+  const type = postType(story);
+  const isProject = type === "project";
   const cover = imageProps(content.cover);
   const date = content.date || story.date || story.first_published_at;
 
@@ -15,7 +16,7 @@ export default function PostView({ story }) {
       <article {...editable(content)} className="px-4 sm:px-10 lg:px-16 pt-9 sm:pt-20 pb-14 sm:pb-24">
         <header className="max-w-[1552px] mx-auto">
           <p className="text-[15px] sm:text-[17px] font-medium text-apple-subtext">
-            {typeNames[content.type] || "News"}
+            {typeNames[type] || "News"}
             {date && <> · <time dateTime={date.slice(0, 10)}>{formatDate(date)}</time></>}
           </p>
           <h1 className="mt-3 sm:mt-4 text-[clamp(2.25rem,10.4vw,2.75rem)] sm:text-[clamp(2.75rem,8.4vw,8.75rem)] leading-[1.04] sm:leading-none font-semibold tracking-[-0.045em] sm:text-balance break-words">
