@@ -120,10 +120,16 @@ html {
 
 /* Formatted text from Storyblok (src/components/RichText.jsx) */
 .prose {
-  @apply text-[19px] sm:text-[21px] leading-[1.55] tracking-[-0.01em];
+  @apply text-lg sm:text-[19px] lg:text-[21px] leading-[1.55] sm:leading-[1.55] tracking-normal text-pretty;
+}
+.prose-small {
+  @apply text-base sm:text-[17px] lg:text-[17px] leading-[1.55] sm:leading-[1.55];
+}
+.prose-large {
+  @apply text-[21px] sm:text-2xl lg:text-[28px] leading-[1.4] sm:leading-[1.4] lg:leading-[1.4] tracking-[-0.01em];
 }
 .prose > * + * {
-  @apply mt-6;
+  margin-top: 1.1em;
 }
 .prose :is(h2, h3, h4) {
   @apply font-semibold tracking-[-0.025em] leading-tight text-2xl sm:text-[28px];
@@ -162,6 +168,19 @@ html {
   @apply bg-transparent p-0;
 }
 
+/* Space between design blocks. Text sits close to what it follows. */
+.post-blocks > * + * {
+  @apply mt-14 sm:mt-20;
+}
+.post-blocks > * + [data-block="text"],
+.post-blocks > [data-block="text"] + [data-block="buttons"] {
+  @apply mt-8 sm:mt-10;
+}
+.post-blocks > [data-block="headline"] + [data-block="text"],
+.post-blocks > [data-block="text"] + [data-block="text"] {
+  @apply mt-5 sm:mt-7;
+}
+
 .gallery {
   /* Runs to the screen edges, with the first photo in line with the text. */
   --pad: 24px;
@@ -179,9 +198,6 @@ html {
 @media (min-width: 1024px) {
   .gallery {
     --pad: 64px;
-  }
-  .prose-lead {
-    @apply text-2xl leading-[1.5];
   }
 }
 .gallery > li {

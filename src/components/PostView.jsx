@@ -36,7 +36,7 @@ export default function PostView({ story }) {
         )}
 
         {content.body?.length > 0 && (
-          <div className="mt-14 sm:mt-20 space-y-14 sm:space-y-20">
+          <div className={`post-blocks ${!cover && content.body[0].component === "text" ? "mt-8 sm:mt-10" : "mt-12 sm:mt-16"}`}>
             <Blocks bloks={content.body} />
           </div>
         )}

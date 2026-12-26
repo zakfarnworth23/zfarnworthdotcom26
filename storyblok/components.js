@@ -11,7 +11,21 @@ const block = (name, display_name, schema) => ({
 
 const postBlocks = [
   block('headline', 'Headline', { text: { type: 'text', required: true } }),
-  block('text', 'Text', { content: { type: 'richtext' } }),
+  block('text', 'Text', {
+    content: { type: 'richtext' },
+    size: {
+      type: 'option',
+      display_name: 'Text size',
+      description: 'Standard suits most writing. Every size adjusts itself for phones.',
+      default_value: 'standard',
+      exclude_empty_option: true,
+      options: [
+        { name: 'Small', value: 'small' },
+        { name: 'Standard', value: 'standard' },
+        { name: 'Large', value: 'large' },
+      ],
+    },
+  }),
   block('quote', 'Quote', { text: { type: 'textarea', required: true }, by: { type: 'text', display_name: 'Who said it' } }),
   block('image', 'Image', {
     image: { ...image, required: true },

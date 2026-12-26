@@ -9,6 +9,7 @@ import { editable, imageProps, linkUrl, safeUrl } from "../storyblok.js";
 const WIDE = "max-w-[1552px] mx-auto";
 // In line with the title, but narrower so lines stay comfortable to read.
 const COLUMN = "max-w-[1000px]";
+const textSizes = { small: "prose-small", large: "prose-large" };
 
 function Picture({ asset, sizes, className = "" }) {
   const props = imageProps(asset, sizes);
@@ -29,7 +30,7 @@ const Headline = ({ blok }) => (
 
 const Text = ({ blok }) => (
   <div className={WIDE}>
-    <RichText doc={blok.content} className={`prose-lead ${COLUMN}`} />
+    <RichText doc={blok.content} className={`max-w-[42em] ${textSizes[blok.size] || ""}`} />
   </div>
 );
 
@@ -154,7 +155,7 @@ export default function Blocks({ bloks = [] }) {
   return bloks.map((blok) => {
     const Block = blocks[blok.component];
     return Block ? (
-      <div key={blok._uid} {...editable(blok)}>
+      <div key={blok._uid} data-block={blok.component} {...editable(blok)}>
         <Block blok={blok} />
       </div>
     ) : null;
