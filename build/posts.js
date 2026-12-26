@@ -101,9 +101,10 @@ function postHtml(template, story) {
   const meta = [
     `<title>${escapeHtml(title)} - Zak Farnworth</title>`,
     `<meta name="description" content="${description}" />`,
+    `<meta name="author" content="Office of Zak Farnworth" />`,
     `<meta property="og:site_name" content="Zak Farnworth" />`,
     `<meta property="og:type" content="article" />`,
-    `<meta property="article:published_time" content="${escapeHtml(date)}" />`,
+    `<meta property="article:published_time" content="${escapeHtml(date)}T09:00:00Z" />`,
     `<meta property="og:title" content="${escapeHtml(title)}" />`,
     `<meta property="og:description" content="${description}" />`,
   ];
