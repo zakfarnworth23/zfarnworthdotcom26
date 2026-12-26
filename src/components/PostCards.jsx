@@ -29,6 +29,14 @@ function Picture({ post, sizes }) {
   );
 }
 
+// Darkens the picture while the card is pointed at or focused.
+const HoverShade = () => (
+  <div
+    aria-hidden="true"
+    className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/50 via-35% to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 ease-in-out"
+  />
+);
+
 // The line under the label runs in from the edge of the card.
 const Label = ({ post }) => (
   <p className="self-start pl-5 sm:pl-7 pb-3 border-b border-white/90 text-[13px] leading-none font-medium uppercase tracking-[0.2em] text-white">
@@ -49,6 +57,7 @@ function LeadCard({ post, as: Heading, className, style }) {
   return (
     <article style={style} className={`group relative isolate overflow-hidden flex flex-col justify-end text-white ${className}`}>
       <Picture post={post} sizes="(min-width: 1024px) 66vw, (min-width: 640px) 50vw, 100vw" />
+      <HoverShade />
       {/* Shading follows the words, so they stay readable on a bright photo. */}
       <div className={`relative flex flex-col pt-28 ${post.cover ? "bg-gradient-to-t from-black/85 via-black/60 via-60% to-transparent" : ""}`}>
         <Label post={post} />
@@ -68,6 +77,7 @@ function SmallCard({ post, as: Heading }) {
     <article className="group relative flex flex-col bg-apple-bg">
       <div className="relative isolate overflow-hidden aspect-[8/5] flex flex-col justify-end pb-6">
         <Picture post={post} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
+        <HoverShade />
         {post.cover && (
           <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/55 via-30% to-transparent to-70%" />
         )}
