@@ -64,7 +64,7 @@ const post = {
   is_root: true,
   is_nestable: false,
   schema: fields({
-    title: { type: 'text', required: true },
+    title: { type: 'text', description: 'Left empty, a link uses its own headline, or else the name of this post' },
     type: {
       type: 'option',
       required: true,
@@ -74,6 +74,11 @@ const post = {
         { name: 'News', value: 'news' },
         { name: 'Announcement', value: 'announcement' },
       ],
+    },
+    link: {
+      type: 'text',
+      display_name: 'Link',
+      description: 'Optional. Paste a LinkedIn post or any web page to share it as a card',
     },
     date: { type: 'datetime', disable_time: true },
     summary: { type: 'textarea', description: 'One or two sentences, shown under the title and in lists' },

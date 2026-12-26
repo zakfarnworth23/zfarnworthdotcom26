@@ -1,7 +1,8 @@
 // Build step for Projects & News: fetches posts from Storyblok, gives the
 // pages a list of them, and writes one HTML file per post so each has its own
 // address, title and link preview.
-import { postType } from '../src/storyblok.js';
+import { linkPreview } from './link-preview.js';
+import { postType, readLink } from '../src/storyblok.js';
 
 const API = process.env.STORYBLOK_API_URL || 'https://api.storyblok.com/v2/cdn';
 
@@ -35,23 +36,37 @@ export async function loadPosts() {
   const stories = token
     ? (await Promise.all(FOLDERS.map((folder) => fetchPosts(token, folder)))).flat()
     : [];
-  return stories
+  const posts = stories
     .filter((story) => story.content?.component === 'post' && /^[\w-]+(\/[\w-]+)+$/.test(story.full_slug))
     .sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
+  return Promise.all(
+    posts.map(async (story) => {
+      const link = readLink(story.content.link);
+      return { ...story, link, preview: link && (await linkPreview(link)) };
+    })
+  );
 }
+
+// A post that is only a link to another site has no page of its own; its card
+// goes straight there. LinkedIn posts do get a page, which shows the post.
+const linksAway = ({ link, content }) => Boolean(link && !link.embed && !content.body?.length);
 
 const dateOf = ({ content, first_published_at, created_at }) =>
   (content.date || first_published_at || created_at || '').slice(0, 10);
 
+// Whatever is written in Storyblok wins over what the linked page says.
 const summarise = (story) => ({
-  href: `/${story.full_slug}`,
-  title: story.content.title || story.name,
+  href: linksAway(story) ? story.link.url : `/${story.full_slug}`,
+  site: story.link ? story.preview?.site || story.link.site : null,
+  title: story.content.title || story.preview?.title || story.name,
   type: postType(story),
   date: dateOf(story),
-  summary: story.content.summary || '',
+  summary: story.content.summary || story.preview?.summary || '',
   cover: story.content.cover?.filename
     ? { filename: story.content.cover.filename, alt: story.content.cover.alt || '' }
-    : null,
+    : story.preview?.image
+      ? { filename: story.preview.image, alt: '' }
+      : null,
 });
 
 const escapeHtml = (text) =>
@@ -72,7 +87,9 @@ function postHtml(template, story) {
       `<meta name="twitter:card" content="summary_large_image" />`
     );
   }
-  const { name, full_slug, content } = story;
+  const { name, full_slug } = story;
+  // The page shows the same headline and summary as its card.
+  const content = { ...story.content, title, summary };
   const data = JSON.stringify({ name, full_slug, content, date: dateOf(story) }).replace(/</g, '\\u003c');
   return template
     .replace(/<title>.*?<\/title>/, () => meta.join('\n    '))
@@ -91,7 +108,7 @@ export function postPages(posts) {
     generateBundle(_, bundle) {
       const template = bundle['post.html'];
       delete bundle['post.html'];
-      for (const story of posts) {
+      for (const story of posts.filter((post) => !linksAway(post))) {
         this.emitFile({
           type: 'asset',
           fileName: `${story.full_slug}.html`,
@@ -104,7 +121,7 @@ export function postPages(posts) {
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const path = req.url.split('?')[0];
-        const story = posts.find(({ full_slug }) => path === `/${full_slug}`);
+        const story = posts.find((post) => !linksAway(post) && path === `/${post.full_slug}`);
         if (!story) return next();
         const { readFile } = await import('node:fs/promises');
         const template = await readFile('post.html', 'utf8');

@@ -1,13 +1,14 @@
 import React from "react";
-import { ChevronRight } from "lucide-react";
+import { ArrowUpRight, ChevronRight } from "lucide-react";
 import Blocks from "./Blocks.jsx";
-import { editable, formatDate, imageProps, postType, typeNames } from "../storyblok.js";
+import { editable, formatDate, imageProps, postType, readLink, typeNames } from "../storyblok.js";
 
 /** A whole post. Used by the public post pages and by the Storyblok editor. */
 export default function PostView({ story }) {
   const { content } = story;
   const type = postType(story);
   const isProject = type === "project";
+  const link = readLink(content.link);
   const cover = imageProps(content.cover);
   const date = content.date || story.date || story.first_published_at;
 
@@ -39,6 +40,25 @@ export default function PostView({ story }) {
         {content.body?.length > 0 && (
           <div className={`post-blocks ${!cover && content.body[0].component === "text" ? "mt-6 sm:mt-10" : "mt-9 sm:mt-16"}`}>
             <Blocks bloks={content.body} />
+          </div>
+        )}
+
+        {link && (
+          <div className="max-w-[1552px] mx-auto mt-9 sm:mt-14">
+            {link.embed && (
+              <iframe
+                key={link.embed}
+                src={link.embed}
+                title="Post on LinkedIn"
+                loading="lazy"
+                allowFullScreen
+                className="block w-full max-w-[560px] h-[680px] mb-6 rounded-[14px] border border-apple-border bg-white"
+              />
+            )}
+            <a href={link.url} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] text-[17px] text-apple-blue hover:underline underline-offset-4">
+              {link.site === "LinkedIn" ? "View on LinkedIn" : `Read on ${link.site}`}
+              <ArrowUpRight className="w-4 h-4 ml-1" />
+            </a>
           </div>
         )}
       </article>

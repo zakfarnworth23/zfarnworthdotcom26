@@ -1,4 +1,5 @@
 import React from "react";
+import { ArrowUpRight, Linkedin } from "lucide-react";
 import Reveal from "./Reveal.jsx";
 import { formatDate, imageProps, typeNames } from "../storyblok.js";
 
@@ -23,7 +24,7 @@ function Picture({ post, sizes }) {
     // No cover picture: a plain panel with initials.
     <div aria-hidden="true" className="absolute inset-0 bg-[#0a3d8f] bg-gradient-to-t from-black/40 to-transparent to-80%">
       <span className="absolute top-5 right-6 sm:top-6 sm:right-7 text-[44px] sm:text-[56px] leading-none font-semibold tracking-[-0.06em] text-white/35">
-        ZF
+        {post.site === "LinkedIn" ? <Linkedin className="w-11 h-11 sm:w-14 sm:h-14" /> : "ZF"}
       </span>
     </div>
   );
@@ -44,11 +45,25 @@ const Label = ({ post }) => (
   </p>
 );
 
-const PostDate = ({ post }) => <time dateTime={post.date}>{formatDate(post.date)}</time>;
+const isAway = ({ href }) => !href.startsWith("/");
+
+// The date, and the site it came from if the post is a link.
+const PostDate = ({ post }) => (
+  <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+    <time dateTime={post.date}>{formatDate(post.date)}</time>
+    {post.site && (
+      <span className="inline-flex items-center gap-1 font-semibold">
+        {post.site === "LinkedIn" && <Linkedin aria-hidden="true" className="w-4 h-4" />}
+        {post.site}
+        {isAway(post) && <ArrowUpRight aria-hidden="true" className="w-4 h-4" />}
+      </span>
+    )}
+  </span>
+);
 
 // The link covers the whole card.
 const CardLink = ({ post }) => (
-  <a href={post.href} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:-outline-offset-[6px] focus-visible:after:outline-current">
+  <a href={post.href} {...(isAway(post) && { target: "_blank", rel: "noreferrer" })} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:-outline-offset-[6px] focus-visible:after:outline-current">
     {post.title}
   </a>
 );
@@ -90,7 +105,7 @@ function SmallCard({ post, as: Heading }) {
         <p className="mt-2.5 text-sm tracking-[0.02em] text-apple-subtext"><PostDate post={post} /></p>
         {post.summary && <p className="mt-4 text-[17px] leading-[1.45] text-apple-subtext line-clamp-2">{post.summary}</p>}
         <p aria-hidden="true" className="mt-auto pt-8 flex items-center gap-2.5 text-[15px] font-semibold text-apple-blue">
-          Read more
+          {isAway(post) ? `Read on ${post.site}` : "Read more"}
           <svg viewBox="0 0 10 14" className="h-3 motion-safe:group-hover:translate-x-1 transition-transform"><path d="M0 0l10 7-10 7z" fill="currentColor" /></svg>
         </p>
       </div>
