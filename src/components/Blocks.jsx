@@ -7,9 +7,8 @@ import { editable, imageProps, linkUrl, safeUrl } from "../storyblok.js";
 // defined in storyblok/components.js; keep the two in step.
 
 const WIDE = "max-w-[1552px] mx-auto";
-// Reading text starts a quarter of the way in on wide screens, so the page
-// feels full while lines stay a comfortable length.
-const COLUMN = `${WIDE} lg:pl-[25%]`;
+// In line with the title, but narrower so lines stay comfortable to read.
+const COLUMN = "max-w-[1000px]";
 
 function Picture({ asset, sizes, className = "" }) {
   const props = imageProps(asset, sizes);
@@ -29,8 +28,8 @@ const Headline = ({ blok }) => (
 );
 
 const Text = ({ blok }) => (
-  <div className={COLUMN}>
-    <RichText doc={blok.content} className="prose-lead max-w-[920px]" />
+  <div className={WIDE}>
+    <RichText doc={blok.content} className={`prose-lead ${COLUMN}`} />
   </div>
 );
 
@@ -44,8 +43,10 @@ const Quote = ({ blok }) => (
 );
 
 const Image = ({ blok }) => (
-  <figure className={blok.wide ? WIDE : COLUMN}>
-    <Picture asset={blok.image} sizes={blok.wide ? "100vw" : "(min-width: 1024px) 70vw, 100vw"} />
+  <figure className={WIDE}>
+    <div className={blok.wide ? "" : COLUMN}>
+      <Picture asset={blok.image} sizes={blok.wide ? "100vw" : "(min-width: 1100px) 1000px, 100vw"} />
+    </div>
     {blok.caption && <figcaption className="mt-3 text-sm text-apple-subtext">{blok.caption}</figcaption>}
   </figure>
 );
@@ -131,7 +132,7 @@ const Button = ({ blok }) => {
 };
 
 const Buttons = ({ blok }) => (
-  <div className={`${COLUMN} flex flex-wrap items-center gap-x-8 gap-y-3 text-[17px]`}>
+  <div className={`${WIDE} flex flex-wrap items-center gap-x-8 gap-y-3 text-[17px]`}>
     <Blocks bloks={blok.items} />
   </div>
 );
