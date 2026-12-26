@@ -189,7 +189,7 @@ export default function Blocks({ bloks = [] }) {
   return bloks.map((blok) => {
     const Block = blocks[blok.component];
     return Block ? (
-      <div key={blok._uid} data-block={blok.component} {...editable(blok)}>
+      <div key={blok._uid} data-block={blok.component} data-space={blok.space || undefined} {...editable(blok)}>
         <Block blok={blok} />
       </div>
     ) : null;

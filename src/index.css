@@ -205,6 +205,17 @@ html {
   @apply mt-4 sm:mt-5;
 }
 
+/* The "Space above" setting on a block, which overrides the gaps above. */
+.post-blocks > * + [data-block][data-space="none"] {
+  @apply mt-0;
+}
+.post-blocks > * + [data-block][data-space="small"] {
+  @apply mt-3 sm:mt-4;
+}
+.post-blocks > * + [data-block][data-space="large"] {
+  @apply mt-16 sm:mt-24;
+}
+
 .gallery {
   /* Runs to the screen edges, with the first photo in line with the text. */
   --pad: 16px;

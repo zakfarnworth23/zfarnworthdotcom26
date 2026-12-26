@@ -9,6 +9,20 @@ const block = (name, display_name, schema) => ({
   name, display_name, is_root: false, is_nestable: true, schema: fields(schema),
 });
 
+// Every design block can change the gap between it and the block before it.
+const space = {
+  type: 'option',
+  display_name: 'Space above',
+  default_value: 'standard',
+  exclude_empty_option: true,
+  options: [
+    { name: 'None', value: 'none' },
+    { name: 'Small', value: 'small' },
+    { name: 'Standard', value: 'standard' },
+    { name: 'Large', value: 'large' },
+  ],
+};
+
 const postBlocks = [
   block('headline', 'Headline', { text: { type: 'text', required: true } }),
   block('text', 'Text', {
@@ -57,7 +71,7 @@ const postBlocks = [
   block('buttons', 'Buttons', {
     items: { type: 'bloks', restrict_components: true, component_whitelist: ['button'] },
   }),
-];
+].map((item) => ({ ...item, schema: { ...item.schema, space: { pos: 20, ...space } } }));
 
 const button = block('button', 'Button', {
   label: { type: 'text', required: true },
