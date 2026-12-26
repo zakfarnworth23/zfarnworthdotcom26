@@ -21,7 +21,7 @@ function Picture({ post, sizes }) {
     />
   ) : (
     // No cover picture: a plain panel with initials.
-    <div aria-hidden="true" className="absolute inset-0 bg-[#0a3d8f]">
+    <div aria-hidden="true" className="absolute inset-0 bg-[#0a3d8f] bg-gradient-to-t from-black/40 to-transparent to-80%">
       <span className="absolute top-5 right-6 sm:top-6 sm:right-7 text-[44px] sm:text-[56px] leading-none font-semibold tracking-[-0.06em] text-white/35">
         ZF
       </span>
@@ -33,7 +33,7 @@ function Picture({ post, sizes }) {
 const HoverShade = () => (
   <div
     aria-hidden="true"
-    className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/50 via-35% to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 ease-in-out"
+    className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/25 via-40% to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 ease-in-out"
   />
 );
 
@@ -59,7 +59,7 @@ function LeadCard({ post, as: Heading, className, style }) {
       <Picture post={post} sizes="(min-width: 1024px) 66vw, (min-width: 640px) 50vw, 100vw" />
       <HoverShade />
       {/* Shading follows the words, so they stay readable on a bright photo. */}
-      <div className={`relative flex flex-col pt-28 ${post.cover ? "bg-gradient-to-t from-black/85 via-black/60 via-60% to-transparent" : ""}`}>
+      <div className={`relative flex flex-col pt-28 ${post.cover ? "bg-gradient-to-t from-black/65 via-black/55 via-60% to-transparent" : ""}`}>
         <Label post={post} />
         <div className="px-5 sm:px-7 pt-5 pb-7 sm:pb-9">
           <Heading className="text-[28px] sm:text-[clamp(1.75rem,2.6vw,2.625rem)] leading-[1.14] font-semibold tracking-[-0.025em] break-words line-clamp-4 group-hover:underline decoration-2 underline-offset-4">
@@ -79,7 +79,7 @@ function SmallCard({ post, as: Heading }) {
         <Picture post={post} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
         <HoverShade />
         {post.cover && (
-          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/55 via-30% to-transparent to-70%" />
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/55 via-40% to-transparent to-80%" />
         )}
         <div className="relative flex flex-col"><Label post={post} /></div>
       </div>
