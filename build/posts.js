@@ -55,6 +55,11 @@ const linksAway = ({ link, content }) => Boolean(link && !link.embed && !content
 const dateOf = ({ content, first_published_at, created_at }) =>
   (content.date || first_published_at || created_at || '').slice(0, 10);
 
+// The moment a post was first published. If its Date box names another day,
+// only that day is known, so no time is given.
+const publishedAt = (story) =>
+  story.first_published_at?.startsWith(dateOf(story)) ? story.first_published_at : dateOf(story);
+
 // Whatever is written in Storyblok wins over what the linked page says.
 const summarise = (story) => ({
   href: linksAway(story) ? story.link.url : `/${story.full_slug}`,
@@ -96,7 +101,7 @@ function shareImage({ filename, focus }) {
 }
 
 function postHtml(template, story) {
-  const { title, summary, cover, date } = summarise(story);
+  const { title, summary, cover } = summarise(story);
   const description = escapeHtml(describe(story, summary));
   const meta = [
     `<title>${escapeHtml(title)} - Zak Farnworth</title>`,
@@ -104,7 +109,7 @@ function postHtml(template, story) {
     `<meta name="author" content="Office of Zak Farnworth" />`,
     `<meta property="og:site_name" content="Zak Farnworth" />`,
     `<meta property="og:type" content="article" />`,
-    `<meta property="article:published_time" content="${escapeHtml(date)}T09:00:00Z" />`,
+    `<meta property="article:published_time" content="${escapeHtml(publishedAt(story))}" />`,
     `<meta property="og:title" content="${escapeHtml(title)}" />`,
     `<meta property="og:description" content="${description}" />`,
   ];
