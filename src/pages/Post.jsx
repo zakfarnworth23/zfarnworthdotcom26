@@ -7,7 +7,7 @@ const story = JSON.parse(document.getElementById("story").textContent);
 
 export default function Post() {
   return (
-    <Layout page="projects">
+    <Layout page={story.content.type === "project" ? "projects" : "news"}>
       <PostView story={story} />
     </Layout>
   );

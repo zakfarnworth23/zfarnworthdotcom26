@@ -1,10 +1,7 @@
 import React from "react";
-import posts from "virtual:posts";
 import Layout from "../components/Layout.jsx";
+import { news, projects } from "../data/posts.js";
 import { formatDate, imageProps, typeNames } from "../storyblok.js";
-
-const projects = posts.filter((post) => post.type === "project");
-const news = posts.filter((post) => post.type !== "project");
 
 // The newest project spans the full width; earlier ones sit side by side.
 function ProjectTile({ post, featured }) {
@@ -61,26 +58,30 @@ const NewsRow = ({ post }) => (
 
 const title = "font-semibold tracking-[-0.045em] leading-none";
 
+// News leads the page when there are no projects yet.
+const NewsHeading = projects.length ? "h2" : "h1";
+
 export default function Projects() {
   return (
-    <Layout page="projects">
+    <Layout page={projects.length ? "projects" : "news"}>
       <main className="safe-x">
         <div className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-24 pb-20 sm:pb-28">
-          <h1 className={`px-2 sm:px-4 lg:px-8 mb-10 sm:mb-14 text-[clamp(3.25rem,8.4vw,8.75rem)] ${title}`}>
-            Projects.
-          </h1>
-
           {projects.length > 0 && (
-            <div className="grid md:grid-cols-2 gap-4 sm:gap-5">
-              {projects.map((post, i) => (
-                <ProjectTile key={post.slug} post={post} featured={i === 0} />
-              ))}
-            </div>
+            <>
+              <h1 className={`px-2 sm:px-4 lg:px-8 mb-10 sm:mb-14 text-[clamp(3.25rem,8.4vw,8.75rem)] ${title}`}>
+                Projects.
+              </h1>
+              <div className="grid md:grid-cols-2 gap-4 sm:gap-5">
+                {projects.map((post, i) => (
+                  <ProjectTile key={post.slug} post={post} featured={i === 0} />
+                ))}
+              </div>
+            </>
           )}
 
           {news.length > 0 && (
-            <section id="news" className="scroll-mt-11 px-2 sm:px-4 lg:px-8 pt-20 sm:pt-28">
-              <h2 className={`mb-10 sm:mb-14 text-[clamp(2.75rem,6vw,6rem)] ${title}`}>News.</h2>
+            <section id="news" className={`scroll-mt-11 px-2 sm:px-4 lg:px-8 ${projects.length ? "pt-20 sm:pt-28" : ""}`}>
+              <NewsHeading className={`mb-10 sm:mb-14 text-[clamp(2.75rem,6vw,6rem)] ${title}`}>News.</NewsHeading>
               <ul className="border-b border-apple-border">
                 {news.map((post) => <NewsRow key={post.slug} post={post} />)}
               </ul>

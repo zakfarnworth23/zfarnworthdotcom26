@@ -6,6 +6,7 @@ import { editable, formatDate, imageProps, typeNames } from "../storyblok.js";
 /** A whole post. Used by the public post pages and by the Storyblok editor. */
 export default function PostView({ story }) {
   const { content } = story;
+  const isProject = content.type === "project";
   const cover = imageProps(content.cover);
   const date = content.date || story.date || story.first_published_at;
 
@@ -40,8 +41,8 @@ export default function PostView({ story }) {
       </article>
 
       <div className="border-t border-apple-border">
-        <a href="/projects" className="max-w-[1200px] mx-auto px-6 sm:px-10 xl:px-0 py-8 flex items-center text-[17px] text-apple-blue hover:underline underline-offset-4">
-          See all projects and news
+        <a href={isProject ? "/projects" : "/projects#news"} className="max-w-[1200px] mx-auto px-6 sm:px-10 xl:px-0 py-8 flex items-center text-[17px] text-apple-blue hover:underline underline-offset-4">
+          {isProject ? "See all projects" : "See all news"}
           <ChevronRight className="w-4 h-4 ml-0.5" />
         </a>
       </div>
