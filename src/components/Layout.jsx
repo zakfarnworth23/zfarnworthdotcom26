@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import CookieNotice from "./CookieNotice.jsx";
 import Footer from "./Footer.jsx";
 import Nav from "./Nav.jsx";
 import { navItems } from "../data/navigation.js";
@@ -23,6 +24,7 @@ export default function Layout({ page, darkNav = false, children }) {
         <div className="flex-1">{children}</div>
         <Footer />
       </div>
+      <CookieNotice />
     </div>
   );
 }

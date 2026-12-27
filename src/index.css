@@ -191,6 +191,13 @@ html {
   @apply bg-transparent p-0;
 }
 
+/* Clear of the home bar on iPhones, and scrolls if a small screen needs it. */
+.cookie-notice {
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 72px);
+  overflow-y: auto;
+}
+
 /* Space between design blocks. Text sits close to what it follows. */
 .post-blocks > * + * {
   @apply mt-8 sm:mt-10;

@@ -1,5 +1,6 @@
 import React from "react";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
+import Embed from "./Embed.jsx";
 import RichText from "./RichText.jsx";
 import { editable, imageProps, linkUrl, readLink, safeUrl } from "../storyblok.js";
 
@@ -96,7 +97,13 @@ function Video({ blok }) {
   return (
     <figure className={COLUMN}>
       {embed ? (
-        <iframe src={embed} title={blok.caption || "Video"} loading="lazy" allow="fullscreen; picture-in-picture" className={frame} />
+        <Embed
+          site={embed.includes("vimeo") ? "Vimeo" : "YouTube"}
+          what="Video"
+          title={blok.caption || "Video"}
+          src={embed}
+          frame="aspect-video bg-black"
+        />
       ) : (
         <video src={safeUrl(blok.url)} controls playsInline preload="metadata" className={frame} />
       )}
@@ -109,13 +116,13 @@ function Video({ blok }) {
 export const LinkedPost = ({ link }) => (
   <div className={COLUMN}>
     {link.embed && (
-      <iframe
-        key={link.embed}
-        src={link.embed}
+      <Embed
+        site="LinkedIn"
+        what="Post"
         title="Post on LinkedIn"
-        loading="lazy"
-        allowFullScreen
-        className="block w-full h-[850px] sm:h-[900px] mb-5 border border-apple-border bg-white"
+        src={link.embed}
+        frame="h-[850px] sm:h-[900px] border border-apple-border bg-white"
+        className="mb-5"
       />
     )}
     <a href={link.url} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] text-[17px] text-apple-blue hover:underline underline-offset-4">

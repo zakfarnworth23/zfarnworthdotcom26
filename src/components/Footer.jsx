@@ -44,6 +44,12 @@ export default function Footer() {
             >
               GitHub
             </a>
+
+            <span className="text-apple-border">|</span>
+
+            <a href="/cookies" className="hover:underline py-3 -my-3">
+              Cookies
+            </a>
           </div>
         </div>
       </div>

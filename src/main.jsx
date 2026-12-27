@@ -8,6 +8,7 @@ const pages = {
   about: () => import("./pages/About.jsx"),
   projects: () => import("./pages/Projects.jsx"),
   post: () => import("./pages/Post.jsx"),
+  cookies: () => import("./pages/Cookies.jsx"),
   preview: () => import("./pages/Preview.jsx"),
 };
 
