@@ -3,6 +3,7 @@ import CookieNotice from "./CookieNotice.jsx";
 import Footer from "./Footer.jsx";
 import Nav from "./Nav.jsx";
 import { navItems } from "../data/navigation.js";
+import { startSmoothScroll } from "../smooth.js";
 
 // Where the page is scrolled to when it opens with a full-screen picture: at the
 // "top", still "over" the picture, or "past" it.
@@ -34,6 +35,7 @@ export default function Layout({ page, darkNav = false, overPicture = false, chi
   useEffect(() => {
     const id = window.location.hash.slice(1);
     if (id) document.getElementById(id)?.scrollIntoView({ behavior: "instant" });
+    startSmoothScroll();
   }, []);
 
   return (

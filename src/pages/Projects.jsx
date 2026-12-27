@@ -46,7 +46,7 @@ function News() {
           ))}
         </div>
       )}
-      <PostCards posts={shown} as={projects.length ? "h3" : "h2"} />
+      <PostCards posts={shown} as={projects.length ? "h3" : "h2"} reveal />
     </>
   );
 }
@@ -59,7 +59,7 @@ export default function Projects() {
           {projects.length > 0 && (
             <>
               <h1 className={`text-[clamp(3.25rem,8.4vw,8.75rem)] ${title}`}>Projects.</h1>
-              <PostCards posts={projects} as="h2" />
+              <PostCards posts={projects} as="h2" reveal />
             </>
           )}
 

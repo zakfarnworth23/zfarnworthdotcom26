@@ -124,7 +124,7 @@ export default function PostView({ story, preview = false }) {
         {more.length > 0 && (
           <section className={`${WIDE} mt-14 sm:mt-20`}>
             <h2 className={`${ruled} mb-6 sm:mb-10 text-2xl sm:text-[32px]`}>Related content</h2>
-            <PostCards posts={more} />
+            <PostCards posts={more} reveal={!preview} />
           </section>
         )}
 

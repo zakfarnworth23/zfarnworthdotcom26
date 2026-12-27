@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { holdScroll, scrollToTop } from "../smooth.js";
 
 /**
  * Global navigation: a translucent bar with drop-down panels on wide screens
@@ -35,8 +36,10 @@ export default function Nav({ items, activeId, clear = false }) {
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
+    holdScroll(menuOpen);
     return () => {
       document.body.style.overflow = "";
+      holdScroll(false);
     };
   }, [menuOpen]);
 
@@ -69,7 +72,7 @@ export default function Nav({ items, activeId, clear = false }) {
       if (href === window.location.pathname && !event.metaKey && !event.ctrlKey) {
         event.preventDefault();
         window.history.replaceState(null, "", href);
-        window.scrollTo({ top: 0 });
+        scrollToTop();
       }
     },
     ...(href.startsWith("http") && { target: "_blank", rel: "noreferrer" }),

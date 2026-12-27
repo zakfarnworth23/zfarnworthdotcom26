@@ -179,9 +179,9 @@ function LeadCard({ post, as: Heading, square, className, style }) {
   );
 }
 
-function SmallCard({ post, as: Heading }) {
+function SmallCard({ post, as: Heading, className = "", style }) {
   return (
-    <article {...press} className="group relative flex flex-col bg-apple-bg">
+    <article {...press} style={style} className={`group relative flex flex-col bg-apple-bg ${className}`}>
       <div className="relative isolate overflow-hidden aspect-[8/5] flex flex-col justify-end pb-6">
         <Picture post={post} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
         <HoverShade />
@@ -207,7 +207,7 @@ function SmallCard({ post, as: Heading }) {
 
 /**
  * Posts as picture cards: the newest four large, any others smaller below.
- * `reveal` makes the large ones rise in as they scroll into view.
+ * `reveal` makes them rise in as they scroll into view.
  */
 export default function PostCards({ posts, as = "h3", reveal = false }) {
   const lead = posts.slice(0, 4);
@@ -228,9 +228,17 @@ export default function PostCards({ posts, as = "h3", reveal = false }) {
         ))}
       </Grid>
       {others.length > 0 && (
-        <div className="mt-10 sm:mt-14 pt-10 sm:pt-14 border-t border-apple-border grid sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
-          {others.map((post) => <SmallCard key={post.href} post={post} as={as} />)}
-        </div>
+        <Grid className="mt-10 sm:mt-14 pt-10 sm:pt-14 border-t border-apple-border grid sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+          {others.map((post, i) => (
+            <SmallCard
+              key={post.href}
+              post={post}
+              as={as}
+              className={reveal ? "reveal-item" : ""}
+              style={reveal ? { transitionDelay: `${(i % 3) * 80}ms` } : undefined}
+            />
+          ))}
+        </Grid>
       )}
     </>
   );

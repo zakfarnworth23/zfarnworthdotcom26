@@ -70,15 +70,15 @@ export default function Home() {
           className="safe-x scroll-mt-11"
         >
           <div className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-4 sm:pt-32 sm:pb-8 short:pt-14">
-          <div className="px-2 sm:px-4 lg:px-8 mb-12 sm:mb-16 lg:flex lg:items-end lg:justify-between lg:gap-12">
-            <h2 className="text-[clamp(2.75rem,6vw,6rem)] leading-none font-semibold tracking-[-0.04em] text-apple-text">
+          <Reveal className="px-2 sm:px-4 lg:px-8 mb-12 sm:mb-16 lg:flex lg:items-end lg:justify-between lg:gap-12">
+            <h2 className="reveal-item text-[clamp(2.75rem,6vw,6rem)] leading-none font-semibold tracking-[-0.04em] text-apple-text">
               Experience &amp; Roles.
             </h2>
 
-            <p className="mt-5 lg:mt-0 lg:pb-2 text-xl sm:text-2xl leading-snug font-medium tracking-[-0.01em] text-apple-subtext lg:max-w-[340px]">
+            <p style={{ transitionDelay: "120ms" }} className="reveal-item mt-5 lg:mt-0 lg:pb-2 text-xl sm:text-2xl leading-snug font-medium tracking-[-0.01em] text-apple-subtext lg:max-w-[340px]">
               Timeline of technical roles and responsibilities.
             </p>
-          </div>
+          </Reveal>
 
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5">
             {workExperience.map((exp, idx) => (
@@ -90,7 +90,8 @@ export default function Home() {
 
         <section id="contact" className="safe-x scroll-mt-11">
           <div className="py-20 px-4 max-w-[980px] mx-auto md:border-t border-apple-border">
-          <div className="text-center mb-10 md:mb-12">
+          <Reveal>
+          <div className="reveal-item text-center mb-10 md:mb-12">
             <span className="text-xs font-semibold text-apple-blue uppercase tracking-wider">
               Get In Touch
             </span>
@@ -105,7 +106,7 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-6">
+          <div style={{ transitionDelay: "120ms" }} className="reveal-item grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-6">
             <a
               href="mailto:mailer@farnworth.org.uk"
               className="group bg-apple-card p-5 md:p-8 rounded-2xl border border-black/[0.08] dark:border-white/10 shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all flex items-center md:items-stretch md:flex-col justify-between gap-4 md:gap-0"
@@ -191,6 +192,7 @@ export default function Home() {
               </div>
             </a>
           </div>
+          </Reveal>
           </div>
         </section>
       </main>

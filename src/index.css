@@ -396,6 +396,11 @@ html {
   scroll-snap-align: start;
 }
 
+/* Lenis (src/smooth.js) does the easing itself while it is on. */
+html.lenis {
+  scroll-behavior: auto;
+}
+
 /* One-time entrance used by src/Reveal.jsx */
 @media (prefers-reduced-motion: no-preference) {
   .reveal-item {
