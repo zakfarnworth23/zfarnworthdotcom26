@@ -1,5 +1,5 @@
-// Adds ready-made drafts to the Templates and Projects folders, to duplicate
-// when writing a new post, then move to News if needed. Skips any that already exist. They stay unpublished, so
+// Adds ready-made drafts to the Templates folder, to duplicate when writing a
+// new post, then move to News or Projects. Skips any that already exist. They stay unpublished, so
 // they never show on the site.
 //
 //   STORYBLOK_SPACE_ID=... STORYBLOK_MANAGEMENT_TOKEN=... node storyblok/templates.js
@@ -73,13 +73,15 @@ const templates = [
     },
   },
   {
-    folder: 'projects',
+    folder: 'templates',
     name: 'TEMPLATE: Project',
     slug: 'template-project',
     content: {
       type: 'project',
       summary: 'What the project is and who it helped, in one or two sentences.',
       body: [
+        text('Set the scene in a sentence or two. This sits above the cover image.'),
+        block('cover', {}),
         headline('The challenge'),
         text('What was the problem, and why did it need solving?'),
         picture(),
