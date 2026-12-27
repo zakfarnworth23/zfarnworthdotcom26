@@ -142,7 +142,7 @@ const post = {
       ...image,
       display_name: 'Cover image',
       description:
-        'Best size: 2400 x 1000 pixels. The banner in the post, and the picture for shared links. To put it lower down, add a Cover image block',
+        'Exact size: 2400 x 960 pixels; anything taller is trimmed top and bottom. Keep words in the middle 80%, as iPads trim the sides. The banner in the post, and the picture for shared links. To put it lower down, add a Cover image block',
     },
     cover_phone: {
       ...image,
