@@ -117,22 +117,42 @@ const post = {
       description: 'Optional. Press Publish as usual and the site keeps the post hidden until this time',
     },
     summary: { type: 'textarea', description: 'One or two sentences, shown under the title and in lists' },
+    card_pictures: {
+      type: 'section',
+      display_name: 'Card pictures',
+      keys: ['card_image', 'card_image_phone'],
+    },
+    card_image: {
+      ...image,
+      display_name: 'Card image',
+      description:
+        "Best size: 2000 x 1000 pixels, with no words on it, as the headline goes over the bottom third. Used on cards and the home slideshow. Left empty, the post's cover image is used",
+    },
+    card_image_phone: {
+      ...image,
+      display_name: 'Card image for phones',
+      description: 'Best size: 1200 x 1200 pixels (square). Used on cards on phones, and on square cards elsewhere',
+    },
+    post_pictures: {
+      type: 'section',
+      display_name: 'Pictures in the post',
+      keys: ['cover', 'cover_phone', 'cover_on_cards_only'],
+    },
     cover: {
       ...image,
       display_name: 'Cover image',
       description:
-        'Best size: 2400 x 1200 pixels. Cards put the headline over the bottom third, so keep words and faces above it. Shows under the summary; to put it lower down, add a Cover image block',
+        'Best size: 2400 x 1000 pixels. The banner in the post, and the picture for shared links. To put it lower down, add a Cover image block',
     },
     cover_phone: {
       ...image,
       display_name: 'Cover image for phones',
-      description:
-        'Optional. Best size: 1200 x 1200 pixels (square). Used on phones and on square cards, in place of a cropped cover image',
+      description: 'Best size: 1200 x 1200 pixels (square). The banner in the post on phones',
     },
     cover_on_cards_only: {
       type: 'boolean',
-      display_name: 'Only show the cover on cards',
-      description: 'Hides it inside the post. Cards and shared links still use it. Handy for video posts',
+      display_name: 'Hide the cover in the post',
+      description: 'For a post with no banner. Cards and shared links can still use the cover image',
     },
     body: {
       type: 'bloks',

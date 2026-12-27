@@ -2,7 +2,7 @@
 // pages a list of them, and writes one HTML file per post so each has its own
 // address, title and link preview.
 import { expandLink, linkPreview } from './link-preview.js';
-import { goLiveAt, isVideoPost, postType, readLink } from '../src/storyblok.js';
+import { cardPictures, goLiveAt, isVideoPost, postType, readLink } from '../src/storyblok.js';
 
 const API = process.env.STORYBLOK_API_URL || 'https://api.storyblok.com/v2/cdn';
 
@@ -112,33 +112,25 @@ const publishedAt = (story) => {
 
 // A card that only links away borrows the linked page's words where Storyblok
 // has none. A post with its own page always goes by its own.
-const summarise = (story) => ({
-  id: story.uuid,
-  video: isVideoPost(story.content),
-  href: linksAway(story) ? story.link.url : `/${story.full_slug}`,
-  site: story.link ? story.preview?.site || story.link.site : null,
-  title: story.content.title || (linksAway(story) && story.preview?.title) || story.name,
-  type: postType(story),
-  category: story.category && { value: story.content.category, name: story.category },
-  date: dateOf(story),
-  summary: story.content.summary || (linksAway(story) && story.preview?.summary) || '',
-  coverPhone: story.content.cover_phone?.filename
-    ? {
-        filename: story.content.cover_phone.filename,
-        alt: story.content.cover_phone.alt || '',
-        focus: story.content.cover_phone.focus || '',
-      }
-    : null,
-  cover: story.content.cover?.filename
-    ? {
-        filename: story.content.cover.filename,
-        alt: story.content.cover.alt || '',
-        focus: story.content.cover.focus || '',
-      }
-    : story.preview?.image
-      ? { filename: story.preview.image, alt: '' }
-      : null,
-});
+const summarise = (story) => {
+  const pictures = cardPictures(story.content);
+  // A link's own picture is better than none.
+  if (!pictures.cover && !pictures.coverPhone && story.preview?.image) {
+    pictures.cover = { filename: story.preview.image, alt: '' };
+  }
+  return {
+    id: story.uuid,
+    video: isVideoPost(story.content),
+    href: linksAway(story) ? story.link.url : `/${story.full_slug}`,
+    site: story.link ? story.preview?.site || story.link.site : null,
+    title: story.content.title || (linksAway(story) && story.preview?.title) || story.name,
+    type: postType(story),
+    category: story.category && { value: story.content.category, name: story.category },
+    date: dateOf(story),
+    summary: story.content.summary || (linksAway(story) && story.preview?.summary) || '',
+    ...pictures,
+  };
+};
 
 const escapeHtml = (text) =>
   text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -163,7 +155,8 @@ function shareImage({ filename, focus }) {
 
 function postHtml(template, story) {
   const { title, summary, cover: wide, coverPhone } = summarise(story);
-  const cover = wide || coverPhone;
+  // Shared links show the post's cover, or else whatever its card shows.
+  const cover = story.content.cover?.filename ? story.content.cover : wide || coverPhone;
   const description = escapeHtml(describe(story, summary));
   const meta = [
     `<title>${escapeHtml(title)} - Zak Farnworth</title>`,

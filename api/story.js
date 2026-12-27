@@ -2,7 +2,7 @@
 // so the Storyblok token never reaches the browser. Only answers requests that
 // carry the signature Storyblok adds when it opens the page in its editor.
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { goLiveAt, isVideoPost, postType } from '../src/storyblok.js';
+import { cardPictures, goLiveAt, isVideoPost, postType } from '../src/storyblok.js';
 
 const API = process.env.STORYBLOK_API_URL || 'https://api.storyblok.com/v2/cdn';
 const reply = (status, body) =>
@@ -45,8 +45,7 @@ export async function GET(request) {
         date: content.date || goLiveAt(content)?.toISOString() || first_published_at || '',
         summary: content.summary || '',
         video: isVideoPost(content),
-        cover: content.cover?.filename ? content.cover : null,
-        coverPhone: content.cover_phone?.filename ? content.cover_phone : null,
+        ...cardPictures(content),
       })),
     });
   }

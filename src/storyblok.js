@@ -105,6 +105,21 @@ export function readLink(text) {
 
 export const typeNames = { project: "Project", news: "News", announcement: "Announcement", article: "Article" };
 
+const picture = (asset) =>
+  asset?.filename ? { filename: asset.filename, alt: asset.alt || "", focus: asset.focus || "" } : null;
+
+/**
+ * The pictures for a post's card: its own card images, or else its covers. The
+ * two sets are never mixed on one card unless one of them is missing.
+ */
+export function cardPictures({ card_image, card_image_phone, cover, cover_phone }) {
+  const wide = picture(card_image);
+  return {
+    cover: wide || picture(cover),
+    coverPhone: picture(card_image_phone) || (wide ? null : picture(cover_phone)),
+  };
+}
+
 // Opens with a video, or with a short introduction and then one.
 export const isVideoPost = ({ body }) => (body || []).slice(0, 2).some(({ component }) => component === "video");
 
