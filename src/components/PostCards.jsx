@@ -76,6 +76,9 @@ const PostDate = ({ post }) => (
   </span>
 );
 
+// Matches line-clamp-3 on the headlines below.
+const HEADLINE_LINES = 3;
+
 // A headline too long for its three lines ends on a whole word, where the
 // browser alone would cut through the middle of one.
 function WholeWords({ children: text }) {
@@ -84,15 +87,16 @@ function WholeWords({ children: text }) {
     const span = ref.current;
     const box = span.closest("h2, h3");
     const words = text.split(/\s+/);
+    let lineHeight;
+    // Counts real lines, with the browser's own cut-off switched off. Comparing
+    // scrollHeight with clientHeight goes wrong with fonts such as Apple's,
+    // whose letters are taller than the line: every headline looks too long.
     const fits = (count) => {
       span.textContent =
         count < words.length ? `${words.slice(0, count).join(" ").replace(/[\s,;:.&–—-]+$/, "")}…` : text;
-      return box.scrollHeight <= box.clientHeight + 1;
+      return Math.round(box.offsetHeight / lineHeight) <= HEADLINE_LINES;
     };
-    let width;
-    const fit = () => {
-      if (box.clientWidth === width) return;
-      width = box.clientWidth;
+    const measure = () => {
       if (fits(words.length)) return;
       let low = 1;
       let high = words.length - 1;
@@ -102,6 +106,15 @@ function WholeWords({ children: text }) {
         else high = middle - 1;
       }
       fits(low);
+    };
+    let width;
+    const fit = () => {
+      if (box.clientWidth === width) return;
+      width = box.clientWidth;
+      lineHeight = parseFloat(getComputedStyle(box).lineHeight);
+      box.style.display = "block";
+      measure();
+      box.style.display = "";
     };
     fit();
     const observer = new ResizeObserver(fit);
