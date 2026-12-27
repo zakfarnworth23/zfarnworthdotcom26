@@ -57,7 +57,7 @@ export default function PostView({ story, preview = false }) {
   const hidden = (blok) => content.cover_on_cards_only && blok.component === "cover";
   const body = content.body?.filter((blok) => !hidden(blok)).map((blok) => {
     if (blok.component === "linkedin" && !blok.link) return { ...blok, link: content.link };
-    if (blok.component === "cover") return { ...blok, image: content.cover };
+    if (blok.component === "cover") return { ...blok, image: content.cover, phoneImage: content.cover_phone };
     return blok;
   });
   const goLive = goLiveAt(content);
@@ -100,9 +100,9 @@ export default function PostView({ story, preview = false }) {
             )}
           </header>
 
-          {content.cover?.filename && !content.cover_on_cards_only && !has("cover") && (
+          {(content.cover?.filename || content.cover_phone?.filename) && !content.cover_on_cards_only && !has("cover") && (
             <div className="mt-8 sm:mt-10">
-              <Cover blok={{ image: content.cover }} />
+              <Cover blok={{ image: content.cover, phoneImage: content.cover_phone }} />
             </div>
           )}
 

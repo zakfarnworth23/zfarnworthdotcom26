@@ -3,23 +3,42 @@ import { ArrowUpRight, Linkedin } from "lucide-react";
 import Reveal from "./Reveal.jsx";
 import { formatDate, imageProps, typeNames } from "../storyblok.js";
 
-// Which of the lead cards are wide, by how many there are, so that every row
-// is full. Tablets have two columns and laptops three.
+// Screen widths, matching Tailwind's sm and lg.
+const PHONE = "(max-width: 639.98px)";
+const BELOW_LAPTOP = "(max-width: 1023.98px)";
+const ALWAYS = "all";
+
+// How the lead cards share the page, by how many there are, so that every row
+// is full: tablets have two columns and laptops three. `square` says when a
+// card is about as tall as it is wide, and so better with a square picture.
 const layouts = {
-  1: ["sm:col-span-2 lg:col-span-3"],
-  2: ["lg:col-span-2", ""],
-  3: ["sm:col-span-2 lg:col-span-1", "", ""],
-  4: ["lg:col-span-2", "", "", "lg:col-span-2"],
+  1: [{ span: "sm:col-span-2 lg:col-span-3", square: PHONE }],
+  2: [{ span: "lg:col-span-2", square: BELOW_LAPTOP }, { span: "", square: ALWAYS }],
+  3: [
+    { span: "sm:col-span-2 lg:col-span-1", square: `${PHONE}, (min-width: 1024px)` },
+    { span: "", square: ALWAYS },
+    { span: "", square: ALWAYS },
+  ],
+  4: [
+    { span: "lg:col-span-2", square: BELOW_LAPTOP },
+    { span: "", square: ALWAYS },
+    { span: "", square: ALWAYS },
+    { span: "lg:col-span-2", square: BELOW_LAPTOP },
+  ],
 };
 
-function Picture({ post, sizes }) {
-  const cover = imageProps(post.cover, sizes);
+function Picture({ post, sizes, square }) {
+  const phone = square && imageProps(post.coverPhone, sizes);
+  const cover = imageProps(post.cover, sizes) || imageProps(post.coverPhone, sizes);
   return cover ? (
-    <img
-      {...cover}
-      loading="lazy"
-      className="absolute inset-0 w-full h-full object-cover motion-safe:group-hover:scale-[1.03] transition-transform duration-700"
-    />
+    <picture>
+      {phone && <source media={square} srcSet={phone.srcSet || phone.src} sizes={sizes} />}
+      <img
+        {...cover}
+        loading="lazy"
+        className="absolute inset-0 w-full h-full object-cover motion-safe:group-hover:scale-[1.03] transition-transform duration-700"
+      />
+    </picture>
   ) : (
     // No cover picture: a plain panel with initials.
     <div aria-hidden="true" className="absolute inset-0 bg-[#0a3d8f] bg-gradient-to-t from-black/40 to-transparent to-80%">
@@ -131,13 +150,13 @@ const CardLink = ({ post }) => (
   </a>
 );
 
-function LeadCard({ post, as: Heading, className, style }) {
+function LeadCard({ post, as: Heading, square, className, style }) {
   return (
     <article {...press} style={style} className={`group relative isolate overflow-hidden flex flex-col justify-end text-white ${className}`}>
-      <Picture post={post} sizes="(min-width: 1024px) 66vw, (min-width: 640px) 50vw, 100vw" />
+      <Picture post={post} square={square} sizes="(min-width: 1024px) 66vw, (min-width: 640px) 50vw, 100vw" />
       <HoverShade />
       {/* Shading follows the words, so they stay readable on a bright photo. */}
-      <div className={`relative flex flex-col pt-28 ${post.cover ? "bg-gradient-to-t from-black/65 via-black/55 via-60% to-transparent" : ""}`}>
+      <div className={`relative flex flex-col pt-28 ${post.cover || post.coverPhone ? "bg-gradient-to-t from-black/65 via-black/55 via-60% to-transparent" : ""}`}>
         <Label post={post} />
         <div className="px-5 sm:px-7 pt-5 pb-7 sm:pb-9">
           <Heading className="text-[26px] sm:text-[clamp(1.75rem,2.6vw,2.625rem)] leading-[1.14] font-semibold tracking-[-0.025em] break-words line-clamp-3 group-hover:underline group-data-[pressed]:underline decoration-2 underline-offset-4">
@@ -156,7 +175,7 @@ function SmallCard({ post, as: Heading }) {
       <div className="relative isolate overflow-hidden aspect-[8/5] flex flex-col justify-end pb-6">
         <Picture post={post} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
         <HoverShade />
-        {post.cover && (
+        {(post.cover || post.coverPhone) && (
           <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/55 via-40% to-transparent to-80%" />
         )}
         <div className="relative flex flex-col"><Label post={post} /></div>
@@ -192,7 +211,8 @@ export default function PostCards({ posts, as = "h3", reveal = false }) {
             key={post.href}
             post={post}
             as={as}
-            className={`${layouts[lead.length][i]} ${reveal ? "reveal-item" : ""}`}
+            square={layouts[lead.length][i].square}
+            className={`${layouts[lead.length][i].span} ${reveal ? "reveal-item" : ""}`}
             style={reveal ? { transitionDelay: `${i * 80}ms` } : undefined}
           />
         ))}

@@ -108,6 +108,13 @@ const summarise = (story) => ({
   category: story.category && { value: story.content.category, name: story.category },
   date: dateOf(story),
   summary: story.content.summary || (linksAway(story) && story.preview?.summary) || '',
+  coverPhone: story.content.cover_phone?.filename
+    ? {
+        filename: story.content.cover_phone.filename,
+        alt: story.content.cover_phone.alt || '',
+        focus: story.content.cover_phone.focus || '',
+      }
+    : null,
   cover: story.content.cover?.filename
     ? {
         filename: story.content.cover.filename,
@@ -141,7 +148,8 @@ function shareImage({ filename, focus }) {
 }
 
 function postHtml(template, story) {
-  const { title, summary, cover } = summarise(story);
+  const { title, summary, cover: wide, coverPhone } = summarise(story);
+  const cover = wide || coverPhone;
   const description = escapeHtml(describe(story, summary));
   const meta = [
     `<title>${escapeHtml(title)} - Zak Farnworth</title>`,

@@ -120,7 +120,14 @@ const post = {
     cover: {
       ...image,
       display_name: 'Cover image',
-      description: 'Shows under the summary. To put it lower down, add a Cover image block',
+      description:
+        'Best size: 2400 x 1200 pixels. Cards put the headline over the bottom third, so keep words and faces above it. Shows under the summary; to put it lower down, add a Cover image block',
+    },
+    cover_phone: {
+      ...image,
+      display_name: 'Cover image for phones',
+      description:
+        'Optional. Best size: 1200 x 1200 pixels (square). Used on phones and on square cards, in place of a cropped cover image',
     },
     cover_on_cards_only: {
       type: 'boolean',

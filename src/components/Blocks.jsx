@@ -55,12 +55,21 @@ const Image = ({ blok }) => (
   </figure>
 );
 
-/** The post's cover picture as a wide banner. Phones show wide pictures whole and crop tall ones square. */
+/**
+ * The post's cover picture as a wide banner. Phones show the one made for them
+ * if there is one; otherwise wide pictures whole and tall ones cropped square.
+ */
 export function Cover({ blok }) {
-  const cover = imageProps(blok.image);
+  const phone = imageProps(blok.phoneImage);
+  const cover = imageProps(blok.image) || phone;
   if (cover) {
-    const phone = +cover.width > +cover.height ? "aspect-auto" : "aspect-square";
-    return <img {...cover} className={`block w-full ${WIDE} ${phone} sm:aspect-[2/1] lg:aspect-[5/2] object-cover`} />;
+    const shape = !phone && +cover.width > +cover.height ? "aspect-auto" : "aspect-square";
+    return (
+      <picture>
+        {phone && <source media="(max-width: 639.98px)" srcSet={phone.srcSet || phone.src} sizes="100vw" />}
+        <img {...cover} className={`block w-full ${WIDE} ${shape} sm:aspect-[2/1] lg:aspect-[5/2] object-cover`} />
+      </picture>
+    );
   }
   // Only the Storyblok editor marks blocks `_editable`.
   return blok._editable ? (
