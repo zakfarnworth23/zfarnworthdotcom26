@@ -6,9 +6,10 @@ import { ChevronDown, ChevronRight } from "lucide-react";
  * and a full-screen menu on phones.
  *
  * Each item is { id, label, href, panel? }, where a panel is
- * { title, links: [{ label, detail?, href }] }.
+ * { title, links: [{ label, detail?, href }] }. `clear` hides the bar's own
+ * background, for sitting on a picture.
  */
-export default function Nav({ items, activeId }) {
+export default function Nav({ items, activeId, clear = false }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [openPanel, setOpenPanel] = useState(null);
   // Stays on the last panel while it slides shut, so it doesn't empty mid-way.
@@ -87,7 +88,7 @@ export default function Nav({ items, activeId }) {
         className="fixed inset-x-0 top-0 z-50 text-apple-text"
       >
         {/* The blur layer never changes; a solid layer fades in over it. */}
-        <div aria-hidden="true" className="nav-glass absolute inset-x-0 top-0 h-11" />
+        <div aria-hidden="true" className={`nav-glass absolute inset-x-0 top-0 h-11 transition-opacity duration-300 ${clear ? "opacity-0" : ""}`} />
         <div
           aria-hidden="true"
           className={`absolute inset-x-0 top-0 h-11 bg-apple-nav transition-opacity duration-200 ${

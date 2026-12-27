@@ -49,3 +49,11 @@ for (const [slug, name] of [['projects', 'Projects'], ['news', 'News']]) {
   await call('POST', 'stories/', { story: { name, slug, is_folder: true, default_root: 'post' } });
   console.log(`Created the ${name} folder`);
 }
+
+// The switch for featured posts on the home page. Starts switched off.
+if (!(await call('GET', 'stories/?with_slug=home-hero')).stories.length) {
+  await call('POST', 'stories/', {
+    story: { name: 'Home hero', slug: 'home-hero', content: { component: 'home_hero', enabled: false, slides: [] } },
+  });
+  console.log('Created the Home hero page');
+}

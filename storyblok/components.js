@@ -143,4 +143,48 @@ const post = {
   }),
 };
 
-export const components = [button, ...postBlocks, post];
+const heroSlide = block('hero_slide', 'Slide', {
+  post: {
+    type: 'option',
+    source: 'internal_stories',
+    filter_content_type: ['post'],
+    required: true,
+    description: 'The post to feature. It must be published to show',
+  },
+  headline: { type: 'text', description: "Optional. Left empty, the post's own title is used" },
+  image: {
+    ...image,
+    display_name: 'Picture',
+    description:
+      "Optional. Best size: 2400 x 1400 pixels, with no words on it. Left empty, the post's cover image is used",
+  },
+  image_phone: {
+    ...image,
+    display_name: 'Picture for phones',
+    description: 'Optional. Best size: 1200 x 2000 pixels (tall)',
+  },
+});
+
+const homeHero = {
+  name: 'home_hero',
+  display_name: 'Home hero',
+  is_root: true,
+  is_nestable: false,
+  schema: fields({
+    enabled: {
+      type: 'boolean',
+      display_name: 'Show featured posts',
+      description: 'On: a full-screen slideshow of the slides below. Off: your name, as before. Press Publish after changing it',
+    },
+    slides: {
+      type: 'bloks',
+      display_name: 'Slides',
+      restrict_components: true,
+      component_whitelist: ['hero_slide'],
+      maximum: 6,
+      description: 'Drag to reorder. Three or four work best',
+    },
+  }),
+};
+
+export const components = [button, ...postBlocks, post, heroSlide, homeHero];

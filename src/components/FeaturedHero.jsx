@@ -1,0 +1,168 @@
+import React, { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useConsent } from "../consent.js";
+import { editable, imageProps } from "../storyblok.js";
+
+const SECONDS = 7;
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function Background({ slide, first }) {
+  const sizes = "max(100vw, 170vh)";
+  const phone = imageProps(slide.phone, sizes);
+  const image = imageProps(slide.image, sizes);
+  return (
+    <>
+      {image && (
+        <picture>
+          {phone && <source media="(max-width: 639.98px)" srcSet={phone.srcSet || phone.src} sizes={sizes} />}
+          <img {...image} alt="" fetchpriority={first ? "high" : undefined} className="hero-picture absolute inset-0 w-full h-full object-cover" />
+        </picture>
+      )}
+      {/* Keeps the menu and the headline readable on any picture. */}
+      <div className="absolute inset-0 bg-black/25" />
+      <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/50 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-black/75 via-black/40 to-transparent" />
+    </>
+  );
+}
+
+/** Featured posts, filling the screen one at a time. */
+export default function FeaturedHero({ slides, startPaused = false }) {
+  const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(() => !startPaused && !calm());
+  const [away, setAway] = useState(false);
+  const [ready, setReady] = useState(false);
+  const section = useRef(null);
+  const touch = useRef(null);
+  const { choice, asking } = useConsent();
+
+  const many = slides.length > 1;
+  const current = index % slides.length;
+  const go = (step) => setIndex((from) => (from + step + slides.length) % slides.length);
+
+  // The other pictures wait until the first has had its turn to load.
+  useEffect(() => {
+    const timer = setTimeout(() => setReady(true), 1200);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Nobody is watching while the tab is hidden or the hero is scrolled past.
+  useEffect(() => {
+    let visible = true;
+    const update = () => setAway(!visible || document.hidden);
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      update();
+    }, { threshold: 0.3 });
+    observer.observe(section.current);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, []);
+
+  const swipe = {
+    onTouchStart: ({ touches }) => {
+      touch.current = touches.length === 1 ? { x: touches[0].clientX, y: touches[0].clientY } : null;
+    },
+    onTouchEnd: ({ changedTouches }) => {
+      if (!touch.current || !many) return;
+      const x = changedTouches[0].clientX - touch.current.x;
+      const y = changedTouches[0].clientY - touch.current.y;
+      if (Math.abs(x) > 50 && Math.abs(x) > Math.abs(y) * 1.5) go(x < 0 ? 1 : -1);
+    },
+  };
+
+  const box = "w-12 h-12 sm:w-[52px] sm:h-[52px] grid place-items-center text-white hover:bg-white/15 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white";
+  return (
+    <section
+      ref={section}
+      {...swipe}
+      aria-roledescription={many ? "carousel" : undefined}
+      aria-label="Featured"
+      className="hero-full relative -mt-11 overflow-hidden bg-black text-white"
+    >
+      <h1 className="sr-only">Zak Farnworth</h1>
+
+      {slides.map((slide, i) => (
+        <div
+          key={slide.key}
+          aria-hidden="true"
+          className={`hero-slide absolute inset-0 ${i === current ? "is-current" : ""}`}
+        >
+          {(i === 0 || ready || i === current) && <Background slide={slide} first={i === 0} />}
+        </div>
+      ))}
+
+      <div
+        className={`safe-x absolute inset-x-0 bottom-0 ${choice && !asking ? "" : "hero-lifted"}`}
+      >
+        <div className="max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16 pb-8 sm:pb-14 short:pb-5 lg:flex lg:items-end lg:justify-between lg:gap-12">
+          <div className="min-w-0 lg:max-w-[62%]">
+            {many && (
+              <div aria-hidden="true" className="flex gap-2.5 mb-7 sm:mb-10 short:mb-3">
+                {slides.map((slide, i) => (
+                  <span key={slide.key} className={`relative h-[3px] overflow-hidden bg-white/35 transition-[width] duration-500 ${i === current ? "w-[88px] sm:w-[110px]" : "w-9 sm:w-14"}`}>
+                    {i === current && (
+                      <span
+                        // Its end is what moves the slides on.
+                        onAnimationEnd={() => go(1)}
+                        className="hero-progress absolute inset-0 bg-white"
+                        style={{ animationDuration: `${SECONDS}s`, animationPlayState: playing && !away ? "running" : "paused" }}
+                      />
+                    )}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {/* All headlines share one space, so the layout never jumps. */}
+            <div className="grid" aria-live={playing ? "off" : "polite"}>
+              {slides.map((slide, i) => {
+                const external = !slide.href.startsWith("/") && { target: "_blank", rel: "noreferrer" };
+                return (
+                  <div
+                    key={slide.key}
+                    {...editable(slide.blok)}
+                    role={many ? "group" : undefined}
+                    aria-roledescription={many ? "slide" : undefined}
+                    aria-label={many ? `${i + 1} of ${slides.length}` : undefined}
+                    className={`hero-words col-start-1 row-start-1 self-end ${i === current ? "is-current" : ""}`}
+                  >
+                    <h2 className="text-[34px] sm:text-[clamp(2.5rem,4.1vw,4.5rem)] short:text-[28px] leading-[1.14] font-light tracking-[-0.005em] text-pretty break-words line-clamp-4 short:line-clamp-2">
+                      {slide.title}
+                    </h2>
+                    <a
+                      href={slide.href}
+                      {...external}
+                      aria-label={`Learn more: ${slide.title}`}
+                      className="group mt-5 sm:mt-8 short:mt-2 inline-flex items-center gap-3 min-h-[44px] text-[15px] uppercase tracking-[0.04em] hover:underline underline-offset-8"
+                    >
+                      Learn more
+                      <ChevronRight className="w-[18px] h-[18px] motion-safe:group-hover:translate-x-1 transition-transform" strokeWidth={1.5} />
+                    </a>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {many && (
+            <div className="mt-5 sm:mt-6 short:mt-0 lg:mt-0 flex items-center gap-4 sm:gap-6 -ml-3 lg:ml-0 short:absolute short:right-6 short:bottom-5">
+              <button onClick={() => setPlaying((on) => !on)} aria-label={playing ? "Pause slides" : "Play slides"} className={box}>
+                <svg viewBox="0 0 20 22" className="h-[22px]" fill="none" stroke="currentColor" strokeWidth="1.3">
+                  {playing ? <path d="M2.5 1h5v20h-5zM12.5 1h5v20h-5z" /> : <path d="M3 1.5v19L18 11z" strokeLinejoin="round" />}
+                </svg>
+              </button>
+              <div className="flex border border-white/45 divide-x divide-white/45">
+                <button onClick={() => go(-1)} aria-label="Previous slide" className={box}><ChevronLeft strokeWidth={1.25} /></button>
+                <button onClick={() => go(1)} aria-label="Next slide" className={box}><ChevronRight strokeWidth={1.25} /></button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

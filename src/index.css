@@ -191,6 +191,70 @@ html {
   @apply bg-transparent p-0;
 }
 
+/* Featured posts on the home page (src/components/FeaturedHero.jsx) */
+.hero-full {
+  height: 100vh;
+  height: 100svh;
+  min-height: 340px;
+}
+.hero-slide {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 1100ms ease, visibility 0s 1100ms;
+}
+.hero-slide.is-current {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 1100ms ease;
+}
+.hero-words {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 250ms ease, visibility 0s 250ms;
+}
+.hero-words.is-current {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 700ms ease 350ms, transform 900ms cubic-bezier(0.16, 1, 0.3, 1) 350ms;
+}
+.hero-progress {
+  transform-origin: left;
+  animation: hero-progress linear both;
+}
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-words:not(.is-current) {
+    transform: translateY(24px);
+  }
+  .hero-picture {
+    transform: scale(1.05);
+    transition: transform 8s ease-out;
+  }
+  .is-current .hero-picture {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide,
+  .hero-words {
+    transition: none !important;
+  }
+}
+/* Room for the cookie notice until it has been answered. */
+.hero-full .safe-x {
+  transition: bottom 400ms ease;
+}
+@media (min-height: 640px) {
+  .hero-lifted {
+    bottom: 236px;
+  }
+}
+
 /* Clear of the home bar on iPhones, and scrolls if a small screen needs it. */
 .cookie-notice {
   bottom: calc(12px + env(safe-area-inset-bottom));

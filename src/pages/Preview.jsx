@@ -1,6 +1,20 @@
 import React, { useEffect, useState } from "react";
+import posts from "virtual:posts";
+import HomeHero from "../components/HomeHero.jsx";
 import Layout from "../components/Layout.jsx";
 import PostView from "../components/PostView.jsx";
+import { heroSlides } from "../hero.js";
+import { editable } from "../storyblok.js";
+
+// What to know about the home hero that the picture alone doesn't tell you.
+function heroNote(hero, slides) {
+  const chosen = (hero.slides || []).filter(({ post }) => post);
+  if (!hero.enabled) return "Featured posts are switched off, so visitors see this.";
+  if (!chosen.length) return "Add a slide and choose a post. Until then, visitors see this.";
+  const missing = chosen.length - slides.length;
+  if (missing) return `${missing} of ${chosen.length} chosen posts won't show, because they aren't published yet.`;
+  return null;
+}
 
 /** The page the Storyblok editor shows. It redraws as you edit. */
 export default function Preview() {
@@ -45,6 +59,20 @@ export default function Preview() {
     ...story,
     content: { ...expand(content), body: content.body?.map(expand) },
   };
+
+  if (content?.component === "home_hero") {
+    const slides = heroSlides(content, posts);
+    const note = heroNote(content, slides);
+    return (
+      <Layout page="overview" overPicture={slides.length > 0}>
+        <main {...editable(content)}>
+          {/* Starts again when slides are added, removed or reordered. */}
+          <HomeHero key={slides.map(({ key }) => key).join()} slides={slides} startPaused />
+          {note && <p className="px-6 py-5 text-center text-[17px] text-white bg-apple-button">{note}</p>}
+        </main>
+      </Layout>
+    );
+  }
 
   return (
     <Layout page="projects">

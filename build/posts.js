@@ -40,6 +40,17 @@ async function fetchCategories(token) {
   return Object.fromEntries(entries.map(({ name, value }) => [value, name]));
 }
 
+// The "Home hero" page: whether featured posts are on, and which. Null if it
+// has not been set up or published.
+async function fetchHero(token) {
+  const query = new URLSearchParams({ token, version: 'published', cv: String(Date.now()) });
+  const response = await fetch(`${API}/stories/home-hero?${query}`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Storyblok answered ${response.status}; home hero not loaded`);
+  const content = (await response.json()).story?.content;
+  return content?.component === 'home_hero' ? content : null;
+}
+
 export async function loadPosts() {
   const token = process.env.STORYBLOK_TOKEN;
   // Without a token the site still builds, just with no Projects section.
@@ -47,6 +58,7 @@ export async function loadPosts() {
     ? (await Promise.all(FOLDERS.map((folder) => fetchPosts(token, folder)))).flat()
     : [];
   const categories = token ? await fetchCategories(token) : {};
+  const hero = token ? await fetchHero(token) : null;
   const all = stories.filter(
     (story) => story.content?.component === 'post' && /^[\w-]+(\/[\w-]+)+$/.test(story.full_slug)
   );
@@ -72,7 +84,7 @@ export async function loadPosts() {
       return { ...story, content, link, preview: link && (await linkPreview(link)), category: categories[content.category] || null };
     })
   );
-  return { posts: loaded, categories, next: waiting[0]?.toISOString() ?? null };
+  return { posts: loaded, categories, hero, next: waiting[0]?.toISOString() ?? null };
 }
 
 // A post that is only a link to another site has no page of its own; its card
@@ -101,6 +113,7 @@ const publishedAt = (story) => {
 // A card that only links away borrows the linked page's words where Storyblok
 // has none. A post with its own page always goes by its own.
 const summarise = (story) => ({
+  id: story.uuid,
   href: linksAway(story) ? story.link.url : `/${story.full_slug}`,
   site: story.link ? story.preview?.site || story.link.site : null,
   title: story.content.title || (linksAway(story) && story.preview?.title) || story.name,
@@ -178,7 +191,7 @@ function postHtml(template, story) {
     .replace('</body>', () => `  <script type="application/json" id="story">${data}</script>\n  </body>`);
 }
 
-export function postPages({ posts, categories, next }) {
+export function postPages({ posts, categories, hero, next }) {
   const id = 'virtual:posts';
   return {
     name: 'post-pages',
@@ -186,6 +199,7 @@ export function postPages({ posts, categories, next }) {
     resolveId: (source) => (source === id ? `\0${id}` : null),
     load: (source) =>
       source === `\0${id}` ? `export const categories = ${JSON.stringify(categories)};
+export const hero = ${JSON.stringify(hero)};
 export default ${JSON.stringify(posts.map(summarise))};` : null,
 
     generateBundle(_, bundle) {

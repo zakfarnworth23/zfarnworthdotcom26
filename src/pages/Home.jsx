@@ -1,35 +1,21 @@
 import React from "react";
-import { ExternalLink, ChevronDown, ChevronRight, Mail, Linkedin, Github } from "lucide-react";
+import { ExternalLink, ChevronRight, Mail, Linkedin, Github } from "lucide-react";
+import posts, { hero } from "virtual:posts";
+import HomeHero from "../components/HomeHero.jsx";
 import Layout from "../components/Layout.jsx";
 import Latest from "../components/Latest.jsx";
 import Reveal, { RevealWords } from "../components/Reveal.jsx";
 import RoleTile from "../components/RoleTile.jsx";
 import { workExperience } from "../data/experience.js";
+import { heroSlides } from "../hero.js";
+
+const slides = heroSlides(hero, posts);
 
 export default function Home() {
   return (
-    <Layout page="overview">
+    <Layout page="overview" overPicture={slides.length > 0}>
       <main>
-        {/* HERO */}
-        <section className="safe-x bg-black text-white text-center">
-          <div className="px-5 py-20 sm:py-28 short:py-12">
-          <h1 className="text-[13.2vw] sm:text-[clamp(3.25rem,11.5vw,13rem)] leading-[0.95] font-semibold tracking-[-0.045em] whitespace-nowrap">
-            Zak Farnworth
-          </h1>
-
-          <a
-            href="#experience"
-            className="group mt-7 sm:mt-10 inline-flex items-center gap-1.5 text-2xl sm:text-[32px] leading-tight font-medium tracking-tight text-[#2997ff] hover:underline underline-offset-4"
-          >
-            Workplace Engineer
-            <ChevronDown className="w-6 h-6 sm:w-7 sm:h-7 motion-safe:group-hover:translate-y-0.5 transition-transform" />
-          </a>
-
-          <p className="mt-4 text-lg sm:text-[21px] leading-snug text-[#a1a1a6] max-w-[620px] mx-auto text-balance">
-            Experienced individual, primarily having been in Education, but now in the Enterprise world of Technology.
-          </p>
-          </div>
-        </section>
+        <HomeHero slides={slides} />
 
         {/* WELCOME */}
         <section className="safe-x bg-apple-bg overflow-hidden">
