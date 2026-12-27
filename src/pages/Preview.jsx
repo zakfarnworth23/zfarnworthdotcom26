@@ -8,12 +8,12 @@ import { editable } from "../storyblok.js";
 
 // What to know about the home hero that the picture alone doesn't tell you.
 function heroNote(hero, slides) {
-  const chosen = (hero.slides || []).filter(({ post }) => post);
   if (!hero.enabled) return "Featured posts are switched off, so visitors see this.";
-  if (!chosen.length) return "Add a slide and choose a post. Until then, visitors see this.";
-  const missing = chosen.length - slides.length;
-  if (missing) return `${missing} of ${chosen.length} chosen posts won't show, because they aren't published yet.`;
-  return null;
+  if (!slides.length) return "Add a slide and choose a post. Until then, visitors see this.";
+  const hidden = slides.filter(({ blok }) => !posts.some(({ id }) => id === blok.post)).map(({ title }) => `“${title}”`);
+  if (!hidden.length) return null;
+  const names = hidden.join(hidden.length > 2 ? ", " : " and ");
+  return `Only you can see ${names} here. Visitors will once ${hidden.length > 1 ? "they are" : "it is"} live.`;
 }
 
 /** The page the Storyblok editor shows. It redraws as you edit. */
@@ -60,8 +60,22 @@ export default function Preview() {
     content: { ...expand(content), body: content.body?.map(expand) },
   };
 
+  // The latest version of each post on the home hero, published or not.
+  const [drafts, setDrafts] = useState([]);
+  const wanted = (content?.component === "home_hero" && content.slides ? content.slides : [])
+    .map(({ post }) => post)
+    .filter(Boolean)
+    .join(",");
+  useEffect(() => {
+    if (!wanted) return;
+    fetch(`/api/story${window.location.search}&posts=${wanted}`)
+      .then((response) => response.json())
+      .then((data) => data.posts && setDrafts(data.posts))
+      .catch(() => {});
+  }, [wanted]);
+
   if (content?.component === "home_hero") {
-    const slides = heroSlides(content, posts);
+    const slides = heroSlides(content, [...drafts, ...posts]);
     const note = heroNote(content, slides);
     return (
       <Layout page="overview" overPicture={slides.length > 0}>

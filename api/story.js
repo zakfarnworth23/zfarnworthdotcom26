@@ -23,6 +23,28 @@ export async function GET(request) {
     return reply(403, { error: 'Open this page from the Storyblok editor' });
   }
 
+  // The home hero's preview asks for the posts on its slides, by id, so that
+  // ones not published yet can be seen there too.
+  if (params.has('posts')) {
+    const ids = params.get('posts').split(',').filter((id) => /^[\da-f-]{36}$/i.test(id)).slice(0, 20);
+    if (!ids.length) return reply(200, { posts: [] });
+    const query = new URLSearchParams({
+      token, version: 'draft', by_uuids: ids.join(','), per_page: '20', cv: String(Date.now()),
+    });
+    const response = await fetch(`${API}/stories?${query}`);
+    if (!response.ok) return reply(response.status, { error: 'Storyblok could not find these posts' });
+    const { stories } = await response.json();
+    return reply(200, {
+      posts: stories.map(({ uuid, name, full_slug, content }) => ({
+        id: uuid,
+        href: `/${full_slug}`,
+        title: content.title || name,
+        cover: content.cover?.filename ? content.cover : null,
+        coverPhone: content.cover_phone?.filename ? content.cover_phone : null,
+      })),
+    });
+  }
+
   const slug = (params.get('slug') || '').replace(/^\/|\/$/g, '');
   if (!/^[\w-]+(\/[\w-]+)*$/.test(slug)) return reply(400, { error: 'Unknown post' });
 
