@@ -87,7 +87,7 @@ const post = {
   is_root: true,
   is_nestable: false,
   schema: fields({
-    title: { type: 'text', description: 'Left empty, a link uses its own headline, or else the name of this post' },
+    title: { type: 'text', description: 'Left empty, the name of this post is used. A post that is only a link uses that page\'s headline' },
     type: {
       type: 'option',
       required: true,

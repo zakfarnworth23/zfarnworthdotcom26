@@ -80,15 +80,16 @@ const dateOf = ({ content, first_published_at, created_at }) =>
 const publishedAt = (story) =>
   story.first_published_at?.startsWith(dateOf(story)) ? story.first_published_at : dateOf(story);
 
-// Whatever is written in Storyblok wins over what the linked page says.
+// A card that only links away borrows the linked page's words where Storyblok
+// has none. A post with its own page always goes by its own.
 const summarise = (story) => ({
   href: linksAway(story) ? story.link.url : `/${story.full_slug}`,
   site: story.link ? story.preview?.site || story.link.site : null,
-  title: story.content.title || story.preview?.title || story.name,
+  title: story.content.title || (linksAway(story) && story.preview?.title) || story.name,
   type: postType(story),
   category: story.category && { value: story.content.category, name: story.category },
   date: dateOf(story),
-  summary: story.content.summary || story.preview?.summary || '',
+  summary: story.content.summary || (linksAway(story) && story.preview?.summary) || '',
   cover: story.content.cover?.filename
     ? {
         filename: story.content.cover.filename,
