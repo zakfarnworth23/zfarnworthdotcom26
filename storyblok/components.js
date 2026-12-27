@@ -46,6 +46,8 @@ const postBlocks = [
     caption: { type: 'text' },
     wide: { type: 'boolean', display_name: 'Full width' },
   }),
+  // Has nothing to fill in: it marks where the post's cover picture goes.
+  block('cover', 'Cover image', {}),
   block('gallery', 'Photo gallery', { images: { type: 'multiasset', filetypes: ['images'] } }),
   block('video', 'Video', {
     url: { type: 'text', required: true, display_name: 'Video link', description: 'YouTube, Vimeo, or a link to an .mp4 file' },
@@ -110,7 +112,11 @@ const post = {
     },
     date: { type: 'datetime', disable_time: true },
     summary: { type: 'textarea', description: 'One or two sentences, shown under the title and in lists' },
-    cover: { ...image, display_name: 'Cover image' },
+    cover: {
+      ...image,
+      display_name: 'Cover image',
+      description: 'Shows under the summary. To put it lower down, add a Cover image block',
+    },
     body: {
       type: 'bloks',
       display_name: 'Design blocks',

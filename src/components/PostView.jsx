@@ -1,9 +1,9 @@
 import React from "react";
 import { ChevronRight, Facebook, Linkedin, Mail } from "lucide-react";
-import Blocks, { COLUMN, LinkedPost, WIDE } from "./Blocks.jsx";
+import Blocks, { COLUMN, Cover, LinkedPost, WIDE } from "./Blocks.jsx";
 import PostCards from "./PostCards.jsx";
 import posts, { categories } from "virtual:posts";
-import { editable, formatDate, imageProps, postType, readLink } from "../storyblok.js";
+import { editable, formatDate, postType, readLink } from "../storyblok.js";
 
 function Share({ title }) {
   const url = encodeURIComponent(window.location.origin + window.location.pathname);
@@ -51,13 +51,14 @@ export default function PostView({ story, preview = false }) {
   const { content } = story;
   const type = postType(story);
   const link = readLink(content.link);
-  // A LinkedIn block shows the post's own link unless it has another. With no
-  // such block, the link goes at the end.
-  const placed = content.body?.some(({ component }) => component === "linkedin");
-  const body = content.body?.map((blok) =>
-    blok.component === "linkedin" && !blok.link ? { ...blok, link: content.link } : blok
-  );
-  const cover = imageProps(content.cover);
+  // The LinkedIn and Cover image blocks place the post's own link and cover.
+  // Without them, the cover goes above the blocks and the link below.
+  const has = (name) => content.body?.some(({ component }) => component === name);
+  const body = content.body?.map((blok) => {
+    if (blok.component === "linkedin" && !blok.link) return { ...blok, link: content.link };
+    if (blok.component === "cover") return { ...blok, image: content.cover };
+    return blok;
+  });
   const date = content.date || story.date || story.first_published_at;
   const category = categories[content.category];
   const title = content.title || story.name;
@@ -90,11 +91,10 @@ export default function PostView({ story, preview = false }) {
             )}
           </header>
 
-          {cover && (
-            <img
-              {...cover}
-              className="block w-full max-w-[1552px] mx-auto mt-8 sm:mt-10 aspect-square sm:aspect-[2/1] lg:aspect-[5/2] object-cover"
-            />
+          {content.cover?.filename && !has("cover") && (
+            <div className="mt-8 sm:mt-10">
+              <Cover blok={{ image: content.cover }} />
+            </div>
           )}
 
           {content.body?.length > 0 && (
@@ -103,7 +103,7 @@ export default function PostView({ story, preview = false }) {
             </div>
           )}
 
-          {link && !placed && (
+          {link && !has("linkedin") && (
             <div className="mt-8 sm:mt-10">
               <LinkedPost link={link} />
             </div>

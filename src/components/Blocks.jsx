@@ -54,6 +54,21 @@ const Image = ({ blok }) => (
   </figure>
 );
 
+/** The post's cover picture as a wide banner. Phones show wide pictures whole and crop tall ones square. */
+export function Cover({ blok }) {
+  const cover = imageProps(blok.image);
+  if (cover) {
+    const phone = +cover.width > +cover.height ? "aspect-auto" : "aspect-square";
+    return <img {...cover} className={`block w-full ${WIDE} ${phone} sm:aspect-[2/1] lg:aspect-[5/2] object-cover`} />;
+  }
+  // Only the Storyblok editor marks blocks `_editable`.
+  return blok._editable ? (
+    <div className={`${WIDE} aspect-[5/2] grid place-items-center bg-apple-bg text-apple-subtext px-6 text-center`}>
+      Choose the Cover image in the post&apos;s own settings
+    </div>
+  ) : null;
+}
+
 const Gallery = ({ blok }) => (
   <ul
     tabIndex={0}
@@ -176,6 +191,7 @@ const blocks = {
   text: Text,
   quote: Quote,
   image: Image,
+  cover: Cover,
   gallery: Gallery,
   video: Video,
   linkedin: LinkedIn,
