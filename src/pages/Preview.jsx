@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import posts from "virtual:posts";
+import posts, { categories } from "virtual:posts";
 import HomeHero from "../components/HomeHero.jsx";
 import Layout from "../components/Layout.jsx";
 import PostView from "../components/PostView.jsx";
@@ -70,7 +70,7 @@ export default function Preview() {
     if (!wanted) return;
     fetch(`/api/story${window.location.search}&posts=${wanted}`)
       .then((response) => response.json())
-      .then((data) => data.posts && setDrafts(data.posts))
+      .then((data) => data.posts && setDrafts(data.posts.map((post) => ({ ...post, category: categories[post.category] && { name: categories[post.category] } }))))
       .catch(() => {});
   }, [wanted]);
 

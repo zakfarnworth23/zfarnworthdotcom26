@@ -1,3 +1,11 @@
+import { typeNames } from "./storyblok.js";
+
+const actions = {
+  project: "View the project",
+  announcement: "Read the announcement",
+  article: "Read the article",
+};
+
 /**
  * The slides for the home page, from the "Home hero" page in Storyblok. A slide
  * takes its headline and picture from its post unless it has its own. Slides
@@ -15,6 +23,10 @@ export function heroSlides(hero, posts) {
         blok: slide,
         href: post.href,
         title: slide.headline || post.title,
+        kind: [typeNames[post.type] || "News", post.category?.name].filter(Boolean).join(" · "),
+        date: post.date,
+        summary: post.summary,
+        action: post.video ? "Watch the video" : actions[post.type] || "Read the story",
         image: own || post.cover || post.coverPhone,
         phone: slide.image_phone?.filename ? slide.image_phone : own ? null : post.coverPhone,
       },

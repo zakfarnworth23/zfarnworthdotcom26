@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useConsent } from "../consent.js";
-import { editable, imageProps } from "../storyblok.js";
+import { editable, formatDate, imageProps } from "../storyblok.js";
 
 const SECONDS = 7;
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -25,6 +25,23 @@ function Background({ slide, first }) {
     </>
   );
 }
+
+// One line per slide. The current one fills up, and its end moves the slides on.
+const Progress = ({ count, at, live, running, onDone }) => (
+  <div aria-hidden="true" className="flex gap-2.5 mb-6 sm:mb-8 short:mb-3">
+    {Array.from({ length: count }, (_, i) => (
+      <span key={i} className={`h-[3px] bg-white/35 ${i === at ? "w-[88px] sm:w-[110px]" : "w-9 sm:w-14"}`}>
+        {i === at && live && (
+          <span
+            onAnimationEnd={onDone}
+            className="hero-progress block h-full bg-white"
+            style={{ animationDuration: `${SECONDS}s`, animationPlayState: running ? "running" : "paused" }}
+          />
+        )}
+      </span>
+    ))}
+  </div>
+);
 
 /** Featured posts, filling the screen one at a time. */
 export default function FeaturedHero({ slides, startPaused = false }) {
@@ -100,23 +117,6 @@ export default function FeaturedHero({ slides, startPaused = false }) {
       >
         <div className="max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16 pb-8 sm:pb-14 short:pb-5 lg:flex lg:items-end lg:justify-between lg:gap-12">
           <div className="min-w-0 lg:max-w-[62%]">
-            {many && (
-              <div aria-hidden="true" className="flex gap-2.5 mb-7 sm:mb-10 short:mb-3">
-                {slides.map((slide, i) => (
-                  <span key={slide.key} className={`relative h-[3px] overflow-hidden bg-white/35 transition-[width] duration-500 ${i === current ? "w-[88px] sm:w-[110px]" : "w-9 sm:w-14"}`}>
-                    {i === current && (
-                      <span
-                        // Its end is what moves the slides on.
-                        onAnimationEnd={() => go(1)}
-                        className="hero-progress absolute inset-0 bg-white"
-                        style={{ animationDuration: `${SECONDS}s`, animationPlayState: playing && !away ? "running" : "paused" }}
-                      />
-                    )}
-                  </span>
-                ))}
-              </div>
-            )}
-
             {/* All headlines share one space, so the layout never jumps. */}
             <div className="grid" aria-live={playing ? "off" : "polite"}>
               {slides.map((slide, i) => {
@@ -130,16 +130,28 @@ export default function FeaturedHero({ slides, startPaused = false }) {
                     aria-label={many ? `${i + 1} of ${slides.length}` : undefined}
                     className={`hero-words col-start-1 row-start-1 self-end ${i === current ? "is-current" : ""}`}
                   >
+                    {many && (
+                      <Progress count={slides.length} at={i} running={playing && !away} live={i === current} onDone={() => go(1)} />
+                    )}
+                    <p className="mb-3 sm:mb-4 short:mb-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                      <span className="text-[13px] font-medium uppercase tracking-[0.2em]">{slide.kind}</span>
+                      {slide.date && <time dateTime={slide.date.slice(0, 10)} className="text-white/85">{formatDate(slide.date)}</time>}
+                    </p>
                     <h2 className="text-[34px] sm:text-[clamp(2.5rem,4.1vw,4.5rem)] short:text-[28px] leading-[1.14] font-light tracking-[-0.005em] text-pretty break-words line-clamp-4 short:line-clamp-2">
                       {slide.title}
                     </h2>
+                    {slide.summary && (
+                      <p className="mt-3 sm:mt-5 short:hidden max-w-[640px] text-[17px] sm:text-[19px] leading-[1.45] text-white/90 line-clamp-2 text-pretty">
+                        {slide.summary}
+                      </p>
+                    )}
                     <a
                       href={slide.href}
                       {...external}
-                      aria-label={`Learn more: ${slide.title}`}
+                      aria-label={`${slide.action}: ${slide.title}`}
                       className="group mt-5 sm:mt-8 short:mt-2 inline-flex items-center gap-3 min-h-[44px] text-[15px] uppercase tracking-[0.04em] hover:underline underline-offset-8"
                     >
-                      Learn more
+                      {slide.action}
                       <ChevronRight className="w-[18px] h-[18px] motion-safe:group-hover:translate-x-1 transition-transform" strokeWidth={1.5} />
                     </a>
                   </div>

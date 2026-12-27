@@ -2,7 +2,7 @@
 // pages a list of them, and writes one HTML file per post so each has its own
 // address, title and link preview.
 import { expandLink, linkPreview } from './link-preview.js';
-import { goLiveAt, postType, readLink } from '../src/storyblok.js';
+import { goLiveAt, isVideoPost, postType, readLink } from '../src/storyblok.js';
 
 const API = process.env.STORYBLOK_API_URL || 'https://api.storyblok.com/v2/cdn';
 
@@ -114,6 +114,7 @@ const publishedAt = (story) => {
 // has none. A post with its own page always goes by its own.
 const summarise = (story) => ({
   id: story.uuid,
+  video: isVideoPost(story.content),
   href: linksAway(story) ? story.link.url : `/${story.full_slug}`,
   site: story.link ? story.preview?.site || story.link.site : null,
   title: story.content.title || (linksAway(story) && story.preview?.title) || story.name,

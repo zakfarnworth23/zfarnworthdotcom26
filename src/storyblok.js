@@ -105,6 +105,9 @@ export function readLink(text) {
 
 export const typeNames = { project: "Project", news: "News", announcement: "Announcement", article: "Article" };
 
+// Opens with a video, or with a short introduction and then one.
+export const isVideoPost = ({ body }) => (body || []).slice(0, 2).some(({ component }) => component === "video");
+
 export const formatDate = (date) =>
   date
     ? new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString("en-GB", {
