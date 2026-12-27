@@ -73,14 +73,16 @@ function useIntro(wanted, section) {
       shown = true;
       start();
     };
-    if (!picture || picture.complete) loaded();
-    else picture.addEventListener("load", loaded);
-    // A slow picture should not leave the page black.
+    // The font too, so that the words don't change as they rise in.
+    const pictureIn = () => (document.fonts ? document.fonts.ready.then(loaded) : loaded());
+    if (!picture || picture.complete) pictureIn();
+    else picture.addEventListener("load", pictureIn);
+    // A slow connection should not leave the page black.
     const timer = setTimeout(loaded, 2500);
     document.addEventListener("visibilitychange", start);
     return () => {
       clearTimeout(timer);
-      picture?.removeEventListener("load", loaded);
+      picture?.removeEventListener("load", pictureIn);
       document.removeEventListener("visibilitychange", start);
     };
   }, [intro]);

@@ -13,6 +13,8 @@ export default {
           'BlinkMacSystemFont',
           '"SF Pro Display"',
           '"SF Pro Text"',
+          '"Inter Web"',
+          '"Segoe UI"',
           '"Helvetica Neue"',
           'Helvetica',
           'Arial',

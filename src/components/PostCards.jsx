@@ -138,7 +138,17 @@ function WholeWords({ children: text }) {
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(box);
-    return () => observer.disconnect();
+    // Measure again if a web font arrives after the first look.
+    let gone = false;
+    document.fonts?.ready.then(() => {
+      if (gone) return;
+      width = undefined;
+      fit();
+    });
+    return () => {
+      gone = true;
+      observer.disconnect();
+    };
   }, [text]);
   return <span ref={ref} aria-hidden="true" />;
 }
