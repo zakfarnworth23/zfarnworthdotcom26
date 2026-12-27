@@ -117,6 +117,11 @@ const post = {
       display_name: 'Cover image',
       description: 'Shows under the summary. To put it lower down, add a Cover image block',
     },
+    cover_on_cards_only: {
+      type: 'boolean',
+      display_name: 'Only show the cover on cards',
+      description: 'Hides it inside the post. Cards and shared links still use it. Handy for video posts',
+    },
     body: {
       type: 'bloks',
       display_name: 'Design blocks',

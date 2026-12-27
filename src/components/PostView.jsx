@@ -54,7 +54,8 @@ export default function PostView({ story, preview = false }) {
   // The LinkedIn and Cover image blocks place the post's own link and cover.
   // Without them, the cover goes above the blocks and the link below.
   const has = (name) => content.body?.some(({ component }) => component === name);
-  const body = content.body?.map((blok) => {
+  const hidden = (blok) => content.cover_on_cards_only && blok.component === "cover";
+  const body = content.body?.filter((blok) => !hidden(blok)).map((blok) => {
     if (blok.component === "linkedin" && !blok.link) return { ...blok, link: content.link };
     if (blok.component === "cover") return { ...blok, image: content.cover };
     return blok;
@@ -91,7 +92,7 @@ export default function PostView({ story, preview = false }) {
             )}
           </header>
 
-          {content.cover?.filename && !has("cover") && (
+          {content.cover?.filename && !content.cover_on_cards_only && !has("cover") && (
             <div className="mt-8 sm:mt-10">
               <Cover blok={{ image: content.cover }} />
             </div>
