@@ -2,6 +2,7 @@
 // pages a list of them, and writes one HTML file per post so each has its own
 // address, title and link preview.
 import { expandLink, linkPreview } from './link-preview.js';
+import { heroSlides } from '../src/hero.js';
 import { cardPictures, goLiveAt, isVideoPost, postType, readLink } from '../src/storyblok.js';
 
 const API = process.env.STORYBLOK_API_URL || 'https://api.storyblok.com/v2/cdn';
@@ -207,6 +208,15 @@ export default ${JSON.stringify(posts.map(summarise))};` : null,
         });
       }
       if (!posts.length) delete bundle['projects.html'];
+      // Black from the very first moment, so the slideshow has no white flash
+      // before it fades in.
+      if (heroSlides(hero, posts.map(summarise)).length) {
+        const home = bundle['index.html'];
+        home.source = String(home.source).replace(
+          '</head>',
+          '  <style>#root:empty { position: fixed; inset: 0; background: #000; }</style>\n  </head>'
+        );
+      }
       // Only the time, so nothing about the post itself is given away.
       this.emitFile({ type: 'asset', fileName: 'schedule.json', source: JSON.stringify({ next }) });
     },

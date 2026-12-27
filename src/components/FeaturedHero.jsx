@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useConsent } from "../consent.js";
 import { editable, formatDate, imageProps } from "../storyblok.js";
@@ -43,6 +43,77 @@ const Progress = ({ count, at, live, running, onDone }) => (
   </div>
 );
 
+// The opening plays when someone arrives, not when they come back to the home
+// page from elsewhere on the site.
+function arriving() {
+  const [visit] = performance.getEntriesByType("navigation");
+  const inside = document.referrer.startsWith(`${window.location.origin}/`) && visit?.type !== "reload";
+  return !inside && visit?.type !== "back_forward" && !window.location.hash && window.scrollY < 8;
+}
+
+/**
+ * The opening: "waiting" for the first picture, "playing", then null. Scrolling,
+ * tapping or a key press skips it. The movement itself is in src/index.css,
+ * which looks for data-intro on <html>, as the menu takes part too.
+ */
+function useIntro(wanted, section) {
+  const [intro, setIntro] = useState(() => (wanted && !calm() && arriving() ? "waiting" : null));
+
+  useLayoutEffect(() => {
+    if (intro) document.documentElement.dataset.intro = intro;
+    return () => delete document.documentElement.dataset.intro;
+  }, [intro]);
+
+  useEffect(() => {
+    if (intro !== "waiting") return;
+    let shown = false;
+    const start = () => shown && !document.hidden && setIntro("playing");
+    const picture = section.current.querySelector("img");
+    const loaded = () => {
+      shown = true;
+      start();
+    };
+    if (!picture || picture.complete) loaded();
+    else picture.addEventListener("load", loaded);
+    // A slow picture should not leave the page black.
+    const timer = setTimeout(loaded, 2500);
+    document.addEventListener("visibilitychange", start);
+    return () => {
+      clearTimeout(timer);
+      picture?.removeEventListener("load", loaded);
+      document.removeEventListener("visibilitychange", start);
+    };
+  }, [intro]);
+
+  useEffect(() => {
+    if (!intro) return;
+    const finish = () => setIntro(null);
+    const timer = intro === "playing" && setTimeout(finish, 2750);
+    const ways = ["pointerdown", "wheel", "touchmove", "keydown"];
+    ways.forEach((way) => window.addEventListener(way, finish, { passive: true }));
+    return () => {
+      clearTimeout(timer);
+      ways.forEach((way) => window.removeEventListener(way, finish));
+    };
+  }, [intro]);
+
+  return intro;
+}
+
+// Splits a headline into words that rise in one after another.
+const RisingWords = ({ text }) => {
+  const words = text.trim().split(/\s+/);
+  const step = Math.min(90, 700 / words.length);
+  return words.map((word, i) => (
+    <React.Fragment key={i}>
+      {i > 0 && " "}
+      <span className="intro-word">
+        <span style={{ animationDelay: `${Math.round(730 + i * step)}ms` }}>{word}</span>
+      </span>
+    </React.Fragment>
+  ));
+};
+
 /** Featured posts, filling the screen one at a time. */
 export default function FeaturedHero({ slides, startPaused = false }) {
   const [index, setIndex] = useState(0);
@@ -52,6 +123,7 @@ export default function FeaturedHero({ slides, startPaused = false }) {
   const section = useRef(null);
   const touch = useRef(null);
   const { choice, asking } = useConsent();
+  const intro = useIntro(!startPaused, section);
 
   const many = slides.length > 1;
   const current = index % slides.length;
@@ -131,14 +203,14 @@ export default function FeaturedHero({ slides, startPaused = false }) {
                     className={`hero-words col-start-1 row-start-1 self-end ${i === current ? "is-current" : ""}`}
                   >
                     {many && (
-                      <Progress count={slides.length} at={i} running={playing && !away} live={i === current} onDone={() => go(1)} />
+                      <Progress count={slides.length} at={i} running={playing && !away && !intro} live={i === current} onDone={() => go(1)} />
                     )}
                     <p className="mb-3 sm:mb-4 short:mb-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                       <span className="text-[13px] font-medium uppercase tracking-[0.2em]">{slide.kind}</span>
                       {slide.date && <time dateTime={slide.date.slice(0, 10)} className="text-white/85">{formatDate(slide.date)}</time>}
                     </p>
                     <h2 className="text-[34px] sm:text-[clamp(2.5rem,4.1vw,4.5rem)] short:text-[28px] leading-[1.14] font-light tracking-[-0.005em] text-pretty break-words line-clamp-4 short:line-clamp-2">
-                      {slide.title}
+                      {intro && i === current ? <RisingWords text={slide.title} /> : slide.title}
                     </h2>
                     {slide.summary && (
                       <p className="mt-3 sm:mt-5 short:hidden max-w-[640px] text-[17px] sm:text-[19px] leading-[1.45] text-white/90 line-clamp-2 text-pretty">
@@ -161,7 +233,7 @@ export default function FeaturedHero({ slides, startPaused = false }) {
           </div>
 
           {many && (
-            <div className="mt-5 sm:mt-6 short:mt-0 lg:mt-0 flex items-center gap-4 sm:gap-6 -ml-3 lg:ml-0 short:absolute short:right-6 short:bottom-5">
+            <div className="hero-controls mt-5 sm:mt-6 short:mt-0 lg:mt-0 flex items-center gap-4 sm:gap-6 -ml-3 lg:ml-0 short:absolute short:right-6 short:bottom-5">
               <button onClick={() => setPlaying((on) => !on)} aria-label={playing ? "Pause slides" : "Play slides"} className={box}>
                 <svg viewBox="0 0 20 22" className="h-[22px]" fill="none" stroke="currentColor" strokeWidth="1.3">
                   {playing ? <path d="M2.5 1h5v20h-5zM12.5 1h5v20h-5z" /> : <path d="M3 1.5v19L18 11z" strokeLinejoin="round" />}
