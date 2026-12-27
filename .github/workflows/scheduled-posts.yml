@@ -1,0 +1,46 @@
+# Puts posts live at their "Go live at" time. Each site lists its next due time
+# in /schedule.json; once that has passed, this asks Vercel to rebuild the site.
+#
+# Needs two repository secrets, each a Vercel deploy hook address:
+#   DEPLOY_HOOK_LIVE (main branch) and DEPLOY_HOOK_STAGE (stage branch).
+# GitHub only runs timers from the default branch.
+name: Scheduled posts
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: scheduled-posts
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Rebuild sites with a post due
+        env:
+          LIVE: https://zfarnworthdotcom26.vercel.app
+          LIVE_HOOK: ${{ secrets.DEPLOY_HOOK_LIVE }}
+          STAGE: https://stage.farnworth.org.uk
+          STAGE_HOOK: ${{ secrets.DEPLOY_HOOK_STAGE }}
+        run: |
+          check() {
+            local name=$1 site=$2 hook=$3 next age
+            if [ -z "$hook" ]; then echo "$name: no deploy hook saved, skipped"; return 0; fi
+            next=$(curl -fsSL --max-time 20 "$site/schedule.json" | jq -r '.next // empty') || {
+              echo "$name: no schedule found, skipped"; return 0
+            }
+            if [ -z "$next" ]; then echo "$name: nothing scheduled"; return 0; fi
+            age=$(( $(date +%s) - $(date -d "$next" +%s) ))
+            if [ "$age" -lt 0 ]; then echo "$name: next post is due $next"; return 0; fi
+            # Stop asking after six hours, in case the site cannot be built.
+            if [ "$age" -gt 21600 ]; then echo "::warning::$name: a post due $next is still not live"; return 0; fi
+            curl -fsS --max-time 20 -X POST "$hook" > /dev/null && echo "$name: rebuilding for the post due $next"
+          }
+          failed=0
+          check Live "$LIVE" "$LIVE_HOOK" || failed=1
+          check Stage "$STAGE" "$STAGE_HOOK" || failed=1
+          exit $failed

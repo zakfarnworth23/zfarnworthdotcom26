@@ -3,7 +3,7 @@ import { ChevronRight, Facebook, Linkedin, Mail } from "lucide-react";
 import Blocks, { COLUMN, Cover, LinkedPost, WIDE } from "./Blocks.jsx";
 import PostCards from "./PostCards.jsx";
 import posts, { categories } from "virtual:posts";
-import { editable, formatDate, postType, readLink } from "../storyblok.js";
+import { editable, formatDate, goLiveAt, postType, readLink } from "../storyblok.js";
 
 function Share({ title }) {
   const url = encodeURIComponent(window.location.origin + window.location.pathname);
@@ -60,7 +60,8 @@ export default function PostView({ story, preview = false }) {
     if (blok.component === "cover") return { ...blok, image: content.cover };
     return blok;
   });
-  const date = content.date || story.date || story.first_published_at;
+  const goLive = goLiveAt(content);
+  const date = content.date || story.date || goLive?.toISOString() || story.first_published_at;
   const category = categories[content.category];
   const title = content.title || story.name;
   const more = related(`/${story.full_slug}`, type, content.category);
@@ -70,6 +71,13 @@ export default function PostView({ story, preview = false }) {
       <div className="px-4 sm:px-10 lg:px-16 pt-8 sm:pt-14 pb-14 sm:pb-24">
         <article {...editable(content)}>
           <header>
+            {preview && goLive > Date.now() && (
+              <p className={`${WIDE} mb-6 px-4 py-3 bg-apple-button text-white text-[15px]`}>
+                Hidden until{" "}
+                {goLive.toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/London" })}{" "}
+                (UK time), once published. Visitors don&apos;t see this note.
+              </p>
+            )}
             <h1 className={`${WIDE} ${ruled} text-[28px] sm:text-[clamp(2.25rem,3.6vw,3.25rem)]`}>{title}</h1>
             {(date || category) && (
               <p className="mt-7 sm:mt-10 text-center text-[15px] text-apple-subtext">

@@ -111,6 +111,11 @@ const post = {
       description: 'Optional. Paste a LinkedIn post or any web page to share it as a card',
     },
     date: { type: 'datetime', disable_time: true },
+    go_live: {
+      type: 'datetime',
+      display_name: 'Go live at',
+      description: 'Optional. Press Publish as usual and the site keeps the post hidden until this time',
+    },
     summary: { type: 'textarea', description: 'One or two sentences, shown under the title and in lists' },
     cover: {
       ...image,

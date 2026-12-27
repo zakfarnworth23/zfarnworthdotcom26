@@ -49,6 +49,13 @@ export function imageProps(asset, sizes = "100vw") {
   };
 }
 
+/** When a post is scheduled for, or null. Storyblok keeps these times in UTC. */
+export function goLiveAt({ go_live }) {
+  if (!go_live) return null;
+  const time = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(go_live) ? go_live : `${go_live.trim().replace(" ", "T")}Z`);
+  return Number.isNaN(time.getTime()) ? null : time;
+}
+
 /** Anything in the News folder is news, even if its Type was left on Project. */
 export const postType = ({ full_slug, content }) =>
   content.type === "project" && full_slug?.startsWith("news/") ? "news" : content.type || "news";

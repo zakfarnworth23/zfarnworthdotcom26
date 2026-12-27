@@ -2,7 +2,7 @@
 // pages a list of them, and writes one HTML file per post so each has its own
 // address, title and link preview.
 import { expandLink, linkPreview } from './link-preview.js';
-import { postType, readLink } from '../src/storyblok.js';
+import { goLiveAt, postType, readLink } from '../src/storyblok.js';
 
 const API = process.env.STORYBLOK_API_URL || 'https://api.storyblok.com/v2/cdn';
 
@@ -47,8 +47,15 @@ export async function loadPosts() {
     ? (await Promise.all(FOLDERS.map((folder) => fetchPosts(token, folder)))).flat()
     : [];
   const categories = token ? await fetchCategories(token) : {};
-  const posts = stories
-    .filter((story) => story.content?.component === 'post' && /^[\w-]+(\/[\w-]+)+$/.test(story.full_slug))
+  const all = stories.filter(
+    (story) => story.content?.component === 'post' && /^[\w-]+(\/[\w-]+)+$/.test(story.full_slug)
+  );
+  // Posts with a "Go live at" time still to come are left out. The timer in
+  // .github/workflows/scheduled-posts.yml rebuilds the site when one is due.
+  const now = Date.now();
+  const waiting = all.map(({ content }) => goLiveAt(content)).filter((time) => time > now).sort((a, b) => a - b);
+  const posts = all
+    .filter(({ content }) => !(goLiveAt(content) > now))
     .sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
   const loaded = await Promise.all(
     posts.map(async (story) => {
@@ -65,20 +72,31 @@ export async function loadPosts() {
       return { ...story, content, link, preview: link && (await linkPreview(link)), category: categories[content.category] || null };
     })
   );
-  return { posts: loaded, categories };
+  return { posts: loaded, categories, next: waiting[0]?.toISOString() ?? null };
 }
 
 // A post that is only a link to another site has no page of its own; its card
 // goes straight there. LinkedIn posts do get a page, which shows the post.
 const linksAway = ({ link, content }) => Boolean(link && !link.embed && !content.body?.length);
 
-const dateOf = ({ content, first_published_at, created_at }) =>
-  (content.date || first_published_at || created_at || '').slice(0, 10);
+// The day of a moment in UK time, as YYYY-MM-DD.
+const ukDay = (time) => new Date(time).toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
 
-// The moment a post was first published. If its Date box names another day,
+// When a post first appeared: when it was published, or its later go-live time.
+const appearedAt = ({ content, first_published_at }) => {
+  const times = [first_published_at, goLiveAt(content)].filter(Boolean).map((time) => new Date(time));
+  return times.length ? new Date(Math.max(...times)) : null;
+};
+
+const dateOf = (story) =>
+  story.content.date?.slice(0, 10) || ukDay(appearedAt(story) || story.created_at || Date.now());
+
+// The moment a post first appeared. If its Date box names another day,
 // only that day is known, so no time is given.
-const publishedAt = (story) =>
-  story.first_published_at?.startsWith(dateOf(story)) ? story.first_published_at : dateOf(story);
+const publishedAt = (story) => {
+  const time = appearedAt(story);
+  return time && ukDay(time) === dateOf(story) ? time.toISOString() : dateOf(story);
+};
 
 // A card that only links away borrows the linked page's words where Storyblok
 // has none. A post with its own page always goes by its own.
@@ -152,7 +170,7 @@ function postHtml(template, story) {
     .replace('</body>', () => `  <script type="application/json" id="story">${data}</script>\n  </body>`);
 }
 
-export function postPages({ posts, categories }) {
+export function postPages({ posts, categories, next }) {
   const id = 'virtual:posts';
   return {
     name: 'post-pages',
@@ -173,6 +191,8 @@ export default ${JSON.stringify(posts.map(summarise))};` : null,
         });
       }
       if (!posts.length) delete bundle['projects.html'];
+      // Only the time, so nothing about the post itself is given away.
+      this.emitFile({ type: 'asset', fileName: 'schedule.json', source: JSON.stringify({ next }) });
     },
 
     configureServer(server) {
