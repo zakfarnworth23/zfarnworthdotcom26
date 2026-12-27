@@ -43,12 +43,12 @@ const Progress = ({ count, at, live, running, onDone }) => (
   </div>
 );
 
-// The opening plays when someone arrives, not when they come back to the home
-// page from elsewhere on the site.
+// The opening plays whenever the home page is opened, from this site or another.
+// The back button returns people to where they were, so it is left out, as are
+// links to a section further down.
 function arriving() {
   const [visit] = performance.getEntriesByType("navigation");
-  const inside = document.referrer.startsWith(`${window.location.origin}/`) && visit?.type !== "reload";
-  return !inside && visit?.type !== "back_forward" && !window.location.hash && window.scrollY < 8;
+  return visit?.type !== "back_forward" && !window.location.hash && window.scrollY < 8;
 }
 
 /**
