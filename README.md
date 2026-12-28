@@ -19,10 +19,10 @@ whatever is about to go live.
 | Name | Where | What for |
 | --- | --- | --- |
 | `STORYBLOK_TOKEN` | Everywhere | The Storyblok preview token |
-| `CONTENT` | `preview` branch only | `draft` turns the preview site on |
 | `PREVIEW_PASSWORD` | `preview` branch only | Its password. Changing it signs everyone out |
 
-A change to a setting takes effect with the next build.
+The site knows it is the preview site from the branch name. A change to a setting
+takes effect with the next build.
 
 ## Storyblok
 

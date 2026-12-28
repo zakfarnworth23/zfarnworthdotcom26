@@ -1,11 +1,11 @@
 // Gives the preview site everything saved in Storyblok, published or not, as a
-// script that runs before the page. Only switched on where CONTENT is "draft",
-// and only for visitors who have entered PREVIEW_PASSWORD.
+// script that runs before the page. Only on the preview site, and only for
+// visitors who have entered PREVIEW_PASSWORD.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { loadPosts, siteContent } from '../build/posts.js';
+import { isPreview } from '../build/preview.js';
 
-const { CONTENT, PREVIEW_PASSWORD = '' } = process.env;
-const on = CONTENT === 'draft';
+const { PREVIEW_PASSWORD = '', VERCEL_GIT_COMMIT_REF: branch = 'unknown' } = process.env;
 const DAYS = 30;
 
 const sign = (text) => createHmac('sha256', PREVIEW_PASSWORD).update(text).digest('hex');
@@ -31,7 +31,7 @@ const script = (content) =>
   });
 
 export async function GET(request) {
-  if (!on) return new Response('Not found', { status: 404 });
+  if (!isPreview) return new Response(`Not the preview site (branch: ${branch})`, { status: 404 });
   if (!PREVIEW_PASSWORD) return script({ locked: 'PREVIEW_PASSWORD is not set for this site in Vercel.' });
   if (!allowed(request)) return script({ locked: true });
   try {
@@ -43,7 +43,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  if (!on || !PREVIEW_PASSWORD) return new Response('Not found', { status: 404 });
+  if (!isPreview || !PREVIEW_PASSWORD) return new Response('Not found', { status: 404 });
   const { password } = await request.json().catch(() => ({}));
   // Slows down guessing.
   await new Promise((resolve) => setTimeout(resolve, 800));
