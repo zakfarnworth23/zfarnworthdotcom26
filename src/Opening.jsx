@@ -1,19 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 
-const SEEN = "opening-seen";
 const WORD = "digital";
 const SYMBOLS = "01<>/{}[]#$%&*+=?";
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** Shown once per visit. */
-export function openingWanted() {
-  try {
-    return !sessionStorage.getItem(SEEN);
-  } catch {
-    return true;
-  }
-}
 
 // Symbols that settle into the word, one letter at a time.
 function Decoding() {
@@ -49,8 +39,9 @@ function Decoding() {
 }
 
 /**
- * The full-screen opening. Explore, scrolling, swiping up or a key slides it
- * away. `page` is the element behind it, which can't be used until then.
+ * The full-screen opening, shown each time the site is opened. Explore,
+ * scrolling, swiping up or a key slides it away. `page` is the element behind
+ * it, which can't be used until then.
  */
 export default function Opening({ page, onDone }) {
   const [leaving, setLeaving] = useState(false);
@@ -92,11 +83,6 @@ export default function Opening({ page, onDone }) {
 
   useEffect(() => {
     if (!leaving) return;
-    try {
-      sessionStorage.setItem(SEEN, "1");
-    } catch {
-      // Storage is switched off: it shows again on the next visit to the page.
-    }
     const timer = setTimeout(onDone, calm() ? 0 : 1020);
     return () => clearTimeout(timer);
   }, [leaving]);

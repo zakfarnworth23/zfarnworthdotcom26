@@ -8,7 +8,7 @@ import {
   Github,
 } from "lucide-react";
 import Nav from "./Nav.jsx";
-import Opening, { openingWanted } from "./Opening.jsx";
+import Opening from "./Opening.jsx";
 import RenovationNotice from "./RenovationNotice.jsx";
 import { renovating } from "./renovation.js";
 import "./renovation.css";
@@ -109,7 +109,7 @@ function RoleTile({ id, exp, featured }) {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState("home");
-  const [opening, setOpening] = useState(() => renovating && openingWanted());
+  const [opening, setOpening] = useState(renovating);
   const page = useRef(null);
 
   // The About page is always light, under a dark navigation bar, so the
