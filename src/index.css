@@ -116,10 +116,70 @@ html {
   backdrop-filter: saturate(180%) blur(20px);
 }
 
+/* The bar's measurements. They ease between its usual size and the roomier one
+   it has over a full-screen picture, where it lines up with the headline. */
+.site-nav {
+  --bar: 2.75rem;
+  --row: 1024px;
+  --side: 1rem;
+  --text: 0.75rem;
+  --name: 0.9375rem;
+  --edge: 0px;
+}
+@media (min-width: 768px) and (min-height: 501px) {
+  .site-nav.nav-roomy {
+    --bar: 5.25rem;
+    --row: 1680px;
+    --side: 2.5rem;
+    --text: 0.875rem;
+    --name: 1.125rem;
+    --edge: -0.75rem;
+  }
+}
+@media (min-width: 1024px) and (min-height: 501px) {
+  .site-nav.nav-roomy {
+    --side: 4rem;
+  }
+}
+.nav-tall {
+  height: var(--bar);
+}
+.nav-row {
+  max-width: var(--row);
+  padding-left: var(--side);
+  padding-right: var(--side);
+}
+.nav-row.nav-tall {
+  font-size: var(--text);
+}
+.nav-name {
+  font-size: var(--name);
+}
+.nav-links {
+  margin-right: var(--edge);
+}
+.nav-drop {
+  top: var(--bar);
+}
+.nav-solid {
+  transition: opacity 200ms ease;
+}
 .nav-glass {
   animation: nav-glass-in 300ms ease;
   /* The colour eases as well, since the menu turns dark again at the top. */
   transition: opacity 280ms ease, background-color 280ms ease;
+}
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .nav-row.nav-tall,
+  .nav-name,
+  .nav-links {
+    transition: height 380ms cubic-bezier(0.32, 0.72, 0, 1), max-width 380ms cubic-bezier(0.32, 0.72, 0, 1),
+      padding 380ms cubic-bezier(0.32, 0.72, 0, 1), margin 380ms cubic-bezier(0.32, 0.72, 0, 1),
+      font-size 380ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .nav-glass {
+    transition: opacity 280ms ease, background-color 280ms ease, height 380ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
 }
 .nav-glass.is-leaving {
   opacity: 0;
@@ -243,6 +303,13 @@ html {
   .hero-top {
     background: linear-gradient(#000, rgb(0 0 0 / 0.82) 14%, rgb(0 0 0 / 0.5) 42%, rgb(0 0 0 / 0.18) 72%, transparent);
   }
+}
+/* Soft shading that is strongest behind the words, bottom left, so that the rest
+   of the picture stays bright. */
+.hero-shade {
+  background:
+    linear-gradient(to top, rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.28) 42%, transparent 78%),
+    linear-gradient(to right, rgb(0 0 0 / 0.36), transparent 65%), rgb(0 0 0 / 0.1);
 }
 .hero-slide {
   opacity: 0;

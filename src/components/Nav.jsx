@@ -8,7 +8,8 @@ import { holdScroll, scrollToTop } from "../smooth.js";
  *
  * Each item is { id, label, href, panel? }, where a panel is
  * { title, links: [{ label, detail?, href }] }. `clear` hides the bar's own
- * background, for sitting on a picture.
+ * background, for sitting on a picture, and gives it more room on wide
+ * screens (.nav-roomy in src/index.css).
  */
 export default function Nav({ items, activeId, clear = false }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -96,15 +97,15 @@ export default function Nav({ items, activeId, clear = false }) {
             setOpenPanel(null);
           }
         }}
-        className="site-nav fixed inset-x-0 top-0 z-50 text-apple-text transition-colors duration-300"
+        className={`site-nav fixed inset-x-0 top-0 z-50 text-apple-text transition-colors duration-300 ${clear ? "nav-roomy" : ""}`}
       >
         {/* The blur layer never changes; a solid layer fades in over it. */}
         {/* Taken away entirely on a picture, not just made invisible: Safari on
             iPhone colours the strip around the clock from it even when hidden. */}
-        {glass && <div aria-hidden="true" className={`nav-glass absolute inset-x-0 top-0 h-11 ${clear ? "is-leaving" : ""}`} />}
+        {glass && <div aria-hidden="true" className={`nav-glass nav-tall absolute inset-x-0 top-0 ${clear ? "is-leaving" : ""}`} />}
         <div
           aria-hidden="true"
-          className={`absolute inset-x-0 top-0 h-11 transition-opacity duration-200 ${
+          className={`nav-solid nav-tall absolute inset-x-0 top-0 ${
             menuOpen || panelOpen ? "opacity-100" : "opacity-0"
           } ${clear && !menuOpen && !panelOpen ? "" : "bg-apple-nav"}`}
         />
@@ -112,17 +113,17 @@ export default function Nav({ items, activeId, clear = false }) {
         <div className="safe-x relative z-10">
         <nav
           aria-label="Main"
-          className="max-w-[1024px] mx-auto h-11 px-4 flex items-center justify-between text-xs tracking-[-0.01em]"
+          className="nav-row nav-tall mx-auto flex items-center justify-between tracking-[-0.01em]"
         >
           <a
             {...linkProps({ href: "/" })}
             onPointerEnter={(event) => hoverPanel(event, null)}
-            className="h-11 flex items-center -ml-2 px-2 text-[15px] font-semibold tracking-[-0.02em]"
+            className="nav-name h-11 flex items-center -ml-2 px-2 font-semibold tracking-[-0.02em]"
           >
             Zak Farnworth
           </a>
 
-          <ul className="hidden md:flex items-center gap-2 lg:gap-5">
+          <ul className="nav-links hidden md:flex items-center gap-2 lg:gap-5">
             {items.map((item) => {
               const isOpen = openPanel === item.id;
               return (
@@ -181,7 +182,7 @@ export default function Nav({ items, activeId, clear = false }) {
         {/* DROP-DOWN PANEL: slides out from behind the bar */}
         <div
           id="nav-panel"
-          className={`hidden md:block absolute inset-x-0 top-11 overflow-hidden transition-[visibility] duration-300 ${
+          className={`nav-drop hidden md:block absolute inset-x-0 overflow-hidden transition-[visibility] duration-300 ${
             panelOpen ? "visible" : "invisible"
           }`}
         >
@@ -193,7 +194,7 @@ export default function Nav({ items, activeId, clear = false }) {
             {panel && (
               <div
                 key={shownPanel}
-                className="max-w-[1024px] mx-auto px-4 pt-10 pb-16 short:pt-5 short:pb-8"
+                className="nav-row mx-auto pt-10 pb-16 short:pt-5 short:pb-8"
               >
                 <p className="nav-item-in text-xs text-apple-text/70">{panel.title}</p>
                 <ul className="mt-3">

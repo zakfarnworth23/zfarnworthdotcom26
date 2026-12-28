@@ -19,9 +19,8 @@ function Background({ slide, first }) {
         </picture>
       )}
       {/* Keeps the menu and the headline readable on any picture. */}
-      <div className="absolute inset-0 bg-black/25" />
+      <div className="hero-shade absolute inset-0" />
       <div className="hero-top absolute inset-x-0 top-0 h-40" />
-      <div className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-black/75 via-black/40 to-transparent" />
     </>
   );
 }
@@ -30,7 +29,7 @@ function Background({ slide, first }) {
 const Progress = ({ count, at, live, running, onDone }) => (
   <div aria-hidden="true" className="flex gap-2.5 mb-6 sm:mb-8 short:mb-3">
     {Array.from({ length: count }, (_, i) => (
-      <span key={i} className={`h-[3px] bg-white/35 ${i === at ? "w-[88px] sm:w-[110px]" : "w-9 sm:w-14"}`}>
+      <span key={i} className={`h-0.5 bg-white/40 ${i === at ? "w-[88px] sm:w-[110px]" : "w-9 sm:w-14"}`}>
         {i === at && live && (
           <span
             onAnimationEnd={onDone}
@@ -213,7 +212,7 @@ export default function FeaturedHero({ slides, startPaused = false }) {
                       <span className="text-[13px] font-medium uppercase tracking-[0.2em]">{slide.kind}</span>
                       {slide.date && <time dateTime={slide.date.slice(0, 10)} className="text-white/85">{formatDate(slide.date)}</time>}
                     </p>
-                    <h2 className="text-[34px] sm:text-[clamp(2.375rem,3.7vw,4.25rem)] short:text-[28px] leading-[1.14] font-light tracking-[-0.005em] text-pretty break-words line-clamp-4 short:line-clamp-2">
+                    <h2 className="text-[34px] sm:text-[clamp(2.375rem,3.7vw,4.25rem)] short:text-[28px] leading-[1.14] font-[250] tracking-[-0.002em] text-pretty break-words line-clamp-4 short:line-clamp-2">
                       {intro && i === current ? <RisingWords text={slide.title} /> : slide.title}
                     </h2>
                     {slide.summary && (

@@ -25,7 +25,7 @@ export function heroSlides(hero, posts) {
         title: slide.headline || post.title,
         kind: [typeNames[post.type] || "News", post.category?.name, post.status].filter(Boolean).join(" · "),
         date: post.date,
-        summary: post.summary,
+        summary: slide.show_summary ? post.summary : "",
         action: post.video ? "Watch the video" : actions[post.type] || "Read the story",
         image: own || post.cover || post.coverPhone,
         phone: slide.image_phone?.filename ? slide.image_phone : own ? null : post.coverPhone,

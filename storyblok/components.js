@@ -195,6 +195,11 @@ const heroSlide = block('hero_slide', 'Slide', {
     description: 'The post to feature. It must be published to show',
   },
   headline: { type: 'text', description: "Optional. Left empty, the post's own title is used" },
+  show_summary: {
+    type: 'boolean',
+    display_name: 'Show summary',
+    description: "Adds up to two lines of the post's summary, about 130 characters, under the headline",
+  },
   image: {
     ...image,
     display_name: 'Picture',
