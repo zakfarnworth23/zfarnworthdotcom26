@@ -242,7 +242,7 @@ const aboutPage = {
       filter_content_type: ['post'],
       max_options: 4,
       display_name: 'Posts to show',
-      description: "Up to four, in the order you pick them, shown under Let's talk. Only published posts appear to visitors. Choose none to hide this part",
+      description: "Up to four, in the order you pick them, shown just above Let's talk. Only published posts appear to visitors. Choose none to hide this part",
     },
     heading: { type: 'text', description: 'Optional. Left empty, it says "Worth a read."' },
   }),

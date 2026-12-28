@@ -18,7 +18,7 @@ const facts = [
 export const chosenPosts = (about, posts) =>
   (about?.posts || []).map((chosen) => posts.find(({ id }) => id === chosen)).filter(Boolean).slice(0, 4);
 
-/** The whole About page. `picks` are the posts shown under "Let's talk". */
+/** The whole About page. `picks` are the posts shown before "Let's talk". */
 export default function AboutView({ picks = [], heading }) {
   return (
     <main className="bg-apple-page">
@@ -105,6 +105,20 @@ export default function AboutView({ picks = [], heading }) {
         </Reveal>
       </section>
 
+      {picks.length > 0 && (
+        <section className="safe-x">
+          <div className={`${WIDTH} py-16 sm:py-24`}>
+            <div className="mb-8 sm:mb-12 sm:flex sm:items-end sm:justify-between sm:gap-10">
+              <h2 className="text-[clamp(2.5rem,5vw,5rem)] leading-none font-semibold tracking-[-0.04em]">{heading || "Worth a read."}</h2>
+              <a href="/projects" className="mt-3 sm:mt-0 inline-flex items-center min-h-[44px] text-[17px] sm:text-xl text-apple-blue hover:underline underline-offset-4">
+                See all projects and news <ChevronRight className="w-[18px] h-[18px] ml-0.5" />
+              </a>
+            </div>
+            <PostCards posts={picks} reveal />
+          </div>
+        </section>
+      )}
+
       <section className="safe-x text-white bg-gradient-to-t from-[#052250] to-[#0a3d8f] to-80%">
         <Reveal className={`${WIDTH} py-16 sm:py-[88px] lg:flex lg:items-end lg:justify-between lg:gap-10`}>
           <h2 className="reveal-item text-[clamp(4rem,8vw,8.25rem)] leading-none font-semibold tracking-[-0.045em]">Let&apos;s talk.</h2>
@@ -123,20 +137,6 @@ export default function AboutView({ picks = [], heading }) {
           </ul>
         </Reveal>
       </section>
-
-      {picks.length > 0 && (
-        <section className="safe-x">
-          <div className={`${WIDTH} py-16 sm:py-24`}>
-            <div className="mb-8 sm:mb-12 sm:flex sm:items-end sm:justify-between sm:gap-10">
-              <h2 className="text-[clamp(2.5rem,5vw,5rem)] leading-none font-semibold tracking-[-0.04em]">{heading || "Worth a read."}</h2>
-              <a href="/projects" className="mt-3 sm:mt-0 inline-flex items-center min-h-[44px] text-[17px] sm:text-xl text-apple-blue hover:underline underline-offset-4">
-                See all projects and news <ChevronRight className="w-[18px] h-[18px] ml-0.5" />
-              </a>
-            </div>
-            <PostCards posts={picks} reveal />
-          </div>
-        </section>
-      )}
     </main>
   );
 }
