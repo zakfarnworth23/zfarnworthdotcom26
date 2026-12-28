@@ -116,6 +116,20 @@ html {
   backdrop-filter: saturate(180%) blur(20px);
 }
 
+.nav-glass {
+  animation: nav-glass-in 300ms ease;
+  /* The colour eases as well, since the menu turns dark again at the top. */
+  transition: opacity 280ms ease, background-color 280ms ease;
+}
+.nav-glass.is-leaving {
+  opacity: 0;
+}
+@keyframes nav-glass-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Only transform and opacity are animated here, so the browser can run it on
    the GPU. Avoid animating height or a full-page backdrop blur: both drop
    frames on high-resolution screens. */

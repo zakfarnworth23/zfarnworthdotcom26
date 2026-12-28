@@ -21,6 +21,14 @@ export default function Nav({ items, activeId, clear = false }) {
   const panel = items.find((item) => item.id === shownPanel)?.panel;
   const panelOpen = openPanel !== null;
 
+  // Outlasts `clear` by a moment, so that the background can fade away first.
+  const [glass, setGlass] = useState(!clear);
+  useEffect(() => {
+    if (!clear) return setGlass(true);
+    const timer = setTimeout(() => setGlass(false), 300);
+    return () => clearTimeout(timer);
+  }, [clear]);
+
   const showPanel = (id) => {
     if (id) setShownPanel(id);
     setOpenPanel(id);
@@ -88,12 +96,12 @@ export default function Nav({ items, activeId, clear = false }) {
             setOpenPanel(null);
           }
         }}
-        className="site-nav fixed inset-x-0 top-0 z-50 text-apple-text"
+        className="site-nav fixed inset-x-0 top-0 z-50 text-apple-text transition-colors duration-300"
       >
         {/* The blur layer never changes; a solid layer fades in over it. */}
         {/* Taken away entirely on a picture, not just made invisible: Safari on
             iPhone colours the strip around the clock from it even when hidden. */}
-        {!clear && <div aria-hidden="true" className="nav-glass absolute inset-x-0 top-0 h-11" />}
+        {glass && <div aria-hidden="true" className={`nav-glass absolute inset-x-0 top-0 h-11 ${clear ? "is-leaving" : ""}`} />}
         <div
           aria-hidden="true"
           className={`absolute inset-x-0 top-0 h-11 transition-opacity duration-200 ${
