@@ -24,9 +24,10 @@ whatever is about to go live.
 The site knows it is the preview site from the branch name.
 
 A change to a setting takes effect with the next build. To change the preview
-password: update `PREVIEW_PASSWORD`, then in Vercel's Deployments, find the
-newest one whose branch is `preview` and choose Redeploy. Redeploying `main` or
-`stage` makes no difference to it. Everyone then has to enter the new password.
+password: update `PREVIEW_PASSWORD`, then open Vercel's Deployments page, filter
+it to the `preview` branch, and choose Redeploy from the menu on the newest one.
+The Redeploy pop-up on the settings page only lists `main`, which makes no
+difference to preview. Everyone then has to enter the new password.
 
 ## Storyblok
 
