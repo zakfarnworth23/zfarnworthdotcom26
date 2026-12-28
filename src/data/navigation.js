@@ -1,3 +1,4 @@
+import { contacts } from "./contacts.js";
 import { workExperience } from "./experience.js";
 import { news, projects } from "./posts.js";
 import { formatDate } from "../storyblok.js";
@@ -46,11 +47,7 @@ export const navItems = [
     href: "/#contact",
     panel: {
       title: "Get In Touch",
-      links: [
-        { label: "Email", detail: "mailer@farnworth.org.uk", href: "mailto:mailer@farnworth.org.uk" },
-        { label: "LinkedIn", detail: "Professional Network", href: "https://linkedin.com/in/zakfarnworth" },
-        { label: "GitHub", detail: "Code Repositories", href: "https://github.com" },
-      ],
+      links: contacts.map(({ name, text, href }) => ({ label: name, detail: text, href })),
     },
   },
 ];

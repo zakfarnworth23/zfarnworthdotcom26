@@ -1,57 +1,61 @@
 import React from "react";
+import { ArrowUp } from "lucide-react";
+import { contacts } from "../data/contacts.js";
+import { news, projects } from "../data/posts.js";
+import { scrollToTop } from "../smooth.js";
+
+const columns = [
+  {
+    name: "Explore",
+    links: [
+      { name: "About", href: "/about" },
+      { name: "Experience", href: "/#experience" },
+      // Only while there is something to see, like the menu.
+      ...(projects.length ? [{ name: "Projects", href: "/projects" }] : []),
+      ...(news.length ? [{ name: "News", href: "/projects#news" }] : []),
+    ],
+  },
+  { name: "Connect", links: contacts },
+  { name: "This site", links: [{ name: "Cookies", href: "/cookies" }] },
+];
 
 export default function Footer() {
   return (
-    <footer className="safe-x bg-apple-bg border-t border-apple-border text-[11px] text-apple-subtext py-8">
-      <div className="max-w-[1024px] mx-auto px-4 space-y-3">
-        <p className="leading-relaxed">
-          The Official Portfolio of Zak Farnworth. Designed with inspiration from Apple&apos;s executive profiles
-          and developer portals.
-        </p>
-
-        <div className="border-t border-apple-border pt-4 flex flex-col sm:flex-row justify-between items-center gap-2">
-          <div>
-            Copyright © {new Date().getFullYear()} Zak Farnworth. All
-            rights reserved.
-          </div>
-
-          <div className="flex space-x-4 text-apple-subtext">
-            <a
-              href="mailto:mailer@farnworth.org.uk"
-              className="hover:underline py-3 -my-3"
-            >
-              Email
-            </a>
-
-            <span className="text-apple-border">|</span>
-
-            <a
-              href="https://linkedin.com/in/zakfarnworth"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:underline py-3 -my-3"
-            >
-              LinkedIn
-            </a>
-
-            <span className="text-apple-border">|</span>
-
-            <a
-              href="https://github.com"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:underline py-3 -my-3"
-            >
-              GitHub
-            </a>
-
-            <span className="text-apple-border">|</span>
-
-            <a href="/cookies" className="hover:underline py-3 -my-3">
-              Cookies
-            </a>
-          </div>
+    <footer className="safe-x bg-black text-[#f5f5f7] border-t border-[#2c2c2e]">
+      <div className="max-w-[1680px] mx-auto px-4 sm:px-10 lg:px-16 pt-12 sm:pt-[72px] pb-7">
+        <div className="flex items-start justify-between gap-6">
+          <p className="max-w-[440px] text-[26px] sm:text-[31px] leading-[1.22] font-medium tracking-[-0.025em] text-balance">
+            The Official Portfolio of Zak Farnworth.
+          </p>
+          <button onClick={scrollToTop} className="group flex-none flex items-center gap-4 text-[15px] font-medium">
+            <span className="hidden sm:inline group-hover:underline underline-offset-4">Back to top</span>
+            <span className="w-12 h-12 sm:w-[52px] sm:h-[52px] grid place-items-center border border-white/45 group-hover:bg-white group-hover:text-black transition-colors">
+              <ArrowUp aria-hidden="true" strokeWidth={1.4} className="w-6 h-6" />
+              <span className="sr-only sm:hidden">Back to top</span>
+            </span>
+          </button>
         </div>
+
+        <nav aria-label="Footer" className="mt-10 sm:mt-14 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-x-6 gap-y-9">
+          {columns.map(({ name, links }) => (
+            <div key={name}>
+              <h2 className="text-[13px] font-semibold uppercase tracking-[0.14em] text-[#a1a1a6]">{name}</h2>
+              <ul className="mt-2.5 text-base">
+                {links.map((link) => (
+                  <li key={link.name}>
+                    <a href={link.href} {...(link.href.startsWith("http") && { target: "_blank", rel: "noreferrer" })} className="inline-flex items-center min-h-[40px] sm:min-h-[34px] hover:underline underline-offset-4">
+                      {link.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        <p className="mt-10 sm:mt-16 pt-6 border-t border-[#424245] text-sm text-[#a1a1a6]">
+          © {new Date().getFullYear()} Zak Farnworth. All rights reserved.
+        </p>
       </div>
     </footer>
   );

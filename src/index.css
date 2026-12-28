@@ -437,20 +437,23 @@ html.lenis {
   }
 }
 
-/* Role tiles settle to full size as they scroll into view, where supported. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .tile-rise {
-      transform-origin: top; /* keeps jump links accurate */
-      animation: tile-rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 45%;
-    }
-  }
+/* A job in the Experience timeline opening (src/components/RoleRow.jsx). */
+.row-details {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
 }
-
-@keyframes tile-rise {
-  from {
-    transform: scale(0.94);
+.row-details.is-open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .row-details {
+    transition:
+      grid-template-rows 450ms cubic-bezier(0.32, 0.72, 0, 1),
+      opacity 300ms ease,
+      visibility 450ms;
   }
 }

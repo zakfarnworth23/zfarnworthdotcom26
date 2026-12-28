@@ -1,12 +1,21 @@
-// Newest first: the first entry gets the full-width tile on the home page.
+// Newest first: the first entry is shown as the current role.
+//   highlights  everything, shown when a job is opened
+//   main        the few shown while it is closed
+//   groups      optional: the highlights sorted under headings
 export const workExperience = [
   {
     role: "Workplace Engineer",
     company: "Capgemini",
-    period: "August 2026 — Present",
-    status: "Full Time",
+    period: "August 2026 – Present",
     description:
       "3rd Line Workplace Engineer supporting client's Microsoft 365 platform, amongst other Enterprise solutions and systems.",
+    main: ["Microsoft 365", "Intune", "Entra", "Exchange", "Azure Automation"],
+    groups: [
+      { name: "Microsoft 365 and identity", items: ["Microsoft 365", "Entra", "Entra PIM", "Exchange Server & Online"] },
+      { name: "Devices and servers", items: ["Intune: Windows, iOS and Android", "Windows Server 2016–2022", "Global Print Solutions"] },
+      { name: "Automation", items: ["Power Automate", "Power Apps", "Azure Automation"] },
+      { name: "Service and security", items: ["ServiceNow", "Genetic Security Systems"] },
+    ],
     highlights: [
       "Microsoft 365",
       "Entra",
@@ -25,10 +34,10 @@ export const workExperience = [
   {
     role: "Technical Systems Specialist",
     company: "The Quill C of E Trust",
-    period: "December 2025 - August 2026",
-    status: "Full Time",
+    period: "December 2025 – August 2026",
     description:
       "My role as Technical Systems Specialist comprised of management in ICT Infrastructure, Helpdesk, and the ICT Technicians.",
+    main: ["Microsoft Azure", "Intune", "Defender for Endpoint", "Networks and firewalls", "Aruba Central"],
     highlights: [
       "Infrastructure design and support",
       "System documentation and workflow streamlining, and automation design/implementation",
@@ -51,10 +60,10 @@ export const workExperience = [
   {
     role: "ICT Technician",
     company: "Albany Learning Trust",
-    period: "March - December 2025",
-    status: "Full Time",
+    period: "March – December 2025",
     description:
       "My role as ICT Technician comprised of working closely with the Network Manager in ICT Infrastructure, Helpdesk, and across multiple schools within our Trust.",
+    main: ["Active Directory", "Windows 11 migration", "SIMS to Arbor", "VMware ESXi", "Network switches"],
     highlights: [
       "Day to Day Helpdesk Responsibilities 1st & 2nd Line",
       "Windows Server 2022",

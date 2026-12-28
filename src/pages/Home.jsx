@@ -1,11 +1,12 @@
 import React from "react";
-import { ExternalLink, ChevronRight, Mail, Linkedin, Github } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import posts, { hero } from "virtual:posts";
+import Contact from "../components/Contact.jsx";
 import HomeHero from "../components/HomeHero.jsx";
 import Layout from "../components/Layout.jsx";
 import Latest from "../components/Latest.jsx";
 import Reveal, { RevealWords } from "../components/Reveal.jsx";
-import RoleTile from "../components/RoleTile.jsx";
+import RoleRow from "../components/RoleRow.jsx";
 import { workExperience } from "../data/experience.js";
 import { heroSlides } from "../hero.js";
 
@@ -64,137 +65,28 @@ export default function Home() {
 
         <Latest />
 
-        {/* EXPERIENCE */}
-        <section
-          id="experience"
-          className="safe-x scroll-mt-11"
-        >
-          <div className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-4 sm:pt-32 sm:pb-8 short:pt-14">
-          <Reveal className="px-2 sm:px-4 lg:px-8 mb-12 sm:mb-16 lg:flex lg:items-end lg:justify-between lg:gap-12">
-            <h2 className="reveal-item text-[clamp(2.75rem,6vw,6rem)] leading-none font-semibold tracking-[-0.04em] text-apple-text">
-              Experience &amp; Roles.
-            </h2>
+        <section id="experience" className="safe-x scroll-mt-11">
+          <div className="max-w-[1680px] mx-auto px-4 sm:px-10 lg:px-16 pt-20 sm:pt-32 short:pt-14">
+            <Reveal className="mb-9 sm:mb-14 lg:flex lg:items-end lg:justify-between lg:gap-12">
+              <h2 className="reveal-item text-[clamp(2.75rem,6vw,6rem)] leading-none font-semibold tracking-[-0.04em]">
+                Experience.
+              </h2>
+              <p style={{ transitionDelay: "120ms" }} className="reveal-item mt-4 lg:mt-0 lg:pb-1 text-[19px] sm:text-[22px] leading-[1.35] font-medium tracking-[-0.01em] text-apple-subtext lg:max-w-[380px]">
+                Where I&apos;ve worked, and what I&apos;ve looked after there.
+              </p>
+            </Reveal>
 
-            <p style={{ transitionDelay: "120ms" }} className="reveal-item mt-5 lg:mt-0 lg:pb-2 text-xl sm:text-2xl leading-snug font-medium tracking-[-0.01em] text-apple-subtext lg:max-w-[340px]">
-              Timeline of technical roles and responsibilities.
-            </p>
-          </Reveal>
-
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5">
-            {workExperience.map((exp, idx) => (
-              <RoleTile key={exp.company} id={`role-${idx}`} exp={exp} featured={idx === 0} />
-            ))}
-          </div>
+            <div className="border-b border-apple-border">
+              {workExperience.map((exp, idx) => (
+                <Reveal key={exp.company}>
+                  <RoleRow id={`role-${idx}`} exp={exp} current={idx === 0} />
+                </Reveal>
+              ))}
+            </div>
           </div>
         </section>
 
-        <section id="contact" className="safe-x scroll-mt-11">
-          <div className="py-20 px-4 max-w-[980px] mx-auto md:border-t border-apple-border">
-          <Reveal>
-          <div className="reveal-item text-center mb-10 md:mb-12">
-            <span className="text-xs font-semibold text-apple-blue uppercase tracking-wider">
-              Get In Touch
-            </span>
-
-            <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-apple-text mt-1">
-              Connect &amp; Reach Out
-            </h2>
-
-            <p className="text-[17px] md:text-sm text-apple-subtext mt-3 md:mt-2 max-w-md mx-auto">
-              Direct channels for professional inquiries, engineering
-              discussions, or networking.
-            </p>
-          </div>
-
-          <div style={{ transitionDelay: "120ms" }} className="reveal-item grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-6">
-            <a
-              href="mailto:mailer@farnworth.org.uk"
-              className="group bg-apple-card p-5 md:p-8 rounded-2xl border border-black/[0.08] dark:border-white/10 shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all flex items-center md:items-stretch md:flex-col justify-between gap-4 md:gap-0"
-              aria-label="Send an email to Zak Farnworth"
-            >
-              <div className="flex md:block items-center gap-4 min-w-0">
-                <div className="flex-shrink-0 w-12 h-12 rounded-full bg-apple-blue/10 flex items-center justify-center text-apple-blue md:mb-6 group-hover:scale-110 transition-transform">
-                  <Mail className="w-6 h-6" />
-                </div>
-
-                <div className="min-w-0">
-                <span className="text-[11px] font-semibold text-apple-subtext uppercase tracking-wider block mb-1">
-                  Direct Email
-                </span>
-
-                <h3 className="text-base font-semibold text-apple-text group-hover:text-apple-blue transition-colors break-words">
-                  mailer@farnworth.org.uk
-                </h3>
-                </div>
-              </div>
-
-              <div className="md:mt-8 flex flex-shrink-0 items-center text-xs font-medium text-apple-blue group-hover:translate-x-1 transition-transform">
-                <span className="hidden md:inline">Send Email</span>
-                <ChevronRight className="w-3.5 h-3.5 ml-1" />
-              </div>
-            </a>
-
-            <a
-              href="https://linkedin.com/in/zakfarnworth"
-              target="_blank"
-              rel="noreferrer"
-              className="group bg-apple-card p-5 md:p-8 rounded-2xl border border-black/[0.08] dark:border-white/10 shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all flex items-center md:items-stretch md:flex-col justify-between gap-4 md:gap-0"
-              aria-label="Visit Zak Farnworth's LinkedIn Profile"
-            >
-              <div className="flex md:block items-center gap-4 min-w-0">
-                <div className="flex-shrink-0 w-12 h-12 rounded-full bg-apple-blue/10 flex items-center justify-center text-apple-blue md:mb-6 group-hover:scale-110 transition-transform">
-                  <Linkedin className="w-6 h-6" />
-                </div>
-
-                <div className="min-w-0">
-                <span className="text-[11px] font-semibold text-apple-subtext uppercase tracking-wider block mb-1">
-                  LinkedIn
-                </span>
-
-                <h3 className="text-base font-semibold text-apple-text group-hover:text-apple-blue transition-colors">
-                  Professional Network
-                </h3>
-                </div>
-              </div>
-
-              <div className="md:mt-8 flex flex-shrink-0 items-center text-xs font-medium text-apple-blue group-hover:translate-x-1 transition-transform">
-                <span className="hidden md:inline">View Profile</span>
-                <ExternalLink className="w-3.5 h-3.5 ml-1" />
-              </div>
-            </a>
-
-            <a
-              href="https://github.com"
-              target="_blank"
-              rel="noreferrer"
-              className="group bg-apple-card p-5 md:p-8 rounded-2xl border border-black/[0.08] dark:border-white/10 shadow-[0_2px_12px_rgba(0,0,0,0.03)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] transition-all flex items-center md:items-stretch md:flex-col justify-between gap-4 md:gap-0"
-              aria-label="Visit Zak Farnworth's GitHub Profile"
-            >
-              <div className="flex md:block items-center gap-4 min-w-0">
-                <div className="flex-shrink-0 w-12 h-12 rounded-full bg-apple-blue/10 flex items-center justify-center text-apple-blue md:mb-6 group-hover:scale-110 transition-transform">
-                  <Github className="w-6 h-6" />
-                </div>
-
-                <div className="min-w-0">
-                <span className="text-[11px] font-semibold text-apple-subtext uppercase tracking-wider block mb-1">
-                  GitHub
-                </span>
-
-                <h3 className="text-base font-semibold text-apple-text group-hover:text-apple-blue transition-colors">
-                  Code Repositories
-                </h3>
-                </div>
-              </div>
-
-              <div className="md:mt-8 flex flex-shrink-0 items-center text-xs font-medium text-apple-blue group-hover:translate-x-1 transition-transform">
-                <span className="hidden md:inline">Explore Code</span>
-                <ExternalLink className="w-3.5 h-3.5 ml-1" />
-              </div>
-            </a>
-          </div>
-          </Reveal>
-          </div>
-        </section>
+        <Contact />
       </main>
     </Layout>
   );
