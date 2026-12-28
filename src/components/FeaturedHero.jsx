@@ -20,7 +20,7 @@ function Background({ slide, first }) {
       )}
       {/* Keeps the menu and the headline readable on any picture. */}
       <div className="hero-shade absolute inset-0" />
-      <div className="hero-top absolute inset-x-0 top-0 h-40" />
+      <div className="hero-top absolute inset-x-0 top-0" />
     </>
   );
 }

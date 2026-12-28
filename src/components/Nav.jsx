@@ -102,18 +102,18 @@ export default function Nav({ items, activeId, clear = false }) {
         {/* The blur layer never changes; a solid layer fades in over it. */}
         {/* Taken away entirely on a picture, not just made invisible: Safari on
             iPhone colours the strip around the clock from it even when hidden. */}
-        {glass && <div aria-hidden="true" className={`nav-glass nav-tall absolute inset-x-0 top-0 ${clear ? "is-leaving" : ""}`} />}
+        {glass && <div aria-hidden="true" className={`nav-glass absolute inset-x-0 top-0 ${clear ? "is-leaving" : ""}`} />}
         <div
           aria-hidden="true"
-          className={`nav-solid nav-tall absolute inset-x-0 top-0 ${
+          className={`nav-solid absolute inset-x-0 top-0 ${
             menuOpen || panelOpen ? "opacity-100" : "opacity-0"
           } ${clear && !menuOpen && !panelOpen ? "" : "bg-apple-nav"}`}
         />
 
-        <div className="safe-x relative z-10">
+        <div className="nav-measure safe-x relative z-10">
         <nav
           aria-label="Main"
-          className="nav-row nav-tall mx-auto flex items-center justify-between tracking-[-0.01em]"
+          className="nav-row nav-main mx-auto flex items-center justify-between tracking-[-0.01em]"
         >
           <a
             {...linkProps({ href: "/" })}
