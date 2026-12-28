@@ -21,8 +21,12 @@ whatever is about to go live.
 | `STORYBLOK_TOKEN` | Everywhere | The Storyblok preview token |
 | `PREVIEW_PASSWORD` | `preview` branch only | Its password. Changing it signs everyone out |
 
-The site knows it is the preview site from the branch name. A change to a setting
-takes effect with the next build.
+The site knows it is the preview site from the branch name.
+
+A change to a setting takes effect with the next build. To change the preview
+password: update `PREVIEW_PASSWORD`, then in Vercel's Deployments, find the
+newest one whose branch is `preview` and choose Redeploy. Redeploying `main` or
+`stage` makes no difference to it. Everyone then has to enter the new password.
 
 ## Storyblok
 
