@@ -23,8 +23,8 @@ export default function Footer() {
   return (
     <footer className="safe-x bg-black text-[#f5f5f7] border-t border-[#2c2c2e]">
       <div className="max-w-[1680px] mx-auto px-4 sm:px-10 lg:px-16 pt-12 sm:pt-[72px] pb-7">
-        <div className="flex items-start justify-between gap-6">
-          <p className="max-w-[440px] text-[26px] sm:text-[31px] leading-[1.22] font-medium tracking-[-0.025em] text-balance">
+        <div className="flex items-center justify-between gap-5 sm:gap-10">
+          <p className="text-[clamp(0.75rem,3.9vw,1.125rem)] sm:text-[clamp(1.25rem,3.3vw,3.25rem)] leading-[1.15] font-medium tracking-[-0.01em] sm:tracking-[-0.03em]">
             The Official Portfolio of Zak Farnworth.
           </p>
           <button onClick={scrollToTop} className="group flex-none flex items-center gap-4 text-[15px] font-medium">
@@ -36,7 +36,7 @@ export default function Footer() {
           </button>
         </div>
 
-        <nav aria-label="Footer" className="mt-10 sm:mt-14 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-x-6 gap-y-9">
+        <nav aria-label="Footer" className="mt-10 sm:mt-14 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-9">
           {columns.map(({ name, links }) => (
             <div key={name}>
               <h2 className="text-[13px] font-semibold uppercase tracking-[0.14em] text-[#a1a1a6]">{name}</h2>
