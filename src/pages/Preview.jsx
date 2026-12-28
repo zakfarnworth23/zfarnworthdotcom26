@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import posts, { categories } from "virtual:posts";
+import AboutView, { chosenPosts } from "../components/AboutView.jsx";
 import HomeHero from "../components/HomeHero.jsx";
 import Layout from "../components/Layout.jsx";
 import PostView from "../components/PostView.jsx";
@@ -14,6 +15,12 @@ function heroNote(hero, slides) {
   if (!hidden.length) return null;
   const names = hidden.join(hidden.length > 2 ? ", " : " and ");
   return `Only you can see ${names} here. Visitors will once ${hidden.length > 1 ? "they are" : "it is"} live.`;
+}
+
+function aboutNote(about, picks) {
+  if (!about.posts?.length) return "Choose some posts and they will show here. Until then, visitors don't see this part.";
+  const hidden = picks.filter(({ id }) => !posts.some((post) => post.id === id)).map(({ title }) => `“${title}”`);
+  return hidden.length ? `Only you can see ${hidden.join(" and ")} here until it's live.` : null;
 }
 
 /** The page the Storyblok editor shows. It redraws as you edit. */
@@ -60,12 +67,20 @@ export default function Preview() {
     content: { ...expand(content), body: content.body?.map(expand) },
   };
 
-  // The latest version of each post on the home hero, published or not.
+  // The latest version of each post chosen on the home hero or About page,
+  // published or not.
   const [drafts, setDrafts] = useState([]);
-  const wanted = (content?.component === "home_hero" && content.slides ? content.slides : [])
-    .map(({ post }) => post)
-    .filter(Boolean)
-    .join(",");
+  const chosen = {
+    home_hero: () => (content.slides || []).map(({ post }) => post),
+    about_page: () => content.posts || [],
+  }[content?.component];
+  const wanted = chosen ? chosen().filter(Boolean).join(",") : "";
+
+  // The About page is always light, like about.html.
+  const light = content?.component === "about_page";
+  useEffect(() => {
+    document.documentElement.classList.toggle("theme-light", light);
+  }, [light]);
   useEffect(() => {
     if (!wanted) return;
     fetch(`/api/story${window.location.search}&posts=${wanted}`)
@@ -84,6 +99,19 @@ export default function Preview() {
           <HomeHero key={slides.map(({ key }) => key).join()} slides={slides} startPaused />
           {note && <p className="px-6 py-5 text-center text-[17px] text-white bg-apple-button">{note}</p>}
         </main>
+      </Layout>
+    );
+  }
+
+  if (light) {
+    const picks = chosenPosts(content, [...drafts, ...posts]);
+    const note = aboutNote(content, picks);
+    return (
+      <Layout page="about" darkNav>
+        <div {...editable(content)}>
+          <AboutView picks={picks} heading={content.heading} />
+          {note && <p className="px-6 py-5 text-center text-[17px] text-white bg-apple-button">{note}</p>}
+        </div>
       </Layout>
     );
   }

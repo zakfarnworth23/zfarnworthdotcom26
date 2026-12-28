@@ -230,4 +230,22 @@ const homeHero = {
   }),
 };
 
-export const components = [button, ...postBlocks, post, heroSlide, homeHero];
+const aboutPage = {
+  name: 'about_page',
+  display_name: 'About page',
+  is_root: true,
+  is_nestable: false,
+  schema: fields({
+    posts: {
+      type: 'options',
+      source: 'internal_stories',
+      filter_content_type: ['post'],
+      max_options: 4,
+      display_name: 'Posts to show',
+      description: "Up to four, in the order you pick them, shown under Let's talk. Only published posts appear to visitors. Choose none to hide this part",
+    },
+    heading: { type: 'text', description: 'Optional. Left empty, it says "Worth a read."' },
+  }),
+};
+
+export const components = [button, ...postBlocks, post, heroSlide, homeHero, aboutPage];

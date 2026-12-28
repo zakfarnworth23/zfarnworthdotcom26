@@ -57,3 +57,11 @@ if (!(await call('GET', 'stories/?with_slug=home-hero')).stories.length) {
   });
   console.log('Created the Home hero page');
 }
+
+// Which posts show on the About page. Starts with none.
+if (!(await call('GET', 'stories/?with_slug=about-page')).stories.length) {
+  await call('POST', 'stories/', {
+    story: { name: 'About page', slug: 'about-page', content: { component: 'about_page', posts: [], heading: '' } },
+  });
+  console.log('Created the About page settings');
+}

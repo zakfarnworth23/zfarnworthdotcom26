@@ -40,15 +40,15 @@ async function fetchCategories(token) {
   return Object.fromEntries(entries.map(({ name, value }) => [value, name]));
 }
 
-// The "Home hero" page: whether featured posts are on, and which. Null if it
+// One of the single pages of settings, "Home hero" or "About page". Null if it
 // has not been set up or published.
-async function fetchHero(token, version) {
+async function fetchSettings(token, version, slug, component) {
   const query = new URLSearchParams({ token, version, cv: String(Date.now()) });
-  const response = await fetch(`${API}/stories/home-hero?${query}`);
+  const response = await fetch(`${API}/stories/${slug}?${query}`);
   if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Storyblok answered ${response.status}; home hero not loaded`);
+  if (!response.ok) throw new Error(`Storyblok answered ${response.status}; ${slug} not loaded`);
   const content = (await response.json()).story?.content;
-  return content?.component === 'home_hero' ? content : null;
+  return content?.component === component ? content : null;
 }
 
 const fetchAll = async (token, version) =>
@@ -66,14 +66,15 @@ export async function loadPosts({ drafts = false } = {}) {
   const token = process.env.STORYBLOK_TOKEN;
   // Without a token the site still builds, just with no Projects section.
   const version = drafts ? 'draft' : 'published';
-  const [stories, categories, hero, live] = token
+  const [stories, categories, hero, about, live] = token
     ? await Promise.all([
         fetchAll(token, version),
         fetchCategories(token),
-        fetchHero(token, version),
+        fetchSettings(token, version, 'home-hero', 'home_hero'),
+        fetchSettings(token, version, 'about-page', 'about_page'),
         drafts ? fetchAll(token, 'published') : [],
       ])
-    : [[], {}, null, []];
+    : [[], {}, null, null, []];
   const all = stories.filter(
     (story) => story.content?.component === 'post' && /^[\w-]+(\/[\w-]+)+$/.test(story.full_slug)
   );
@@ -109,7 +110,7 @@ export async function loadPosts({ drafts = false } = {}) {
       };
     })
   );
-  return { posts: loaded, categories, hero, next: waiting[0]?.toISOString() ?? null };
+  return { posts: loaded, categories, hero, about, next: waiting[0]?.toISOString() ?? null };
 }
 
 // Why visitors can't see a post, or can't see its latest version yet.
@@ -220,11 +221,12 @@ function postHtml(template, story) {
 }
 
 /** What the pages need, as sent to the preview site by api/content.js. */
-export function siteContent({ posts, categories, hero }) {
+export function siteContent({ posts, categories, hero, about }) {
   return {
     posts: posts.map(summarise),
     categories,
     hero,
+    about,
     stories: Object.fromEntries(
       posts.map((story) => {
         const { title, summary, status } = summarise(story);
@@ -246,7 +248,7 @@ export function previewPages() {
     resolveId: (source) => (source === id ? `\0${id}` : null),
     load: (source) =>
       source === `\0${id}`
-        ? `const { posts = [], categories = {}, hero = null } = window.__content || {};\nexport { categories, hero };\nexport default posts;`
+        ? `const { posts = [], categories = {}, hero = null, about = null } = window.__content || {};\nexport { categories, hero, about };\nexport default posts;`
         : null,
     transformIndexHtml: () => [
       { tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' }, injectTo: 'head' },
@@ -255,7 +257,7 @@ export function previewPages() {
   };
 }
 
-export function postPages({ posts, categories, hero, next }) {
+export function postPages({ posts, categories, hero, about, next }) {
   const id = 'virtual:posts';
   return {
     name: 'post-pages',
@@ -264,6 +266,7 @@ export function postPages({ posts, categories, hero, next }) {
     load: (source) =>
       source === `\0${id}` ? `export const categories = ${JSON.stringify(categories)};
 export const hero = ${JSON.stringify(hero)};
+export const about = ${JSON.stringify(about)};
 export default ${JSON.stringify(posts.map(summarise))};` : null,
 
     generateBundle(_, bundle) {
