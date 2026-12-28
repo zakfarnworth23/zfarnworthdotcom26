@@ -1,5 +1,6 @@
 import React from "react";
 import Blocks from "./Blocks.jsx";
+import Code from "./Code.jsx";
 import { imageProps, linkUrl, safeUrl } from "../storyblok.js";
 
 // Everything on the toolbar of Storyblok's text editor has a match here.
@@ -102,7 +103,13 @@ function render(node, key) {
     case "emoji":
       return <React.Fragment key={key}>{attrs.emoji}</React.Fragment>;
     case "code_block":
-      return <pre key={key}><code>{children}</code></pre>;
+      return (
+        <Code
+          key={key}
+          code={(node.content || []).map(({ text }) => text || "").join("")}
+          language={(attrs.language || attrs.class || "").replace(/^language-/, "")}
+        />
+      );
     case "heading": {
       // The page title is the only h1.
       const Heading = `h${Math.min(4, Math.max(2, attrs.level || 2))}`;

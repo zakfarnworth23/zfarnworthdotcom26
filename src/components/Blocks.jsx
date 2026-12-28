@@ -1,5 +1,6 @@
 import React from "react";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
+import Code from "./Code.jsx";
 import Embed from "./Embed.jsx";
 import RichText from "./RichText.jsx";
 import { editable, imageProps, linkUrl, readLink, safeUrl } from "../storyblok.js";
@@ -37,6 +38,17 @@ const Text = ({ blok }) => (
     <RichText doc={blok.content} className={textSizes[blok.size]} />
   </div>
 );
+
+const CodeSnippet = ({ blok }) => {
+  // Only the Storyblok editor marks blocks `_editable`.
+  if (!blok.code?.trim() && !blok._editable) return null;
+  return (
+    <div className={COLUMN}>
+      <Code code={blok.code?.trim() ? blok.code : "Paste your code here"} language={blok.language} title={blok.title} numbers={blok.numbers} />
+      {blok.caption && <p className="mt-3 text-sm text-apple-subtext">{blok.caption}</p>}
+    </div>
+  );
+};
 
 const Quote = ({ blok }) => (
   <figure className={`${COLUMN} py-2 sm:py-4`}>
@@ -205,6 +217,7 @@ const Buttons = ({ blok }) => (
 const blocks = {
   headline: Headline,
   text: Text,
+  code: CodeSnippet,
   quote: Quote,
   image: Image,
   cover: Cover,

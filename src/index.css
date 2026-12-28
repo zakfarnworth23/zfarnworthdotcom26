@@ -210,14 +210,8 @@ html {
 .prose img {
   @apply block w-full;
 }
-.prose code {
+.prose :not(pre) > code {
   @apply font-mono text-[0.88em] bg-apple-bg rounded px-1.5 py-0.5;
-}
-.prose pre {
-  @apply bg-apple-bg rounded-[20px] p-5 sm:p-6 overflow-x-auto;
-}
-.prose pre code {
-  @apply bg-transparent p-0;
 }
 
 /* Featured posts on the home page (src/components/FeaturedHero.jsx) */
@@ -346,6 +340,33 @@ html {
   bottom: calc(12px + env(safe-area-inset-bottom));
   max-height: calc(100dvh - 72px);
   overflow-y: auto;
+}
+
+/* Code snippets (src/components/Code.jsx): the same dark panel in both looks. */
+.code-block .hljs-comment {
+  color: #9198a1;
+  font-style: italic;
+}
+.code-block :is(.hljs-keyword, .hljs-operator, .hljs-meta, .hljs-selector-tag) {
+  color: #ff7b72;
+}
+.code-block :is(.hljs-string, .hljs-regexp, .hljs-meta .hljs-string) {
+  color: #a5d6ff;
+}
+.code-block :is(.hljs-number, .hljs-literal, .hljs-attr, .hljs-attribute, .hljs-selector-class, .hljs-selector-id) {
+  color: #79c0ff;
+}
+.code-block :is(.hljs-title, .hljs-built_in, .hljs-section) {
+  color: #d2a8ff;
+}
+.code-block :is(.hljs-variable, .hljs-template-variable, .hljs-type, .hljs-params) {
+  color: #ffa657;
+}
+.code-block :is(.hljs-name, .hljs-tag .hljs-name, .hljs-bullet) {
+  color: #7ee787;
+}
+.code-block .hljs-subst {
+  color: inherit;
 }
 
 /* Space between design blocks. Text sits close to what it follows. */
