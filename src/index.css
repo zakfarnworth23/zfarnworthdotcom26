@@ -220,6 +220,16 @@ html {
   height: 100svh;
   min-height: 340px;
 }
+.hero-top {
+  background: linear-gradient(rgb(0 0 0 / 0.5), transparent);
+}
+/* Phones and iPads show plain black around the clock, so the picture grows out
+   of black instead of starting at a hard line. */
+@media (hover: none) {
+  .hero-top {
+    background: linear-gradient(#000, rgb(0 0 0 / 0.82) 14%, rgb(0 0 0 / 0.5) 42%, rgb(0 0 0 / 0.18) 72%, transparent);
+  }
+}
 .hero-slide {
   opacity: 0;
   visibility: hidden;

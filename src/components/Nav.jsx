@@ -91,12 +91,14 @@ export default function Nav({ items, activeId, clear = false }) {
         className="site-nav fixed inset-x-0 top-0 z-50 text-apple-text"
       >
         {/* The blur layer never changes; a solid layer fades in over it. */}
-        <div aria-hidden="true" className={`nav-glass absolute inset-x-0 top-0 h-11 transition-opacity duration-300 ${clear ? "opacity-0" : ""}`} />
+        {/* Taken away entirely on a picture, not just made invisible: Safari on
+            iPhone colours the strip around the clock from it even when hidden. */}
+        {!clear && <div aria-hidden="true" className="nav-glass absolute inset-x-0 top-0 h-11" />}
         <div
           aria-hidden="true"
-          className={`absolute inset-x-0 top-0 h-11 bg-apple-nav transition-opacity duration-200 ${
+          className={`absolute inset-x-0 top-0 h-11 transition-opacity duration-200 ${
             menuOpen || panelOpen ? "opacity-100" : "opacity-0"
-          }`}
+          } ${clear && !menuOpen && !panelOpen ? "" : "bg-apple-nav"}`}
         />
 
         <div className="safe-x relative z-10">
