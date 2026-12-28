@@ -224,7 +224,7 @@ export default function FeaturedHero({ slides, startPaused = false }) {
                       href={slide.href}
                       {...external}
                       aria-label={`${slide.action}: ${slide.title}`}
-                      className="group mt-5 sm:mt-8 short:mt-2 inline-flex items-center gap-3 min-h-[44px] text-[15px] uppercase tracking-[0.04em] hover:underline underline-offset-8"
+                      className={`group ${slide.summary ? "mt-5 sm:mt-8" : "mt-2 sm:mt-3"} short:mt-1 inline-flex items-center gap-3 min-h-[44px] text-[15px] uppercase tracking-[0.04em] hover:underline underline-offset-8`}
                     >
                       {slide.action}
                       <ChevronRight className="w-[18px] h-[18px] motion-safe:group-hover:translate-x-1 transition-transform" strokeWidth={1.5} />
