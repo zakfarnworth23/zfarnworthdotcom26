@@ -1,0 +1,85 @@
+/* Inter and JetBrains Mono: SIL Open Font License, see src/fonts. */
+@font-face {
+  font-family: "Inter Notice";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/inter-latin-opsz-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Digital";
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("./fonts/jetbrains-mono-latin.woff2") format("woff2");
+}
+
+.renovation {
+  font-family: "Inter Notice", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+.renovation-notice {
+  background: linear-gradient(100deg, #052250, #0a3d8f 60%);
+}
+
+.opening {
+  background: radial-gradient(120% 80% at 80% 0, #0a3d8f 0, #052250 48%, #000 92%);
+  transition: transform 1000ms cubic-bezier(0.65, 0, 0.2, 1);
+}
+.opening.is-leaving {
+  transform: translateY(-100%);
+}
+/* Phones keep the plain blue, and never download the picture. */
+@media (min-width: 768px) {
+  .opening {
+    background:
+      radial-gradient(60% 55% at 50% 50%, rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.2) 70%),
+      linear-gradient(to top, rgb(0 0 0 / 0.67), transparent 40%),
+      #000 url("./images/opening.webp") 50% 40% / cover;
+  }
+}
+
+.digital {
+  font-family: "Digital", ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  letter-spacing: -0.045em;
+  color: #8fc3ff;
+  white-space: pre;
+}
+.digital-cursor {
+  display: inline-block;
+  width: 0.07em;
+  height: 0.82em;
+  margin: 0 -0.12em -0.06em 0.05em;
+  background: currentColor;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .opening-in {
+    animation: opening-in 700ms ease both;
+  }
+  .digital-cursor {
+    animation: digital-blink 900ms steps(1) 3 1600ms forwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .opening {
+    transition: none;
+  }
+  .digital-cursor {
+    display: none;
+  }
+}
+@keyframes opening-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes digital-blink {
+  from {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}

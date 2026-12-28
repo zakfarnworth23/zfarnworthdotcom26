@@ -10,6 +10,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
  */
 export default function Nav({ items, activeId, onHome }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuTop, setMenuTop] = useState(0);
   const [openPanel, setOpenPanel] = useState(null);
   // Stays on the last panel while it slides shut, so it doesn't empty mid-way.
   const [shownPanel, setShownPanel] = useState(null);
@@ -84,7 +85,7 @@ export default function Nav({ items, activeId, onHome }) {
             setOpenPanel(null);
           }
         }}
-        className="fixed inset-x-0 top-0 z-50 text-apple-text"
+        className="sticky top-0 z-50 text-apple-text"
       >
         {/* The blur layer never changes; a solid layer fades in over it. */}
         <div aria-hidden="true" className="nav-glass absolute inset-x-0 top-0 h-11" />
@@ -150,7 +151,11 @@ export default function Nav({ items, activeId, onHome }) {
           </ul>
 
           <button
-            onClick={() => setMenuOpen((open) => !open)}
+            onClick={() => {
+              // Opens from the bar down, wherever the bar is: a notice may be above it.
+              setMenuTop(Math.max(0, headerRef.current.getBoundingClientRect().top));
+              setMenuOpen((open) => !open);
+            }}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
@@ -228,6 +233,7 @@ export default function Nav({ items, activeId, onHome }) {
       {/* MOBILE MENU */}
       <div
         id="mobile-menu"
+        style={{ top: menuTop }}
         className={`md:hidden safe-x fixed inset-0 z-40 pt-11 bg-apple-nav overflow-y-auto overscroll-contain transition-[opacity,visibility] duration-300 ${
           menuOpen ? "opacity-100 visible" : "opacity-0 invisible"
         }`}

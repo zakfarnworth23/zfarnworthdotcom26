@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import {
   ExternalLink,
   ChevronDown,
@@ -8,6 +8,10 @@ import {
   Github,
 } from "lucide-react";
 import Nav from "./Nav.jsx";
+import Opening, { openingWanted } from "./Opening.jsx";
+import RenovationNotice from "./RenovationNotice.jsx";
+import { renovating } from "./renovation.js";
+import "./renovation.css";
 import Reveal, { RevealWords } from "./Reveal.jsx";
 
 const PHONE_HIGHLIGHTS = 6;
@@ -105,6 +109,8 @@ function RoleTile({ id, exp, featured }) {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState("home");
+  const [opening, setOpening] = useState(() => renovating && openingWanted());
+  const page = useRef(null);
 
   // The About page is always light, under a dark navigation bar, so the
   // portrait's white background blends into the page.
@@ -249,7 +255,9 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-apple-page text-apple-text font-sans">
+    <>
+    <div ref={page} className="min-h-screen bg-apple-page text-apple-text font-sans">
+      {renovating && <RenovationNotice />}
       <div className={`contents text-apple-text ${isAbout ? "theme-dark" : ""}`}>
         <Nav
           items={navItems}
@@ -258,7 +266,7 @@ export default function App() {
         />
       </div>
 
-      <div className="pt-11">
+      <div>
         {/* HOME PAGE */}
         {activeTab === "home" && (
           <main>
@@ -586,5 +594,8 @@ export default function App() {
         </footer>
       </div>
     </div>
+    {/* After the page, which it needs to find when it starts. */}
+    {opening && <Opening page={page} onDone={() => setOpening(false)} />}
+    </>
   );
 }
