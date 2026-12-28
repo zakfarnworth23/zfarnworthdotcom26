@@ -165,7 +165,7 @@ export default function FeaturedHero({ slides, startPaused = false }) {
     },
   };
 
-  const box = "w-12 h-12 sm:w-[52px] sm:h-[52px] grid place-items-center text-white hover:bg-white/15 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white";
+  const box = "w-12 h-12 grid place-items-center text-white hover:bg-white/15 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white";
   return (
     <section
       ref={section}
@@ -189,7 +189,9 @@ export default function FeaturedHero({ slides, startPaused = false }) {
       <div
         className={`safe-x absolute inset-x-0 bottom-0 ${choice && !asking ? "" : "hero-lifted"}`}
       >
-        <div className="max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16 pb-8 sm:pb-14 short:pb-5 lg:flex lg:items-end lg:justify-between lg:gap-12">
+        {/* On computers, clear of a Dock or taskbar lying over the window. The
+            cookie notice already leaves that room while it is showing. */}
+        <div className={`max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16 pb-8 short:pb-5 ${choice && !asking ? "sm:pb-14 lg:pb-[92px]" : "sm:pb-7"} lg:flex lg:items-end lg:justify-between lg:gap-12`}>
           <div className="min-w-0 lg:max-w-[62%]">
             {/* All headlines share one space, so the layout never jumps. */}
             <div className="grid" aria-live={playing ? "off" : "polite"}>
@@ -211,7 +213,7 @@ export default function FeaturedHero({ slides, startPaused = false }) {
                       <span className="text-[13px] font-medium uppercase tracking-[0.2em]">{slide.kind}</span>
                       {slide.date && <time dateTime={slide.date.slice(0, 10)} className="text-white/85">{formatDate(slide.date)}</time>}
                     </p>
-                    <h2 className="text-[34px] sm:text-[clamp(2.5rem,4.1vw,4.5rem)] short:text-[28px] leading-[1.14] font-light tracking-[-0.005em] text-pretty break-words line-clamp-4 short:line-clamp-2">
+                    <h2 className="text-[34px] sm:text-[clamp(2.375rem,3.7vw,4.25rem)] short:text-[28px] leading-[1.14] font-light tracking-[-0.005em] text-pretty break-words line-clamp-4 short:line-clamp-2">
                       {intro && i === current ? <RisingWords text={slide.title} /> : slide.title}
                     </h2>
                     {slide.summary && (
