@@ -49,14 +49,14 @@ function Picture({ post, sizes, square }) {
   );
 }
 
-// Touch screens have no hover, so a press is marked instead and held for a
-// moment after the finger lifts. Scrolling away cancels it.
+// Touch screens have no hover, so a tap is marked instead, and shows while the
+// next page opens. It waits for the whole tap: marking the first touch made
+// cards flash whenever a finger landed on one to scroll.
 const press = {
-  onPointerDown: ({ pointerType, currentTarget }) => {
-    if (pointerType !== "mouse") currentTarget.dataset.pressed = "";
+  onClick: ({ currentTarget }) => {
+    currentTarget.dataset.pressed = "";
+    setTimeout(() => delete currentTarget.dataset.pressed, 900);
   },
-  onPointerCancel: ({ currentTarget }) => delete currentTarget.dataset.pressed,
-  onPointerUp: ({ currentTarget }) => setTimeout(() => delete currentTarget.dataset.pressed, 700),
 };
 
 // Darkens the picture while the card is pointed at, pressed or focused. On touch
