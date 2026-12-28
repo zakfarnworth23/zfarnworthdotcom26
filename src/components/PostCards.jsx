@@ -69,8 +69,9 @@ const HoverShade = () => (
 );
 
 // News is labelled with its category if it has one; projects always say so.
-const labelOf = ({ type, category }) =>
-  [(type === "project" || !category) && (typeNames[type] || "News"), category?.name].filter(Boolean).join(" · ");
+// On the preview site it also says if visitors can't see it yet.
+const labelOf = ({ type, category, status }) =>
+  [(type === "project" || !category) && (typeNames[type] || "News"), category?.name, status].filter(Boolean).join(" · ");
 
 // The line under the label runs in from the edge of the card.
 const Label = ({ post }) => (

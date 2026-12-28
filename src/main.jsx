@@ -12,12 +12,17 @@ const pages = {
   preview: () => import("./pages/Preview.jsx"),
 };
 
-const root = document.getElementById("root");
+// Only the preview site has this (api/content.js). It is locked until the
+// password is entered.
+const locked = window.__content?.locked;
 
-pages[root.dataset.page]().then(({ default: Page }) => {
+const root = document.getElementById("root");
+const page = locked ? () => import("./pages/PreviewLock.jsx") : pages[root.dataset.page];
+
+page().then(({ default: Page }) => {
   ReactDOM.createRoot(root).render(
     <React.StrictMode>
-      <Page />
+      <Page problem={locked} />
     </React.StrictMode>
   );
 });

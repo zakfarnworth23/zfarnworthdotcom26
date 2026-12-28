@@ -23,7 +23,7 @@ export function heroSlides(hero, posts) {
         blok: slide,
         href: post.href,
         title: slide.headline || post.title,
-        kind: [typeNames[post.type] || "News", post.category?.name].filter(Boolean).join(" · "),
+        kind: [typeNames[post.type] || "News", post.category?.name, post.status].filter(Boolean).join(" · "),
         date: post.date,
         summary: post.summary,
         action: post.video ? "Watch the video" : actions[post.type] || "Read the story",

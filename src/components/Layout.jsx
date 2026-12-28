@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useState } from "react";
 import CookieNotice from "./CookieNotice.jsx";
 import Footer from "./Footer.jsx";
 import Nav from "./Nav.jsx";
+import PreviewBadge from "./PreviewBadge.jsx";
 import { navItems } from "../data/navigation.js";
 import { startSmoothScroll } from "../smooth.js";
 
@@ -62,6 +63,7 @@ export default function Layout({ page, darkNav = false, overPicture = false, chi
         <Footer />
       </div>
       <CookieNotice />
+      <PreviewBadge />
     </div>
   );
 }

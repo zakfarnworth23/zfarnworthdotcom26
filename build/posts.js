@@ -10,13 +10,12 @@ const API = process.env.STORYBLOK_API_URL || 'https://api.storyblok.com/v2/cdn';
 // The Storyblok folders that hold posts. Each is also the start of the address.
 const FOLDERS = ['projects', 'news'];
 
-async function fetchPosts(token, folder) {
+async function fetchPosts(token, folder, version) {
   const stories = [];
   for (let page = 1; ; page++) {
     const query = new URLSearchParams({
       token,
-      // Drafts only show in the Storyblok editor (api/story.js).
-      version: 'published',
+      version,
       starts_with: `${folder}/`,
       per_page: '100',
       page: String(page),
@@ -43,8 +42,8 @@ async function fetchCategories(token) {
 
 // The "Home hero" page: whether featured posts are on, and which. Null if it
 // has not been set up or published.
-async function fetchHero(token) {
-  const query = new URLSearchParams({ token, version: 'published', cv: String(Date.now()) });
+async function fetchHero(token, version) {
+  const query = new URLSearchParams({ token, version, cv: String(Date.now()) });
   const response = await fetch(`${API}/stories/home-hero?${query}`);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Storyblok answered ${response.status}; home hero not loaded`);
@@ -52,14 +51,29 @@ async function fetchHero(token) {
   return content?.component === 'home_hero' ? content : null;
 }
 
-export async function loadPosts() {
+const fetchAll = async (token, version) =>
+  (await Promise.all(FOLDERS.map((folder) => fetchPosts(token, folder, version)))).flat();
+
+// Content without the marks that Storyblok only adds for its editor.
+const plain = (content) => JSON.stringify(content, (key, value) => (key === '_editable' ? undefined : value));
+
+/**
+ * Everything the site shows. Normally that is what has been published. With
+ * `drafts`, for the preview site (api/content.js), it is the latest saved
+ * version of everything, each post with a `status` if visitors can't see it.
+ */
+export async function loadPosts({ drafts = false } = {}) {
   const token = process.env.STORYBLOK_TOKEN;
   // Without a token the site still builds, just with no Projects section.
-  const stories = token
-    ? (await Promise.all(FOLDERS.map((folder) => fetchPosts(token, folder)))).flat()
-    : [];
-  const categories = token ? await fetchCategories(token) : {};
-  const hero = token ? await fetchHero(token) : null;
+  const version = drafts ? 'draft' : 'published';
+  const [stories, categories, hero, live] = token
+    ? await Promise.all([
+        fetchAll(token, version),
+        fetchCategories(token),
+        fetchHero(token, version),
+        drafts ? fetchAll(token, 'published') : [],
+      ])
+    : [[], {}, null, []];
   const all = stories.filter(
     (story) => story.content?.component === 'post' && /^[\w-]+(\/[\w-]+)+$/.test(story.full_slug)
   );
@@ -68,7 +82,7 @@ export async function loadPosts() {
   const now = Date.now();
   const waiting = all.map(({ content }) => goLiveAt(content)).filter((time) => time > now).sort((a, b) => a - b);
   const posts = all
-    .filter(({ content }) => !(goLiveAt(content) > now))
+    .filter(({ content }) => drafts || !(goLiveAt(content) > now))
     .sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
   const loaded = await Promise.all(
     posts.map(async (story) => {
@@ -82,10 +96,28 @@ export async function loadPosts() {
         ),
       };
       const link = readLink(content.link);
-      return { ...story, content, link, preview: link && (await linkPreview(link)), category: categories[content.category] || null };
+      // The preview site loads this on every visit, so it only looks up the
+      // linked pages it can't do without.
+      const look = link && (!drafts || linksAway({ link, content }));
+      return {
+        ...story,
+        content,
+        link,
+        preview: look ? await linkPreview(link) : null,
+        category: categories[content.category] || null,
+        status: drafts ? statusOf(story, live, now) : undefined,
+      };
     })
   );
   return { posts: loaded, categories, hero, next: waiting[0]?.toISOString() ?? null };
+}
+
+// Why visitors can't see a post, or can't see its latest version yet.
+function statusOf(story, live, now) {
+  const shown = live.find(({ uuid }) => uuid === story.uuid);
+  if (!shown) return 'Draft';
+  if (goLiveAt(shown.content) > now) return 'Scheduled';
+  return plain(shown.content) === plain(story.content) ? undefined : 'Changed';
 }
 
 // A post that is only a link to another site has no page of its own; its card
@@ -121,6 +153,7 @@ const summarise = (story) => {
   }
   return {
     id: story.uuid,
+    status: story.status,
     video: isVideoPost(story.content),
     href: linksAway(story) ? story.link.url : `/${story.full_slug}`,
     site: story.link ? story.preview?.site || story.link.site : null,
@@ -184,6 +217,42 @@ function postHtml(template, story) {
   return template
     .replace(/<title>.*?<\/title>/, () => meta.join('\n    '))
     .replace('</body>', () => `  <script type="application/json" id="story">${data}</script>\n  </body>`);
+}
+
+/** What the pages need, as sent to the preview site by api/content.js. */
+export function siteContent({ posts, categories, hero }) {
+  return {
+    posts: posts.map(summarise),
+    categories,
+    hero,
+    stories: Object.fromEntries(
+      posts.map((story) => {
+        const { title, summary, status } = summarise(story);
+        const { name, full_slug, content } = story;
+        return [`/${full_slug}`, { name, full_slug, status, content: { ...content, title, summary }, date: dateOf(story) }];
+      })
+    ),
+  };
+}
+
+/**
+ * For the preview site: pages with no content of their own, which load it from
+ * api/content.js each time they are opened, before anything else runs.
+ */
+export function previewPages() {
+  const id = 'virtual:posts';
+  return {
+    name: 'preview-pages',
+    resolveId: (source) => (source === id ? `\0${id}` : null),
+    load: (source) =>
+      source === `\0${id}`
+        ? `const { posts = [], categories = {}, hero = null } = window.__content || {};\nexport { categories, hero };\nexport default posts;`
+        : null,
+    transformIndexHtml: () => [
+      { tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' }, injectTo: 'head' },
+      { tag: 'script', attrs: { src: '/api/content' }, injectTo: 'head' },
+    ],
+  };
 }
 
 export function postPages({ posts, categories, hero, next }) {

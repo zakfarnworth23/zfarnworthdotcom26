@@ -1,9 +1,12 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { loadPosts, postPages } from './build/posts.js';
+import { loadPosts, postPages, previewPages } from './build/posts.js';
+
+// The preview site shows drafts, loaded as each page opens. See api/content.js.
+const drafts = process.env.CONTENT === 'draft';
 
 export default defineConfig(async () => ({
-  plugins: [react(), postPages(await loadPosts())],
+  plugins: [react(), drafts ? previewPages() : postPages(await loadPosts())],
   appType: 'mpa',
   build: {
     rollupOptions: {
