@@ -325,6 +325,14 @@ html {
   }
 }
 
+/* While a dark picture or menu is at the top (src/components/Layout.jsx). */
+body.black-edges {
+  background-color: #000;
+}
+body.dark-edges {
+  background-color: #161617;
+}
+
 /* Room for the cookie notice until it has been answered. */
 .hero-full .safe-x {
   transition: bottom 400ms ease;

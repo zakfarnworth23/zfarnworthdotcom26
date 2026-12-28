@@ -212,10 +212,14 @@ export default ${JSON.stringify(posts.map(summarise))};` : null,
       // before it fades in.
       if (heroSlides(hero, posts.map(summarise)).length) {
         const home = bundle['index.html'];
-        home.source = String(home.source).replace(
-          '</head>',
-          '  <style>#root:empty { position: fixed; inset: 0; background: #000; }</style>\n  </head>'
-        );
+        home.source = String(home.source)
+          .replace(
+            '</head>',
+            '  <style>#root:empty { position: fixed; inset: 0; background: #000; }</style>\n  </head>'
+          )
+          .replace('<body class="', '<body class="black-edges ')
+          // src/components/Layout.jsx puts these back once past the picture.
+          .replace(/(name="theme-color" content=")([^"]+)"/g, '$1#000000" data-usual="$2"');
       }
       // Only the time, so nothing about the post itself is given away.
       this.emitFile({ type: 'asset', fileName: 'schedule.json', source: JSON.stringify({ next }) });

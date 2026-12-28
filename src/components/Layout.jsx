@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useState } from "react";
 import CookieNotice from "./CookieNotice.jsx";
 import Footer from "./Footer.jsx";
 import Nav from "./Nav.jsx";
@@ -24,12 +24,28 @@ function usePicturePosition(active) {
   return position;
 }
 
+// Phones colour the strip around the clock to suit the page: some from the
+// theme-color tags, newer iPhones and iPads from the body's background. Black
+// carries on from a dark picture, and the menu's own dark colour from a dark menu.
+function useEdges(black, dark) {
+  useLayoutEffect(() => {
+    const tags = [...document.querySelectorAll('meta[name="theme-color"]')];
+    for (const tag of tags) {
+      tag.dataset.usual ||= tag.content;
+      tag.content = black ? "#000000" : tag.dataset.usual;
+    }
+    document.body.classList.toggle("black-edges", black);
+    document.body.classList.toggle("dark-edges", dark && !black);
+  }, [black, dark]);
+}
+
 /**
  * The navigation bar and footer shared by every page. With `overPicture` the
  * bar starts see-through, on top of a full-screen picture.
  */
 export default function Layout({ page, darkNav = false, overPicture = false, children }) {
   const position = usePicturePosition(overPicture);
+  useEdges(position !== "past", darkNav);
   // The page is drawn after the browser looks for the #section in the address,
   // so links such as /#contact from another page need a nudge.
   useEffect(() => {
