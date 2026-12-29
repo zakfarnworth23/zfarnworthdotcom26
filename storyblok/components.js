@@ -264,4 +264,31 @@ const aboutPage = {
   }),
 };
 
-export const components = [button, ...postBlocks, post, heroSlide, homeHero, aboutPage];
+const websiteUpdates = {
+  name: 'website_updates',
+  display_name: 'Website updates',
+  is_root: true,
+  is_nestable: false,
+  schema: fields({
+    action: {
+      type: 'option',
+      display_name: 'What to do',
+      description: 'For changes to the website itself. Posts have their own times. Choose, then press Publish',
+      default_value: 'none',
+      exclude_empty_option: true,
+      options: [
+        { name: 'Nothing planned', value: 'none' },
+        { name: "Launch what's on preview", value: 'launch' },
+        { name: 'Go back to the previous version', value: 'back' },
+      ],
+    },
+    when: {
+      type: 'datetime',
+      display_name: 'When',
+      description: 'Left empty, it happens at the next check, within about half an hour',
+    },
+    notes: { type: 'textarea', description: "Optional. What's in this update, for you to look back on" },
+  }),
+};
+
+export const components = [button, ...postBlocks, post, heroSlide, homeHero, aboutPage, websiteUpdates];

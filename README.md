@@ -42,6 +42,13 @@ to be published. `.github/workflows/scheduled-posts.yml` checks about every 15
 minutes and rebuilds the site when a time has passed, so allow up to half an hour.
 It only runs from `main`.
 
+## Launching from Storyblok
+
+The "Website updates" page puts the version on `preview` live, or goes back to
+the one before, at a set time. `.github/workflows/website-updates.yml` does the
+work. It launches what was on `preview` when the page was published. Changes
+inside `.github` don't go live this way; merge those with a pull request.
+
 ## Running it locally
 
 ```bash

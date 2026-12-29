@@ -65,3 +65,11 @@ if (!(await call('GET', 'stories/?with_slug=about-page')).stories.length) {
   });
   console.log('Created the About page settings');
 }
+
+// Where new versions of the website are launched from. Starts with nothing planned.
+if (!(await call('GET', 'stories/?with_slug=website-updates')).stories.length) {
+  await call('POST', 'stories/', {
+    story: { name: 'Website updates', slug: 'website-updates', content: { component: 'website_updates', action: 'none', when: '', notes: '' } },
+  });
+  console.log('Created the Website updates page');
+}
