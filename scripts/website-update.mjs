@@ -1,6 +1,6 @@
-// Carries out what the "Website updates" page in Storyblok asks for: puts the
-// preview site live, or goes back to an earlier version. It also keeps the list
-// of versions to choose from, on the website-versions branch.
+// Puts live the version chosen on the "Website updates" page in Storyblok: the
+// one on preview, or an earlier one. It also keeps the list of versions to
+// choose from, on the website-versions branch.
 //
 // The stage site repeats the published request in /schedule.json. A launch uses
 // the version that was on preview when the request was published, so later work
@@ -27,7 +27,7 @@ async function github(path) {
 // doesn't let this change its own timers, so those go live by pull request.
 function filesOf(version) {
   git(['read-tree', version]);
-  git(['rm', '-r', '-q', '--cached', '--ignore-unmatch', '.github']);
+  git(['rm', '-r', '-f', '-q', '--cached', '--ignore-unmatch', '.github']);
   const site = git(['write-tree']);
   git(['read-tree', '--prefix=.github/', 'origin/main:.github']);
   return { site, whole: git(['write-tree']) };
@@ -42,8 +42,14 @@ const readHistory = () =>
       date,
       lines: message.split('\n'),
       was: message.match(/^Website-update: (launch|back) /m)?.[1],
-      name: message.match(/^Website-version: (.+)$/m)?.[1],
     }));
+
+// What last changed in a version, for its name in the list. A launch or a merged
+// pull request has the version it brought in as its second parent.
+function nameOf(hash) {
+  const [, , brought] = git(['rev-list', '--parents', '-1', hash]).split(' ');
+  return git(['log', '-1', '--no-merges', '--format=%s', brought || hash]).slice(0, 80);
+}
 
 // The different versions the live site has had, newest first.
 function versions() {
@@ -58,8 +64,9 @@ async function carryOut() {
   const { update } = await response.json();
   if (!update) return 'Nothing asked for';
 
-  const { action, when, asked, version: chosen, name } = update;
-  if (!['launch', 'back'].includes(action) || Number.isNaN(Date.parse(asked))) throw new Problem('The request makes no sense');
+  const { when, asked, version: chosen } = update;
+  if (Number.isNaN(Date.parse(asked))) throw new Problem('The request makes no sense');
+  const action = chosen ? 'back' : 'launch';
   if (when && !(Date.parse(when) <= Date.now())) return `Waiting until ${when}`;
 
   const id = `Website-update: ${action} ${asked}`;
@@ -87,34 +94,26 @@ async function carryOut() {
     parents = ['-p', 'origin/main', '-p', version];
     title = 'Launch the version on preview';
   } else {
-    const all = versions();
-    if (chosen) {
-      files = all.find(({ hash }) => hash === chosen);
-      if (!files) throw new Problem("That version isn't in the list any more");
-      if (files.site === now.site) return 'That version is already live';
-    } else {
-      if (history[0]?.was === 'back') return 'Already back on an earlier version';
-      files = all.find(({ site }) => site !== now.site);
-      if (!files) throw new Problem('There is no earlier version to go back to');
-    }
+    files = versions().find(({ hash }) => hash === chosen);
+    if (!files) throw new Problem("That version isn't in the list any more");
+    if (files.site === now.site) return 'That version is already live';
     parents = ['-p', 'origin/main'];
     title = `Go back to the version from ${files.date.slice(0, 10)}`;
   }
 
-  const label = action === 'launch' && name ? `Website-version: ${name}\n` : '';
-  const commit = git(['commit-tree', files.whole, ...parents, '-m', title, '-m', `Asked for in Storyblok.\n\n${label}${id}`]);
+  const commit = git(['commit-tree', files.whole, ...parents, '-m', title, '-m', `Asked for in Storyblok.\n\n${id}`]);
   // Refused by GitHub if main has moved in the meantime; the next check tries again.
   git(['push', '-q', 'origin', `${commit}:refs/heads/main`]);
   git(['fetch', '-q', 'origin', 'main']);
   return `${title}: ${commit}`;
 }
 
-// What the "Version" box in Storyblok offers, by way of api/versions.js.
+// What the box in Storyblok offers, by way of api/versions.js.
 function publishList() {
   const live = filesOf('origin/main').site;
   const day = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/London' });
-  const list = versions().map(({ hash, date, name, site }) => ({
-    name: `${day.format(new Date(date))}${name ? ` - ${name}` : ''}${site === live ? ' (live now)' : ''}`,
+  const list = versions().map(({ hash, date, site }) => ({
+    name: `${site === live ? 'LIVE NOW: ' : ''}${day.format(new Date(date))} - ${nameOf(hash)}`,
     value: hash,
   }));
   const file = (text) => git(['hash-object', '-w', '--stdin'], text);
