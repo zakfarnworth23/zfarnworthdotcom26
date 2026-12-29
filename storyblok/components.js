@@ -76,6 +76,12 @@ const postBlocks = [
     url: { type: 'text', required: true, display_name: 'Video link', description: 'YouTube, Vimeo, or a link to an .mp4 file' },
     caption: { type: 'text' },
   }),
+  block('media', 'Media server', {
+    slug: { type: 'text', required: true, description: 'The last part of the address on downloads.farnworth.org.uk. You can also paste the whole address or embed code' },
+    title: { type: 'text', required: true, description: 'Says what it is, for people using a screen reader. Not shown on the page' },
+    caption: { type: 'text', description: 'Optional. Shows underneath' },
+    wide: { type: 'boolean', display_name: 'Full width' },
+  }),
   block('linkedin', 'LinkedIn post', {
     link: {
       type: 'text',

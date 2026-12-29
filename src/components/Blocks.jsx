@@ -133,6 +133,42 @@ function Video({ blok }) {
   );
 }
 
+const MEDIA = "https://downloads.farnworth.org.uk/embed/";
+
+/** The media's name on the server, from the name, its address or its embed code. */
+function mediaSlug(text = "") {
+  const name = text.includes("/embed/") ? text.split("/embed/")[1].split(/[?#"'\s]/)[0] : text.trim();
+  const slug = name.replace(/^\/+|\/+$/g, "");
+  return /^[\w-]+(?:[./][\w-]+)*$/.test(slug) ? slug : null;
+}
+
+/** Media from the site's own server, so it needs no cookie choice first. */
+function Media({ blok }) {
+  const slug = mediaSlug(blok.slug);
+  // Only the Storyblok editor marks blocks `_editable`.
+  if (!slug && !blok._editable) return null;
+  return (
+    <figure className={blok.wide ? WIDE : COLUMN}>
+      {slug ? (
+        <iframe
+          key={slug}
+          src={MEDIA + slug}
+          title={blok.title || blok.caption || "Media"}
+          loading="lazy"
+          allow="fullscreen; picture-in-picture"
+          allowFullScreen
+          className="block w-full aspect-video border-0"
+        />
+      ) : (
+        <div className="aspect-video grid place-items-center bg-apple-bg text-apple-subtext px-6 text-center">
+          {blok.slug ? "That slug isn't right. Copy it from your media server" : "Type the slug from your media server"}
+        </div>
+      )}
+      {blok.caption && <figcaption className="mt-3 text-sm text-apple-subtext">{blok.caption}</figcaption>}
+    </figure>
+  );
+}
+
 /** A LinkedIn post shown in full, or a plain link to any other page. */
 export const LinkedPost = ({ link }) => (
   <div className={COLUMN}>
@@ -223,6 +259,7 @@ const blocks = {
   cover: Cover,
   gallery: Gallery,
   video: Video,
+  media: Media,
   linkedin: LinkedIn,
   split: Split,
   specs: Specs,
