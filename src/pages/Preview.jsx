@@ -4,10 +4,8 @@ import AboutView, { chosenPosts } from "../components/AboutView.jsx";
 import HomeHero from "../components/HomeHero.jsx";
 import Layout from "../components/Layout.jsx";
 import PostView from "../components/PostView.jsx";
-import WaitingView from "../components/WaitingView.jsx";
 import { heroSlides } from "../hero.js";
 import { editable } from "../storyblok.js";
-import { coversAll, opensAt } from "../waiting.js";
 
 // What to know about the home hero that the picture alone doesn't tell you.
 function heroNote(hero, slides) {
@@ -23,14 +21,6 @@ function aboutNote(about, picks) {
   if (!about.posts?.length) return "Choose some posts and they will show here. Until then, visitors don't see this part.";
   const hidden = picks.filter(({ id }) => !posts.some((post) => post.id === id)).map(({ title }) => `“${title}”`);
   return hidden.length ? `Only you can see ${hidden.join(" and ")} here until it's live.` : null;
-}
-
-function waitingNote(waiting) {
-  if (!waiting.enabled) return "Switched off, so visitors don't see this.";
-  if (!waiting.pages?.length && !waiting.posts?.length) return "Choose which pages to cover. Until then, visitors don't see this.";
-  const opens = opensAt(waiting);
-  if (opens && opens <= Date.now()) return "The opening time has passed, so visitors don't see this any more.";
-  return null;
 }
 
 /** The page the Storyblok editor shows. It redraws as you edit. */
@@ -110,17 +100,6 @@ export default function Preview() {
           {note && <p className="px-6 py-5 text-center text-[17px] text-white bg-apple-button">{note}</p>}
         </main>
       </Layout>
-    );
-  }
-
-  if (content?.component === "waiting_page") {
-    const note = waitingNote(content);
-    const view = <WaitingView waiting={content} full={coversAll(content)} />;
-    return (
-      <>
-        {note && <p className="px-6 py-5 text-center text-[17px] font-sans text-white bg-apple-button">{note}</p>}
-        {coversAll(content) ? <div className="font-sans">{view}</div> : <Layout page="" darkNav>{view}</Layout>}
-      </>
     );
   }
 

@@ -3,7 +3,7 @@
 // address, title and link preview.
 import { expandLink, linkPreview } from './link-preview.js';
 import { heroSlides } from '../src/hero.js';
-import { cardPictures, expiresAt, goLiveAt, isVideoPost, postType, readLink, readTime } from '../src/storyblok.js';
+import { cardPictures, expiresAt, goLiveAt, isVideoPost, postType, readLink } from '../src/storyblok.js';
 
 const API = process.env.STORYBLOK_API_URL || 'https://api.storyblok.com/v2/cdn';
 
@@ -40,23 +40,15 @@ async function fetchCategories(token) {
   return Object.fromEntries(entries.map(({ name, value }) => [value, name]));
 }
 
-// One of the single pages of settings, such as "Home hero". Null if it has not
-// been set up or published.
+// One of the single pages of settings, "Home hero" or "About page". Null if it
+// has not been set up or published.
 async function fetchSettings(token, version, slug, component) {
   const query = new URLSearchParams({ token, version, cv: String(Date.now()) });
   const response = await fetch(`${API}/stories/${slug}?${query}`);
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Storyblok answered ${response.status}; ${slug} not loaded`);
-  const { story } = await response.json();
-  return story?.content?.component === component ? { ...story.content, asked: story.published_at } : null;
-}
-
-// Which version the "Website updates" page wants live, for the timer in
-// .github/workflows/website-updates.yml. Null until that page is published.
-function readUpdate(page) {
-  if (!page?.asked) return null;
-  const version = /^[\da-f]{40}$/.test(page.version) ? page.version : null;
-  return { version, when: readTime(page.when)?.toISOString() ?? null, asked: page.asked };
+  const content = (await response.json()).story?.content;
+  return content?.component === component ? content : null;
 }
 
 const fetchAll = async (token, version) =>
@@ -74,17 +66,15 @@ export async function loadPosts({ drafts = false } = {}) {
   const token = process.env.STORYBLOK_TOKEN;
   // Without a token the site still builds, just with no Projects section.
   const version = drafts ? 'draft' : 'published';
-  const [stories, categories, hero, about, waitingPage, updates, live] = token
+  const [stories, categories, hero, about, live] = token
     ? await Promise.all([
         fetchAll(token, version),
         fetchCategories(token),
         fetchSettings(token, version, 'home-hero', 'home_hero'),
         fetchSettings(token, version, 'about-page', 'about_page'),
-        fetchSettings(token, version, 'waiting-page', 'waiting_page'),
-        drafts ? null : fetchSettings(token, version, 'website-updates', 'website_updates'),
         drafts ? fetchAll(token, 'published') : [],
       ])
-    : [[], {}, null, null, null, null, []];
+    : [[], {}, null, null, []];
   const all = stories.filter(
     (story) => story.content?.component === 'post' && /^[\w-]+(\/[\w-]+)+$/.test(story.full_slug)
   );
@@ -125,9 +115,7 @@ export async function loadPosts({ drafts = false } = {}) {
       };
     })
   );
-  return {
-    posts: loaded, categories, hero, about, waiting: waitingPage, next: waiting[0]?.toISOString() ?? null, update: readUpdate(updates),
-  };
+  return { posts: loaded, categories, hero, about, next: waiting[0]?.toISOString() ?? null };
 }
 
 const hasExpired = (content, now) => {
@@ -244,13 +232,12 @@ function postHtml(template, story) {
 }
 
 /** What the pages need, as sent to the preview site by api/content.js. */
-export function siteContent({ posts, categories, hero, about, waiting }) {
+export function siteContent({ posts, categories, hero, about }) {
   return {
     posts: posts.map(summarise),
     categories,
     hero,
     about,
-    waiting,
     stories: Object.fromEntries(
       posts.map((story) => {
         const { title, summary, status } = summarise(story);
@@ -272,7 +259,7 @@ export function previewPages() {
     resolveId: (source) => (source === id ? `\0${id}` : null),
     load: (source) =>
       source === `\0${id}`
-        ? `const { posts = [], categories = {}, hero = null, about = null, waiting = null } = window.__content || {};\nexport { categories, hero, about, waiting };\nexport default posts;`
+        ? `const { posts = [], categories = {}, hero = null, about = null } = window.__content || {};\nexport { categories, hero, about };\nexport default posts;`
         : null,
     transformIndexHtml: () => [
       { tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' }, injectTo: 'head' },
@@ -281,7 +268,7 @@ export function previewPages() {
   };
 }
 
-export function postPages({ posts, categories, hero, about, waiting, next, update }) {
+export function postPages({ posts, categories, hero, about, next }) {
   const id = 'virtual:posts';
   return {
     name: 'post-pages',
@@ -291,7 +278,6 @@ export function postPages({ posts, categories, hero, about, waiting, next, updat
       source === `\0${id}` ? `export const categories = ${JSON.stringify(categories)};
 export const hero = ${JSON.stringify(hero)};
 export const about = ${JSON.stringify(about)};
-export const waiting = ${JSON.stringify(waiting)};
 export default ${JSON.stringify(posts.map(summarise))};` : null,
 
     generateBundle(_, bundle) {
@@ -318,8 +304,8 @@ export default ${JSON.stringify(posts.map(summarise))};` : null,
           // src/components/Layout.jsx puts these back once past the picture.
           .replace(/(name="theme-color" content=")([^"]+)"/g, '$1#000000" data-usual="$2"');
       }
-      // For the timers. Only times, so nothing about the post is given away.
-      this.emitFile({ type: 'asset', fileName: 'schedule.json', source: JSON.stringify({ next, update }) });
+      // Only the time, so nothing about the post itself is given away.
+      this.emitFile({ type: 'asset', fileName: 'schedule.json', source: JSON.stringify({ next }) });
     },
 
     configureServer(server) {
