@@ -23,6 +23,13 @@ const space = {
   ],
 };
 
+// Videos can be held back until a set time.
+const unlocks = {
+  type: 'datetime',
+  display_name: 'Unlocks at',
+  description: 'Optional. Shows a countdown until then, and the video appears by itself',
+};
+
 const postBlocks = [
   block('headline', 'Headline', { text: { type: 'text', required: true } }),
   block('text', 'Text', {
@@ -74,11 +81,13 @@ const postBlocks = [
   block('gallery', 'Photo gallery', { images: { type: 'multiasset', filetypes: ['images'] } }),
   block('video', 'Video', {
     url: { type: 'text', required: true, display_name: 'Video link', description: 'YouTube, Vimeo, or a link to an .mp4 file' },
+    unlocks,
     caption: { type: 'text' },
   }),
   block('media', 'Media server', {
     slug: { type: 'text', required: true, description: 'The last part of the address on downloads.farnworth.org.uk. You can also paste the whole address or embed code' },
     title: { type: 'text', required: true, description: 'Says what it is, for people using a screen reader. Not shown on the page' },
+    unlocks,
     caption: { type: 'text', description: 'Optional. Shows underneath' },
     wide: { type: 'boolean', display_name: 'Full width' },
   }),
@@ -144,6 +153,11 @@ const post = {
       type: 'datetime',
       display_name: 'Go live at',
       description: 'Optional. Press Publish as usual and the site keeps the post hidden until this time',
+    },
+    countdown: {
+      type: 'boolean',
+      display_name: 'Show a countdown until then',
+      description: 'On: people can find the post now, with its title, summary and a countdown. It opens by itself at the "Go live at" time. Off: the post stays hidden until then',
     },
     expires: {
       type: 'datetime',
