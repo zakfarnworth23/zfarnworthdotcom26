@@ -145,6 +145,11 @@ const post = {
       display_name: 'Go live at',
       description: 'Optional. Press Publish as usual and the site keeps the post hidden until this time',
     },
+    expires: {
+      type: 'datetime',
+      display_name: 'Expires at',
+      description: 'Optional. Press Publish as usual and the site hides the post from this time. It stays here in Storyblok. Clear the box and publish to bring it back',
+    },
     summary: { type: 'textarea', description: 'One or two sentences, shown under the title and in lists' },
     card_pictures: {
       type: 'section',

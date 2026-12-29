@@ -49,12 +49,18 @@ export function imageProps(asset, sizes = "100vw") {
   };
 }
 
-/** When a post is scheduled for, or null. Storyblok keeps these times in UTC. */
-export function goLiveAt({ go_live }) {
-  if (!go_live) return null;
-  const time = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(go_live) ? go_live : `${go_live.trim().replace(" ", "T")}Z`);
+// Storyblok keeps times in UTC, without saying so.
+function readTime(text) {
+  if (!text) return null;
+  const time = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(text) ? text : `${text.trim().replace(" ", "T")}Z`);
   return Number.isNaN(time.getTime()) ? null : time;
 }
+
+/** When a post is scheduled for, or null. */
+export const goLiveAt = ({ go_live }) => readTime(go_live);
+
+/** When a post comes off the site, or null if it stays. */
+export const expiresAt = ({ expires }) => readTime(expires);
 
 /** Anything in the News folder is news, even if its Type was left on Project. */
 export const postType = ({ full_slug, content }) =>

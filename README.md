@@ -35,6 +35,13 @@ difference to preview. Everyone then has to enter the new password.
 it, run `storyblok/setup.js` to update the space. `storyblok/templates.js` adds
 the starter templates.
 
+## Timed posts
+
+A post's "Go live at" and "Expires at" boxes show and hide it. Both need the post
+to be published. `.github/workflows/scheduled-posts.yml` checks about every 15
+minutes and rebuilds the site when a time has passed, so allow up to half an hour.
+It only runs from `main`.
+
 ## Running it locally
 
 ```bash

@@ -3,7 +3,7 @@ import { ChevronRight, Facebook, Linkedin, Mail } from "lucide-react";
 import Blocks, { COLUMN, Cover, LinkedPost, WIDE } from "./Blocks.jsx";
 import PostCards from "./PostCards.jsx";
 import posts, { categories } from "virtual:posts";
-import { editable, formatDate, goLiveAt, postType, readLink } from "../storyblok.js";
+import { editable, expiresAt, formatDate, goLiveAt, postType, readLink } from "../storyblok.js";
 
 function Share({ title }) {
   const url = encodeURIComponent(window.location.origin + window.location.pathname);
@@ -47,6 +47,9 @@ const ruled = "pb-4 border-b border-apple-text/40 font-semibold tracking-[-0.025
  * A whole post: title, date, summary, cover picture, design blocks, then share
  * links and related posts. The Storyblok editor shows it with `preview`.
  */
+const ukTime = (time) =>
+  time.toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/London" });
+
 export default function PostView({ story, preview = false }) {
   const { content } = story;
   const type = postType(story);
@@ -61,6 +64,7 @@ export default function PostView({ story, preview = false }) {
     return blok;
   });
   const goLive = goLiveAt(content);
+  const expires = expiresAt(content);
   const date = content.date || story.date || goLive?.toISOString() || story.first_published_at;
   const category = categories[content.category];
   const title = content.title || story.name;
@@ -71,11 +75,12 @@ export default function PostView({ story, preview = false }) {
       <div className="px-4 sm:px-10 lg:px-16 pt-8 sm:pt-14 pb-14 sm:pb-24">
         <article {...editable(content)}>
           <header>
-            {preview && goLive > Date.now() && (
+            {preview && (goLive > Date.now() || expires) && (
               <p className={`${WIDE} mb-6 px-4 py-3 bg-apple-button text-white text-[15px]`}>
-                Hidden until{" "}
-                {goLive.toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/London" })}{" "}
-                (UK time), once published. Visitors don&apos;t see this note.
+                {goLive > Date.now() && `Hidden until ${ukTime(goLive)}. `}
+                {expires && `${expires > Date.now() ? "Comes off the site" : "Came off the site"} on ${ukTime(expires)}. `}
+                {expires && goLive >= expires && "It expires before it goes live, so it will never show. "}
+                UK time, once published. Visitors don&apos;t see this note.
               </p>
             )}
             <h1 className={`${WIDE} ${ruled} text-[28px] sm:text-[clamp(2.25rem,3.6vw,3.25rem)]`}>{title}</h1>

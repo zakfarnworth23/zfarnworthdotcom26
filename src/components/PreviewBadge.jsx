@@ -3,6 +3,7 @@ import React from "react";
 const notes = {
   Draft: "This post is a draft. Visitors can't see it.",
   Scheduled: "This post is scheduled. Visitors can't see it yet.",
+  Expired: "This post has expired. Visitors can't see it any more.",
   Changed: "This post has changes that aren't published yet.",
 };
 

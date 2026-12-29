@@ -3,7 +3,7 @@
 // address, title and link preview.
 import { expandLink, linkPreview } from './link-preview.js';
 import { heroSlides } from '../src/hero.js';
-import { cardPictures, goLiveAt, isVideoPost, postType, readLink } from '../src/storyblok.js';
+import { cardPictures, expiresAt, goLiveAt, isVideoPost, postType, readLink } from '../src/storyblok.js';
 
 const API = process.env.STORYBLOK_API_URL || 'https://api.storyblok.com/v2/cdn';
 
@@ -78,12 +78,17 @@ export async function loadPosts({ drafts = false } = {}) {
   const all = stories.filter(
     (story) => story.content?.component === 'post' && /^[\w-]+(\/[\w-]+)+$/.test(story.full_slug)
   );
-  // Posts with a "Go live at" time still to come are left out. The timer in
-  // .github/workflows/scheduled-posts.yml rebuilds the site when one is due.
+  // Posts are left out before their "Go live at" time and after their "Expires
+  // at" one. The timer in .github/workflows/scheduled-posts.yml rebuilds the
+  // site when either is due.
   const now = Date.now();
-  const waiting = all.map(({ content }) => goLiveAt(content)).filter((time) => time > now).sort((a, b) => a - b);
+  const waiting = all
+    .filter(({ content }) => !hasExpired(content, now))
+    .flatMap(({ content }) => [goLiveAt(content), expiresAt(content)])
+    .filter((time) => time > now)
+    .sort((a, b) => a - b);
   const posts = all
-    .filter(({ content }) => drafts || !(goLiveAt(content) > now))
+    .filter(({ content }) => drafts || !(goLiveAt(content) > now || hasExpired(content, now)))
     .sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
   const loaded = await Promise.all(
     posts.map(async (story) => {
@@ -113,10 +118,16 @@ export async function loadPosts({ drafts = false } = {}) {
   return { posts: loaded, categories, hero, about, next: waiting[0]?.toISOString() ?? null };
 }
 
+const hasExpired = (content, now) => {
+  const time = expiresAt(content);
+  return Boolean(time) && time <= now;
+};
+
 // Why visitors can't see a post, or can't see its latest version yet.
 function statusOf(story, live, now) {
   const shown = live.find(({ uuid }) => uuid === story.uuid);
   if (!shown) return 'Draft';
+  if (hasExpired(shown.content, now)) return 'Expired';
   if (goLiveAt(shown.content) > now) return 'Scheduled';
   return plain(shown.content) === plain(story.content) ? undefined : 'Changed';
 }

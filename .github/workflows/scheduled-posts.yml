@@ -1,4 +1,5 @@
-# Puts posts live at their "Go live at" time. Each site lists its next due time
+# Puts posts live at their "Go live at" time and takes them off at their
+# "Expires at" time. Each site lists its next due time
 # in /schedule.json; once that has passed, this asks Vercel to rebuild the site.
 #
 # Needs two repository secrets, each a Vercel deploy hook address:
@@ -35,10 +36,10 @@ jobs:
             }
             if [ -z "$next" ]; then echo "$name: nothing scheduled"; return 0; fi
             age=$(( $(date +%s) - $(date -d "$next" +%s) ))
-            if [ "$age" -lt 0 ]; then echo "$name: next post is due $next"; return 0; fi
+            if [ "$age" -lt 0 ]; then echo "$name: next change is due $next"; return 0; fi
             # Stop asking after six hours, in case the site cannot be built.
-            if [ "$age" -gt 21600 ]; then echo "::warning::$name: a post due $next is still not live"; return 0; fi
-            curl -fsS --max-time 20 -X POST "$hook" > /dev/null && echo "$name: rebuilding for the post due $next"
+            if [ "$age" -gt 21600 ]; then echo "::warning::$name: a change due $next has still not happened"; return 0; fi
+            curl -fsS --max-time 20 -X POST "$hook" > /dev/null && echo "$name: rebuilding for the change due $next"
           }
           failed=0
           check Live "$LIVE" "$LIVE_HOOK" || failed=1
