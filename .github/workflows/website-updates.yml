@@ -1,11 +1,14 @@
-# Launches a new version of the website, or goes back to the one before, when
+# Launches a new version of the website, or goes back to an earlier one, when
 # the "Website updates" page in Storyblok asks for it. See
-# .github/scripts/website-update.mjs. GitHub only runs timers from main.
+# scripts/website-update.mjs. GitHub only runs timers from main.
 name: Website updates
 
 on:
   schedule:
     - cron: '3,18,33,48 * * * *'
+  # Adds versions merged by pull request to the list.
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -25,10 +28,10 @@ jobs:
           fetch-depth: 0
       - name: Carry out a request that is due
         env:
-          SITE: https://zfarnworthdotcom26.vercel.app
+          SITE: https://stage.farnworth.org.uk
           GH_TOKEN: ${{ github.token }}
           GIT_AUTHOR_NAME: github-actions[bot]
           GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
-        run: node .github/scripts/website-update.mjs
+        run: node scripts/website-update.mjs

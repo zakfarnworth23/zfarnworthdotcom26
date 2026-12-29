@@ -73,3 +73,11 @@ if (!(await call('GET', 'stories/?with_slug=website-updates')).stories.length) {
   });
   console.log('Created the Website updates page');
 }
+
+// Stands in for pages that are still to open. Starts switched off.
+if (!(await call('GET', 'stories/?with_slug=waiting-page')).stories.length) {
+  await call('POST', 'stories/', {
+    story: { name: 'Waiting page', slug: 'waiting-page', content: { component: 'waiting_page', enabled: false, pages: [], posts: [], opens: '', heading: '', message: '' } },
+  });
+  console.log('Created the Waiting page');
+}

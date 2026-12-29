@@ -1,6 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import posts, { waiting } from "virtual:posts";
 import "./index.css";
+import { isWaiting } from "./waiting.js";
 
 // Each HTML file at the root names the page it wants with data-page.
 const pages = {
@@ -17,12 +19,19 @@ const pages = {
 const locked = window.__content?.locked;
 
 const root = document.getElementById("root");
-const page = locked ? () => import("./pages/PreviewLock.jsx") : pages[root.dataset.page];
+const name = root.dataset.page;
+const app = ReactDOM.createRoot(root);
 
-page().then(({ default: Page }) => {
-  ReactDOM.createRoot(root).render(
+async function show(load, props) {
+  const { default: Page } = await load();
+  app.render(
     <React.StrictMode>
-      <Page problem={locked} />
+      <Page {...props} />
     </React.StrictMode>
   );
-});
+}
+
+if (locked) show(() => import("./pages/PreviewLock.jsx"), { problem: locked });
+else if (isWaiting(waiting, name, window.location.pathname, posts)) {
+  show(() => import("./pages/Waiting.jsx"), { page: name, onOpen: () => show(pages[name]) });
+} else show(pages[name]);

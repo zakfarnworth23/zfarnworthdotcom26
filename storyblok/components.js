@@ -279,16 +279,69 @@ const websiteUpdates = {
       options: [
         { name: 'Nothing planned', value: 'none' },
         { name: "Launch what's on preview", value: 'launch' },
-        { name: 'Go back to the previous version', value: 'back' },
+        { name: 'Go back to an earlier version', value: 'back' },
       ],
+    },
+    version: {
+      type: 'option',
+      display_name: 'Version to go back to',
+      description: 'Only used for going back. Left empty, it is the one before the version that is live now',
+      source: 'external',
+      external_datasource: 'https://stage.farnworth.org.uk/api/versions',
     },
     when: {
       type: 'datetime',
       display_name: 'When',
       description: 'Left empty, it happens at the next check, within about half an hour',
     },
-    notes: { type: 'textarea', description: "Optional. What's in this update, for you to look back on" },
+    name: {
+      type: 'text',
+      display_name: 'Name for this version',
+      description: 'Optional. Used when launching, such as "New footer", so you can find it in the list later. Anyone can see it on GitHub',
+      max_length: 60,
+    },
+    notes: { type: 'textarea', description: 'Optional. For you only' },
   }),
 };
 
-export const components = [button, ...postBlocks, post, heroSlide, homeHero, aboutPage, websiteUpdates];
+const waitingPage = {
+  name: 'waiting_page',
+  display_name: 'Waiting page',
+  is_root: true,
+  is_nestable: false,
+  schema: fields({
+    enabled: {
+      type: 'boolean',
+      display_name: 'Show the waiting page',
+      description: 'On: visitors see this instead of the pages chosen below. Press Publish after changing it',
+    },
+    pages: {
+      type: 'options',
+      display_name: 'Pages to cover',
+      description: 'The Cookies page always stays open',
+      options: [
+        { name: 'The whole website', value: 'all' },
+        { name: 'Home', value: 'home' },
+        { name: 'About', value: 'about' },
+        { name: 'Projects and News, with every post', value: 'projects' },
+      ],
+    },
+    posts: {
+      type: 'options',
+      source: 'internal_stories',
+      filter_content_type: ['post'],
+      display_name: 'Posts to cover',
+      description: 'Optional. To cover only certain posts',
+    },
+    opens: {
+      type: 'datetime',
+      display_name: 'Opens at',
+      description: 'Counts down to this time, then the page opens by itself. Left empty, there is no countdown and it stays until switched off',
+    },
+    heading: { type: 'text', description: 'Left empty, it says "Something new is on its way."' },
+    message: { type: 'textarea', description: 'Optional. A sentence or two' },
+    image: { ...image, display_name: 'Picture', description: 'Optional. Fills the background. Best size: 2400 x 1400 pixels' },
+  }),
+};
+
+export const components = [button, ...postBlocks, post, heroSlide, homeHero, aboutPage, waitingPage, websiteUpdates];
