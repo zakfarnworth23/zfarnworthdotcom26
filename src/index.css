@@ -2,6 +2,35 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Inter (SIL Open Font License, src/fonts/LICENSE.txt). Apple's own font can't
+   be put on a website, so Windows, Android and Linux get this instead. Browsers
+   only download it when needed, so Apple devices never do. The order of fonts
+   is in tailwind.config.js. */
+@font-face {
+  font-family: "Inter Web";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/inter-latin-ext-opsz-normal.woff2") format("woff2");
+  unicode-range: U+100-130, U+132-148, U+14A-151, U+154-1C3, U+1C5-254, U+256-27B, U+27E-284, U+286-290, U+292-2A4, U+2A6-2BA, U+2BC-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-301, U+303-304, U+308-309, U+323, U+1D00, U+1D0D, U+1D1B, U+1D43, U+1D47-1D49, U+1D4D, U+1D4F-1D50, U+1D52, U+1D56-1D58, U+1D5B, U+1D62-1D65, U+1D9C, U+1DA0, U+1DBB, U+1DBF, U+1E00-1E9B, U+1E9D-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20AF, U+20B1-20B5, U+20B8-20BA, U+20BC-20BF, U+2113, U+2C7C, U+2C7F, U+A7FF;
+}
+@font-face {
+  font-family: "Inter Web";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/inter-latin-opsz-normal.woff2") format("woff2");
+  unicode-range: U+0, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1DE-1DF, U+1FA-1FB, U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+327, U+1E08-1E09, U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF;
+}
+@font-face {
+  font-family: "Inter Web";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/inter-latin-opsz-italic.woff2") format("woff2");
+  unicode-range: U+0, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1DE-1DF, U+1FA-1FB, U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+327, U+1E08-1E09, U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF;
+}
+
 /* Follows the device's light or dark setting. The .theme-* classes pin one
    look regardless of the device; keep their values in step with the above. */
 :root {
@@ -87,6 +116,91 @@ html {
   backdrop-filter: saturate(180%) blur(20px);
 }
 
+/* Over a full-screen picture the bar is roomier (.nav-roomy) and lines up with
+   the headline. The change is one movement: the name and the links each glide
+   and grow by a transform alone. Animating widths, padding or text sizes makes
+   them drift out of step with each other. */
+.site-nav {
+  --bar: 2.75rem;
+  --ease: 480ms cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.nav-measure {
+  container-type: inline-size;
+}
+.nav-row {
+  max-width: 1024px;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+.nav-main {
+  height: 2.75rem;
+  font-size: 0.75rem;
+}
+.nav-name {
+  font-size: 0.9375rem;
+  transform-origin: 0.5rem 50%;
+}
+.nav-links {
+  transform-origin: calc(100% - 0.75rem) 50%;
+}
+@media (min-width: 768px) and (min-height: 501px) {
+  .nav-roomy {
+    --bar: 5.25rem;
+    --side: 2.5rem;
+  }
+  .nav-roomy .nav-main {
+    /* How much further out the roomy bar starts than the usual one. */
+    --out: calc(max(1rem, 50cqw - 512px + 1rem) - max(var(--side), 50cqw - 840px + var(--side)));
+  }
+  .nav-roomy .nav-name {
+    transform: translate(calc(var(--out) * -1), 1.25rem) scale(1.2);
+  }
+  .nav-roomy .nav-links a {
+    color: inherit; /* No paler links here: a picture may be bright. */
+  }
+  .nav-roomy .nav-links {
+    transform: translate(calc(var(--out) + 0.75rem), 1.25rem) scale(1.1667);
+  }
+  .nav-roomy .nav-drop .nav-row {
+    max-width: 1680px;
+    padding-left: var(--side);
+    padding-right: var(--side);
+  }
+}
+@media (min-width: 1024px) and (min-height: 501px) {
+  .nav-roomy {
+    --side: 4rem;
+  }
+}
+.nav-solid {
+  height: var(--bar);
+  transition: opacity 200ms ease;
+}
+.nav-drop {
+  top: var(--bar);
+}
+.nav-glass {
+  height: 2.75rem;
+  transform-origin: top;
+  animation: nav-glass-in 300ms ease;
+  /* The colour eases as well, since the menu turns dark again at the top. */
+  transition: opacity 280ms ease, background-color 280ms ease;
+}
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .nav-name,
+  .nav-links {
+    transition: transform var(--ease);
+  }
+}
+.nav-glass.is-leaving {
+  opacity: 0;
+}
+@keyframes nav-glass-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Only transform and opacity are animated here, so the browser can run it on
    the GPU. Avoid animating height or a full-page backdrop blur: both drop
    frames on high-resolution screens. */
@@ -118,6 +232,311 @@ html {
   }
 }
 
+/* Formatted text from Storyblok (src/components/RichText.jsx) */
+.prose {
+  @apply text-lg sm:text-[19px] leading-[1.6] sm:leading-[1.65] tracking-normal sm:text-pretty;
+}
+.prose-small {
+  @apply text-base sm:text-[17px] leading-[1.6] sm:leading-[1.6];
+}
+.prose-large {
+  @apply text-[21px] sm:text-2xl leading-[1.45] sm:leading-[1.5];
+}
+.prose > * + * {
+  margin-top: 1.1em;
+}
+.prose :is(h2, h3, h4) {
+  @apply font-semibold tracking-[-0.025em] leading-tight text-2xl sm:text-[28px];
+}
+.prose > * + :is(h2, h3, h4) {
+  @apply mt-12;
+}
+.prose a {
+  @apply text-apple-blue underline underline-offset-4;
+}
+.prose ul {
+  @apply list-disc pl-6;
+}
+.prose ol {
+  @apply list-decimal pl-6;
+}
+.prose li + li {
+  @apply mt-2;
+}
+.prose blockquote {
+  @apply border-l-2 border-apple-border pl-6 text-apple-subtext;
+}
+/* Coloured words, lightened in dark mode so that deep colours stay readable. */
+.prose .ink {
+  color: var(--ink);
+}
+@media (prefers-color-scheme: dark) {
+  @supports (color: color-mix(in srgb, red, white)) {
+    .prose .ink {
+      color: color-mix(in srgb, var(--ink) 60%, white);
+    }
+  }
+}
+.prose mark {
+  @apply bg-[#fff3a3] text-[#1d1d1f] px-0.5;
+}
+.prose table {
+  @apply w-full border-collapse text-[0.9em] leading-[1.5];
+}
+.prose :is(th, td) {
+  @apply min-w-[7rem] border border-apple-border px-3 py-2.5 text-left align-top;
+}
+.prose th {
+  @apply bg-apple-bg font-semibold;
+}
+.prose hr {
+  @apply border-apple-border;
+}
+.prose img {
+  @apply block w-full;
+}
+.prose :not(pre) > code {
+  @apply font-mono text-[0.88em] bg-apple-bg rounded px-1.5 py-0.5;
+}
+
+/* Featured posts on the home page (src/components/FeaturedHero.jsx) */
+.hero-full {
+  height: 100vh;
+  height: 100svh;
+  min-height: 340px;
+}
+/* Shading strong enough for white words to be read on a plain white picture,
+   only behind the menu and the words, so that the rest stays bright. */
+.hero-top {
+  height: 210px;
+  background: linear-gradient(rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.54) 30%, rgb(0 0 0 / 0.2) 68%, transparent);
+}
+/* Phones and iPads show plain black around the clock, so the picture grows out
+   of black instead of starting at a hard line. */
+@media (hover: none) {
+  .hero-top {
+    background: linear-gradient(#000, rgb(0 0 0 / 0.8) 11%, rgb(0 0 0 / 0.54) 32%, rgb(0 0 0 / 0.2) 68%, transparent);
+  }
+}
+.hero-shade {
+  background:
+    linear-gradient(to top, rgb(0 0 0 / 0.64), rgb(0 0 0 / 0.42) 34%, rgb(0 0 0 / 0.16) 62%, transparent 84%),
+    linear-gradient(to right, rgb(0 0 0 / 0.4), rgb(0 0 0 / 0.22) 45%, transparent 78%), rgb(0 0 0 / 0.1);
+}
+.hero-slide {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 1100ms ease, visibility 0s 1100ms;
+}
+.hero-slide.is-current {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 1100ms ease;
+}
+.hero-words {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 250ms ease, visibility 0s 250ms;
+}
+.hero-words.is-current {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 700ms ease 350ms, transform 900ms cubic-bezier(0.16, 1, 0.3, 1) 350ms;
+}
+.hero-progress {
+  transform-origin: left;
+  animation: hero-progress linear both;
+}
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-words:not(.is-current) {
+    transform: translateY(24px);
+  }
+  .hero-picture {
+    transform: scale(1.05);
+    transition: transform 8s ease-out;
+  }
+  .is-current .hero-picture {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide,
+  .hero-words {
+    transition: none !important;
+  }
+}
+/* The opening, when someone arrives: the picture fades up from black while it
+   slowly settles, then the words and the menu follow. */
+[data-intro] .hero-slide.is-current {
+  animation: intro-fade 1300ms ease-out 100ms both;
+}
+[data-intro] .is-current .hero-picture {
+  animation: intro-settle 2600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+[data-intro] .hero-words.is-current > :not(h2) {
+  animation: intro-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) 650ms both;
+}
+[data-intro] .hero-words.is-current > h2 ~ * {
+  animation-delay: 1000ms;
+}
+[data-intro] :is(.hero-controls, .cookie-notice) {
+  animation: intro-fade 700ms ease-out 1300ms both;
+}
+[data-intro] .site-nav {
+  animation: intro-fade 900ms ease-out 850ms both;
+}
+[data-intro="waiting"] :is(.hero-slide, .hero-picture, .hero-words > *, .intro-word > *, .hero-controls, .cookie-notice, .site-nav) {
+  animation-play-state: paused !important;
+}
+.intro-word {
+  /* Hides a word until it rises, with room for the tails of letters. */
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+.intro-word > span {
+  display: inline-block;
+  animation: intro-word 1000ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes intro-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes intro-settle {
+  from {
+    transform: scale(1.18);
+  }
+}
+@keyframes intro-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes intro-word {
+  from {
+    transform: translateY(118%);
+  }
+}
+
+/* While a dark picture or menu is at the top (src/components/Layout.jsx). */
+body.black-edges {
+  background-color: #000;
+}
+body.dark-edges {
+  background-color: #161617;
+}
+
+/* Room for the cookie notice until it has been answered. */
+.hero-full .safe-x {
+  transition: bottom 400ms ease;
+}
+@media (min-height: 640px) {
+  .hero-lifted {
+    bottom: 236px;
+  }
+}
+
+.preview-badge {
+  bottom: calc(12px + env(safe-area-inset-bottom));
+}
+
+/* Clear of the home bar on iPhones, and scrolls if a small screen needs it. */
+.cookie-notice {
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 72px);
+  overflow-y: auto;
+}
+
+/* Code snippets (src/components/Code.jsx): the same dark panel in both looks. */
+.code-block .hljs-comment {
+  color: #9198a1;
+  font-style: italic;
+}
+.code-block :is(.hljs-keyword, .hljs-operator, .hljs-meta, .hljs-selector-tag) {
+  color: #ff7b72;
+}
+.code-block :is(.hljs-string, .hljs-regexp, .hljs-meta .hljs-string) {
+  color: #a5d6ff;
+}
+.code-block :is(.hljs-number, .hljs-literal, .hljs-attr, .hljs-attribute, .hljs-selector-class, .hljs-selector-id) {
+  color: #79c0ff;
+}
+.code-block :is(.hljs-title, .hljs-built_in, .hljs-section) {
+  color: #d2a8ff;
+}
+.code-block :is(.hljs-variable, .hljs-template-variable, .hljs-type, .hljs-params) {
+  color: #ffa657;
+}
+.code-block :is(.hljs-name, .hljs-tag .hljs-name, .hljs-bullet) {
+  color: #7ee787;
+}
+.code-block .hljs-subst {
+  color: inherit;
+}
+
+/* Space between design blocks. Text sits close to what it follows. */
+.post-blocks > * + * {
+  @apply mt-8 sm:mt-10;
+}
+.post-blocks > [data-block="text"] + [data-block="text"] {
+  @apply mt-5 sm:mt-6;
+}
+.post-blocks > * + [data-block="headline"] {
+  @apply mt-12 sm:mt-14;
+}
+.post-blocks > [data-block="headline"] + [data-block="text"] {
+  @apply mt-4 sm:mt-5;
+}
+
+/* The "Space above" setting on a block, which overrides the gaps above. */
+.post-blocks > * + [data-block][data-space="none"] {
+  @apply mt-0;
+}
+.post-blocks > * + [data-block][data-space="small"] {
+  @apply mt-3 sm:mt-4;
+}
+.post-blocks > * + [data-block][data-space="large"] {
+  @apply mt-16 sm:mt-24;
+}
+
+.gallery {
+  /* Runs to the screen edges, with the first photo in line with the text. */
+  --pad: 16px;
+  --inset: calc(var(--pad) + max(0px, (100% - 1552px) / 2));
+  margin-inline: calc(-1 * var(--pad));
+  padding-inline: var(--inset);
+  scroll-padding-inline: max(var(--pad), (100% - 1552px) / 2);
+  scroll-snap-type: x mandatory;
+}
+@media (min-width: 640px) {
+  .gallery {
+    --pad: 40px;
+  }
+}
+@media (min-width: 1024px) {
+  .gallery {
+    --pad: 64px;
+  }
+}
+.gallery > li {
+  scroll-snap-align: start;
+}
+
+/* Lenis (src/smooth.js) does the easing itself while it is on. */
+html.lenis {
+  scroll-behavior: auto;
+}
+
 /* One-time entrance used by src/Reveal.jsx */
 @media (prefers-reduced-motion: no-preference) {
   .reveal-item {
@@ -133,20 +552,23 @@ html {
   }
 }
 
-/* Role tiles settle to full size as they scroll into view, where supported. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .tile-rise {
-      transform-origin: top; /* keeps jump links accurate */
-      animation: tile-rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 45%;
-    }
-  }
+/* A job in the Experience timeline opening (src/components/RoleRow.jsx). */
+.row-details {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
 }
-
-@keyframes tile-rise {
-  from {
-    transform: scale(0.94);
+.row-details.is-open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .row-details {
+    transition:
+      grid-template-rows 450ms cubic-bezier(0.32, 0.72, 0, 1),
+      opacity 300ms ease,
+      visibility 450ms;
   }
 }

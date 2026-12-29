@@ -1,16 +1,18 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { holdScroll, scrollToTop } from "../smooth.js";
 
 /**
  * Global navigation: a translucent bar with drop-down panels on wide screens
  * and a full-screen menu on phones.
  *
- * Each item is { id, label, onSelect | href, panel? }, where a panel is
- * { title, links: [{ label, detail?, onSelect | href }] }.
+ * Each item is { id, label, href, panel? }, where a panel is
+ * { title, links: [{ label, detail?, href }] }. `clear` hides the bar's own
+ * background, for sitting on a picture, and gives it more room on wide
+ * screens (.nav-roomy in src/index.css).
  */
-export default function Nav({ items, activeId, onHome }) {
+export default function Nav({ items, activeId, clear = false }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [menuTop, setMenuTop] = useState(0);
   const [openPanel, setOpenPanel] = useState(null);
   // Stays on the last panel while it slides shut, so it doesn't empty mid-way.
   const [shownPanel, setShownPanel] = useState(null);
@@ -19,6 +21,14 @@ export default function Nav({ items, activeId, onHome }) {
 
   const panel = items.find((item) => item.id === shownPanel)?.panel;
   const panelOpen = openPanel !== null;
+
+  // Outlasts `clear` by a moment, so that the background can fade away first.
+  const [glass, setGlass] = useState(!clear);
+  useEffect(() => {
+    if (!clear) return setGlass(true);
+    const timer = setTimeout(() => setGlass(false), 300);
+    return () => clearTimeout(timer);
+  }, [clear]);
 
   const showPanel = (id) => {
     if (id) setShownPanel(id);
@@ -35,8 +45,10 @@ export default function Nav({ items, activeId, onHome }) {
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
+    holdScroll(menuOpen);
     return () => {
       document.body.style.overflow = "";
+      holdScroll(false);
     };
   }, [menuOpen]);
 
@@ -61,19 +73,19 @@ export default function Nav({ items, activeId, onHome }) {
     hoverTimer.current = setTimeout(() => showPanel(id), id ? 50 : 140);
   };
 
-  const linkProps = ({ href, onSelect }) =>
-    href
-      ? {
-          href,
-          onClick: closeAll,
-          ...(href.startsWith("http") && { target: "_blank", rel: "noreferrer" }),
-        }
-      : {
-          onClick: () => {
-            closeAll();
-            onSelect();
-          },
-        };
+  const linkProps = ({ href }) => ({
+    href,
+    onClick: (event) => {
+      closeAll();
+      // Already on this page: glide to the top rather than reloading it.
+      if (href === window.location.pathname && !event.metaKey && !event.ctrlKey) {
+        event.preventDefault();
+        window.history.replaceState(null, "", href);
+        scrollToTop();
+      }
+    },
+    ...(href.startsWith("http") && { target: "_blank", rel: "noreferrer" }),
+  });
 
   return (
     <>
@@ -85,36 +97,34 @@ export default function Nav({ items, activeId, onHome }) {
             setOpenPanel(null);
           }
         }}
-        className="sticky top-0 z-50 text-apple-text"
+        className={`site-nav fixed inset-x-0 top-0 z-50 text-apple-text transition-colors duration-300 ${clear ? "nav-roomy" : ""}`}
       >
         {/* The blur layer never changes; a solid layer fades in over it. */}
-        <div aria-hidden="true" className="nav-glass absolute inset-x-0 top-0 h-11" />
+        {/* Taken away entirely on a picture, not just made invisible: Safari on
+            iPhone colours the strip around the clock from it even when hidden. */}
+        {glass && <div aria-hidden="true" className={`nav-glass absolute inset-x-0 top-0 ${clear ? "is-leaving" : ""}`} />}
         <div
           aria-hidden="true"
-          className={`absolute inset-x-0 top-0 h-11 bg-apple-nav transition-opacity duration-200 ${
+          className={`nav-solid absolute inset-x-0 top-0 ${
             menuOpen || panelOpen ? "opacity-100" : "opacity-0"
-          }`}
+          } ${clear && !menuOpen && !panelOpen ? "" : "bg-apple-nav"}`}
         />
 
-        <div className="safe-x relative z-10">
+        <div className="nav-measure safe-x relative z-10">
         <nav
           aria-label="Main"
-          className="max-w-[1024px] mx-auto h-11 px-4 flex items-center justify-between text-xs tracking-[-0.01em]"
+          className="nav-row nav-main mx-auto flex items-center justify-between tracking-[-0.01em]"
         >
-          <button
-            onClick={() => {
-              closeAll();
-              onHome();
-            }}
+          <a
+            {...linkProps({ href: "/" })}
             onPointerEnter={(event) => hoverPanel(event, null)}
-            className="h-11 -ml-2 px-2 text-[15px] font-semibold tracking-[-0.02em]"
+            className="nav-name h-11 flex items-center -ml-2 px-2 font-semibold tracking-[-0.02em]"
           >
             Zak Farnworth
-          </button>
+          </a>
 
-          <ul className="hidden md:flex items-center gap-2 lg:gap-5">
+          <ul className="nav-links hidden md:flex items-center gap-2 lg:gap-5">
             {items.map((item) => {
-              const Tag = item.href ? "a" : "button";
               const isOpen = openPanel === item.id;
               return (
                 <li
@@ -124,7 +134,7 @@ export default function Nav({ items, activeId, onHome }) {
                     hoverPanel(event, item.panel ? item.id : null)
                   }
                 >
-                  <Tag
+                  <a
                     {...linkProps(item)}
                     aria-current={activeId === item.id ? "page" : undefined}
                     className={`h-11 px-3 flex items-center transition-colors hover:text-apple-text ${
@@ -132,7 +142,7 @@ export default function Nav({ items, activeId, onHome }) {
                     }`}
                   >
                     {item.label}
-                  </Tag>
+                  </a>
                   {item.panel && (
                     // Keyboard route to the panel; appears only when focused.
                     <button
@@ -151,11 +161,7 @@ export default function Nav({ items, activeId, onHome }) {
           </ul>
 
           <button
-            onClick={() => {
-              // Opens from the bar down, wherever the bar is: a notice may be above it.
-              setMenuTop(Math.max(0, headerRef.current.getBoundingClientRect().top));
-              setMenuOpen((open) => !open);
-            }}
+            onClick={() => setMenuOpen((open) => !open)}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
@@ -176,7 +182,7 @@ export default function Nav({ items, activeId, onHome }) {
         {/* DROP-DOWN PANEL: slides out from behind the bar */}
         <div
           id="nav-panel"
-          className={`hidden md:block absolute inset-x-0 top-11 overflow-hidden transition-[visibility] duration-300 ${
+          className={`nav-drop hidden md:block absolute inset-x-0 overflow-hidden transition-[visibility] duration-300 ${
             panelOpen ? "visible" : "invisible"
           }`}
         >
@@ -188,19 +194,18 @@ export default function Nav({ items, activeId, onHome }) {
             {panel && (
               <div
                 key={shownPanel}
-                className="max-w-[1024px] mx-auto px-4 pt-10 pb-16 short:pt-5 short:pb-8"
+                className="nav-row mx-auto pt-10 pb-16 short:pt-5 short:pb-8"
               >
                 <p className="nav-item-in text-xs text-apple-text/70">{panel.title}</p>
                 <ul className="mt-3">
                   {panel.links.map((link, i) => {
-                    const Tag = link.href ? "a" : "button";
                     return (
                       <li
                         key={link.label}
                         className="nav-item-in"
                         style={{ animationDelay: `${(i + 1) * 35}ms` }}
                       >
-                        <Tag
+                        <a
                           {...linkProps(link)}
                           className="inline-flex flex-wrap items-baseline gap-x-3 py-1.5 text-left text-2xl font-semibold tracking-[-0.02em] hover:text-apple-blue transition-colors"
                         >
@@ -210,7 +215,7 @@ export default function Nav({ items, activeId, onHome }) {
                               {link.detail}
                             </span>
                           )}
-                        </Tag>
+                        </a>
                       </li>
                     );
                   })}
@@ -233,28 +238,26 @@ export default function Nav({ items, activeId, onHome }) {
       {/* MOBILE MENU */}
       <div
         id="mobile-menu"
-        style={{ top: menuTop }}
         className={`md:hidden safe-x fixed inset-0 z-40 pt-11 bg-apple-nav overflow-y-auto overscroll-contain transition-[opacity,visibility] duration-300 ${
           menuOpen ? "opacity-100 visible" : "opacity-0 invisible"
         }`}
       >
         <ul className="px-8 sm:px-12 pt-6 pb-12 short:pt-2 short:pb-6">
           {items.map((item, i) => {
-            const Tag = item.href ? "a" : "button";
             return (
               <li
                 key={item.id}
                 className={menuOpen ? "nav-item-in" : ""}
                 style={{ animationDelay: `${80 + i * 45}ms` }}
               >
-                <Tag
+                <a
                   {...linkProps(item)}
                   aria-current={activeId === item.id ? "page" : undefined}
                   className="group w-full min-h-[52px] short:min-h-[44px] flex items-center justify-between text-left text-[28px] short:text-2xl font-semibold tracking-[-0.02em]"
                 >
                   {item.label}
                   <ChevronRight className="w-5 h-5 text-apple-text/70" />
-                </Tag>
+                </a>
               </li>
             );
           })}
