@@ -436,6 +436,11 @@ body.dark-edges {
   background-color: #161617;
 }
 
+/* src/components/WaitingView.jsx */
+.waiting {
+  background: radial-gradient(90% 120% at 82% 0%, #0b4aa6, #06275c 38%, #030b1c 70%, #010307);
+}
+
 /* Room for the cookie notice until it has been answered. */
 .hero-full .safe-x {
   transition: bottom 400ms ease;

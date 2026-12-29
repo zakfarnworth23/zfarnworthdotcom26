@@ -55,7 +55,15 @@ async function fetchSettings(token, version, slug, component) {
 // .github/workflows/website-updates.yml. Null if nothing is planned.
 function readUpdate(page) {
   if (!['launch', 'back'].includes(page?.action) || !page.asked) return null;
-  return { action: page.action, when: readTime(page.when)?.toISOString() ?? null, asked: page.asked };
+  // Goes into a commit message, so it is kept to one plain line.
+  const name = (page.name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return {
+    action: page.action,
+    when: readTime(page.when)?.toISOString() ?? null,
+    asked: page.asked,
+    name,
+    version: page.action === 'back' && /^[\da-f]{40}$/.test(page.version) ? page.version : null,
+  };
 }
 
 const fetchAll = async (token, version) =>
@@ -73,16 +81,17 @@ export async function loadPosts({ drafts = false } = {}) {
   const token = process.env.STORYBLOK_TOKEN;
   // Without a token the site still builds, just with no Projects section.
   const version = drafts ? 'draft' : 'published';
-  const [stories, categories, hero, about, updates, live] = token
+  const [stories, categories, hero, about, waitingPage, updates, live] = token
     ? await Promise.all([
         fetchAll(token, version),
         fetchCategories(token),
         fetchSettings(token, version, 'home-hero', 'home_hero'),
         fetchSettings(token, version, 'about-page', 'about_page'),
+        fetchSettings(token, version, 'waiting-page', 'waiting_page'),
         drafts ? null : fetchSettings(token, version, 'website-updates', 'website_updates'),
         drafts ? fetchAll(token, 'published') : [],
       ])
-    : [[], {}, null, null, null, []];
+    : [[], {}, null, null, null, null, []];
   const all = stories.filter(
     (story) => story.content?.component === 'post' && /^[\w-]+(\/[\w-]+)+$/.test(story.full_slug)
   );
@@ -123,7 +132,9 @@ export async function loadPosts({ drafts = false } = {}) {
       };
     })
   );
-  return { posts: loaded, categories, hero, about, next: waiting[0]?.toISOString() ?? null, update: readUpdate(updates) };
+  return {
+    posts: loaded, categories, hero, about, waiting: waitingPage, next: waiting[0]?.toISOString() ?? null, update: readUpdate(updates),
+  };
 }
 
 const hasExpired = (content, now) => {
@@ -240,12 +251,13 @@ function postHtml(template, story) {
 }
 
 /** What the pages need, as sent to the preview site by api/content.js. */
-export function siteContent({ posts, categories, hero, about }) {
+export function siteContent({ posts, categories, hero, about, waiting }) {
   return {
     posts: posts.map(summarise),
     categories,
     hero,
     about,
+    waiting,
     stories: Object.fromEntries(
       posts.map((story) => {
         const { title, summary, status } = summarise(story);
@@ -267,7 +279,7 @@ export function previewPages() {
     resolveId: (source) => (source === id ? `\0${id}` : null),
     load: (source) =>
       source === `\0${id}`
-        ? `const { posts = [], categories = {}, hero = null, about = null } = window.__content || {};\nexport { categories, hero, about };\nexport default posts;`
+        ? `const { posts = [], categories = {}, hero = null, about = null, waiting = null } = window.__content || {};\nexport { categories, hero, about, waiting };\nexport default posts;`
         : null,
     transformIndexHtml: () => [
       { tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' }, injectTo: 'head' },
@@ -276,7 +288,7 @@ export function previewPages() {
   };
 }
 
-export function postPages({ posts, categories, hero, about, next, update }) {
+export function postPages({ posts, categories, hero, about, waiting, next, update }) {
   const id = 'virtual:posts';
   return {
     name: 'post-pages',
@@ -286,6 +298,7 @@ export function postPages({ posts, categories, hero, about, next, update }) {
       source === `\0${id}` ? `export const categories = ${JSON.stringify(categories)};
 export const hero = ${JSON.stringify(hero)};
 export const about = ${JSON.stringify(about)};
+export const waiting = ${JSON.stringify(waiting)};
 export default ${JSON.stringify(posts.map(summarise))};` : null,
 
     generateBundle(_, bundle) {
