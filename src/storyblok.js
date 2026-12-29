@@ -49,8 +49,8 @@ export function imageProps(asset, sizes = "100vw") {
   };
 }
 
-/** A time from Storyblok, which keeps them in UTC without saying so. */
-export function readTime(text) {
+// Storyblok keeps times in UTC, without saying so.
+function readTime(text) {
   if (!text) return null;
   const time = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(text) ? text : `${text.trim().replace(" ", "T")}Z`);
   return Number.isNaN(time.getTime()) ? null : time;

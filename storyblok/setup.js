@@ -65,19 +65,3 @@ if (!(await call('GET', 'stories/?with_slug=about-page')).stories.length) {
   });
   console.log('Created the About page settings');
 }
-
-// Where new versions of the website are launched from. Does nothing until it is published.
-if (!(await call('GET', 'stories/?with_slug=website-updates')).stories.length) {
-  await call('POST', 'stories/', {
-    story: { name: 'Website updates', slug: 'website-updates', content: { component: 'website_updates', version: 'preview', when: '' } },
-  });
-  console.log('Created the Website updates page');
-}
-
-// Stands in for pages that are still to open. Starts switched off.
-if (!(await call('GET', 'stories/?with_slug=waiting-page')).stories.length) {
-  await call('POST', 'stories/', {
-    story: { name: 'Waiting page', slug: 'waiting-page', content: { component: 'waiting_page', enabled: false, pages: [], posts: [], opens: '', heading: '', message: '' } },
-  });
-  console.log('Created the Waiting page');
-}
