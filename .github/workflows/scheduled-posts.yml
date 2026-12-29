@@ -10,6 +10,9 @@ name: Scheduled posts
 on:
   schedule:
     - cron: '7,22,37,52 * * * *'
+    # Every night (UTC), see the refresh job.
+    - cron: '15 21 * * *'
+    - cron: '45 23 * * *'
   workflow_dispatch:
 
 permissions: {}
@@ -17,7 +20,23 @@ permissions: {}
 concurrency: scheduled-posts
 
 jobs:
+  # Rebuilds the live site from what is published in Storyblok, in case Vercel
+  # was refusing builds when something was published. Without this, the site would
+  # not know about a time set while builds were blocked.
+  refresh:
+    if: github.event.schedule == '15 21 * * *' || github.event.schedule == '45 23 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Rebuild the live site
+        env:
+          LIVE_HOOK: ${{ secrets.DEPLOY_HOOK_LIVE }}
+        run: |
+          if [ -z "$LIVE_HOOK" ]; then echo "::error::No deploy hook saved"; exit 1; fi
+          curl -fsS --max-time 20 -X POST "$LIVE_HOOK" > /dev/null && echo "Asked Vercel to rebuild the live site"
+
   check:
+    if: github.event.schedule != '15 21 * * *' && github.event.schedule != '45 23 * * *'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
