@@ -51,19 +51,12 @@ async function fetchSettings(token, version, slug, component) {
   return story?.content?.component === component ? { ...story.content, asked: story.published_at } : null;
 }
 
-// What the "Website updates" page asks for, for the timer in
-// .github/workflows/website-updates.yml. Null if nothing is planned.
+// Which version the "Website updates" page wants live, for the timer in
+// .github/workflows/website-updates.yml. Null until that page is published.
 function readUpdate(page) {
-  if (!['launch', 'back'].includes(page?.action) || !page.asked) return null;
-  // Goes into a commit message, so it is kept to one plain line.
-  const name = (page.name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
-  return {
-    action: page.action,
-    when: readTime(page.when)?.toISOString() ?? null,
-    asked: page.asked,
-    name,
-    version: page.action === 'back' && /^[\da-f]{40}$/.test(page.version) ? page.version : null,
-  };
+  if (!page?.asked) return null;
+  const version = /^[\da-f]{40}$/.test(page.version) ? page.version : null;
+  return { version, when: readTime(page.when)?.toISOString() ?? null, asked: page.asked };
 }
 
 const fetchAll = async (token, version) =>

@@ -270,37 +270,20 @@ const websiteUpdates = {
   is_root: true,
   is_nestable: false,
   schema: fields({
-    action: {
-      type: 'option',
-      display_name: 'What to do',
-      description: 'For changes to the website itself. Posts have their own times. Choose, then press Publish',
-      default_value: 'none',
-      exclude_empty_option: true,
-      options: [
-        { name: 'Nothing planned', value: 'none' },
-        { name: "Launch what's on preview", value: 'launch' },
-        { name: 'Go back to an earlier version', value: 'back' },
-      ],
-    },
     version: {
       type: 'option',
-      display_name: 'Version to go back to',
-      description: 'Only used for going back. Left empty, it is the one before the version that is live now',
+      display_name: 'Which version is live?',
+      description: 'Choose one and press Publish. It takes about 15 minutes. Posts are not affected',
       source: 'external',
       external_datasource: 'https://stage.farnworth.org.uk/api/versions',
+      default_value: 'preview',
+      exclude_empty_option: true,
     },
     when: {
       type: 'datetime',
-      display_name: 'When',
-      description: 'Left empty, it happens at the next check, within about half an hour',
+      display_name: 'At a set time',
+      description: 'Optional. Left empty, it happens straight away',
     },
-    name: {
-      type: 'text',
-      display_name: 'Name for this version',
-      description: 'Optional. Used when launching, such as "New footer", so you can find it in the list later. Anyone can see it on GitHub',
-      max_length: 60,
-    },
-    notes: { type: 'textarea', description: 'Optional. For you only' },
   }),
 };
 

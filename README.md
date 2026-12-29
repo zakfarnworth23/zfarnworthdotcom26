@@ -44,8 +44,8 @@ It only runs from `main`.
 
 ## Launching from Storyblok
 
-The "Website updates" page puts the version on `preview` live, or goes back to
-an earlier one, at a set time. `.github/workflows/website-updates.yml` does the
+The "Website updates" page has one box: which version is live. Choose the one on
+`preview` or an earlier one, and publish. `.github/workflows/website-updates.yml` does the
 work. It launches what was on `preview` when the page was published. Changes
 inside `.github` don't go live this way; merge those with a pull request. The
 request is read from the stage site, and the versions to choose from are listed
