@@ -40,7 +40,8 @@ the starter templates.
 A post's "Go live at" and "Expires at" boxes show and hide it. Both need the post
 to be published. `.github/workflows/scheduled-posts.yml` checks about every 15
 minutes and rebuilds the site when a time has passed, so allow up to half an hour.
-It only runs from `main`.
+It only runs from `main`. It also rebuilds the live site twice
+late each evening, in case Vercel refused a build when something was published.
 
 ## Running it locally
 
