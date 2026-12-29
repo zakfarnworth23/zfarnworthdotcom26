@@ -3,7 +3,7 @@
 // address, title and link preview.
 import { expandLink, linkPreview } from './link-preview.js';
 import { heroSlides } from '../src/hero.js';
-import { cardPictures, expiresAt, goLiveAt, isVideoPost, postType, readLink } from '../src/storyblok.js';
+import { cardPictures, expiresAt, goLiveAt, isVideoPost, opensAt, postType, readLink } from '../src/storyblok.js';
 
 const API = process.env.STORYBLOK_API_URL || 'https://api.storyblok.com/v2/cdn';
 
@@ -78,17 +78,18 @@ export async function loadPosts({ drafts = false } = {}) {
   const all = stories.filter(
     (story) => story.content?.component === 'post' && /^[\w-]+(\/[\w-]+)+$/.test(story.full_slug)
   );
-  // Posts are left out before their "Go live at" time and after their "Expires
-  // at" one. The timer in .github/workflows/scheduled-posts.yml rebuilds the
-  // site when either is due.
+  // Posts are left out before their "Go live at" time, unless they count down in
+  // public, and after their "Expires at" one. The timer in
+  // .github/workflows/scheduled-posts.yml rebuilds the site when either is due.
+  // Countdowns need no rebuild: they open by themselves, in PostView.jsx.
   const now = Date.now();
   const waiting = all
     .filter(({ content }) => !hasExpired(content, now))
-    .flatMap(({ content }) => [goLiveAt(content), expiresAt(content)])
+    .flatMap(({ content }) => [isHidden(content, now) && goLiveAt(content), expiresAt(content)])
     .filter((time) => time > now)
     .sort((a, b) => a - b);
   const posts = all
-    .filter(({ content }) => drafts || !(goLiveAt(content) > now || hasExpired(content, now)))
+    .filter(({ content }) => drafts || !(isHidden(content, now) || hasExpired(content, now)))
     .sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
   const loaded = await Promise.all(
     posts.map(async (story) => {
@@ -118,6 +119,10 @@ export async function loadPosts({ drafts = false } = {}) {
   return { posts: loaded, categories, hero, about, next: waiting[0]?.toISOString() ?? null };
 }
 
+// A post that is only a link has no page for a countdown to be on.
+const isHidden = (content, now) =>
+  goLiveAt(content) > now && !(opensAt(content) && !linksAway({ link: readLink(content.link), content }));
+
 const hasExpired = (content, now) => {
   const time = expiresAt(content);
   return Boolean(time) && time <= now;
@@ -128,7 +133,8 @@ function statusOf(story, live, now) {
   const shown = live.find(({ uuid }) => uuid === story.uuid);
   if (!shown) return 'Draft';
   if (hasExpired(shown.content, now)) return 'Expired';
-  if (goLiveAt(shown.content) > now) return 'Scheduled';
+  if (isHidden(shown.content, now)) return 'Scheduled';
+  if (opensAt(shown.content) > now) return 'Counting down';
   return plain(shown.content) === plain(story.content) ? undefined : 'Changed';
 }
 
@@ -167,6 +173,7 @@ const summarise = (story) => {
     id: story.uuid,
     status: story.status,
     video: isVideoPost(story.content),
+    opens: linksAway(story) ? undefined : opensAt(story.content)?.toISOString(),
     href: linksAway(story) ? story.link.url : `/${story.full_slug}`,
     site: story.link ? story.preview?.site || story.link.site : null,
     title: story.content.title || (linksAway(story) && story.preview?.title) || story.name,

@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef } from "react";
 import { ArrowUpRight, Linkedin } from "lucide-react";
 import Reveal from "./Reveal.jsx";
-import { formatDate, imageProps, typeNames } from "../storyblok.js";
+import { comingSoon, formatDate, imageProps, typeNames } from "../storyblok.js";
 
 // Screen widths, matching Tailwind's sm and lg.
 const PHONE = "(max-width: 639.98px)";
@@ -70,8 +70,8 @@ const HoverShade = () => (
 
 // News is labelled with its category if it has one; projects always say so.
 // On the preview site it also says if visitors can't see it yet.
-const labelOf = ({ type, category, status }) =>
-  [(type === "project" || !category) && (typeNames[type] || "News"), category?.name, status].filter(Boolean).join(" · ");
+const labelOf = ({ type, category, status, opens }) =>
+  [status !== "Counting down" && comingSoon(opens), (type === "project" || !category) && (typeNames[type] || "News"), category?.name, status].filter(Boolean).join(" · ");
 
 // The line under the label runs in from the edge of the card.
 const Label = ({ post }) => (
@@ -198,7 +198,7 @@ function SmallCard({ post, as: Heading, className = "", style }) {
         <p className="mt-2.5 text-sm tracking-[0.02em] text-apple-subtext"><PostDate post={post} /></p>
         {post.summary && <p className="mt-4 text-[17px] leading-[1.45] text-apple-subtext line-clamp-2">{post.summary}</p>}
         <p aria-hidden="true" className="mt-auto pt-8 flex items-center gap-2.5 text-[15px] font-semibold text-apple-blue">
-          {isAway(post) ? `Read on ${post.site}` : "Read more"}
+          {isAway(post) ? `Read on ${post.site}` : comingSoon(post.opens) ? "See the countdown" : "Read more"}
           <svg viewBox="0 0 10 14" className="h-3 motion-safe:group-hover:translate-x-1 transition-transform"><path d="M0 0l10 7-10 7z" fill="currentColor" /></svg>
         </p>
       </div>

@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import { ChevronRight, Facebook, Linkedin, Mail } from "lucide-react";
 import Blocks, { COLUMN, Cover, LinkedPost, WIDE } from "./Blocks.jsx";
+import Countdown, { ukTime, useArrived } from "./Countdown.jsx";
 import PostCards from "./PostCards.jsx";
 import posts, { categories } from "virtual:posts";
-import { editable, expiresAt, formatDate, goLiveAt, postType, readLink } from "../storyblok.js";
+import { editable, expiresAt, formatDate, goLiveAt, opensAt, postType, readLink } from "../storyblok.js";
 
 function Share({ title }) {
   const url = encodeURIComponent(window.location.origin + window.location.pathname);
@@ -47,9 +48,6 @@ const ruled = "pb-4 border-b border-apple-text/40 font-semibold tracking-[-0.025
  * A whole post: title, date, summary, cover picture, design blocks, then share
  * links and related posts. The Storyblok editor shows it with `preview`.
  */
-const ukTime = (time) =>
-  time.toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/London" });
-
 export default function PostView({ story, preview = false }) {
   const { content } = story;
   const type = postType(story);
@@ -65,6 +63,11 @@ export default function PostView({ story, preview = false }) {
   });
   const goLive = goLiveAt(content);
   const expires = expiresAt(content);
+  const opens = opensAt(content);
+  const arrived = useArrived(opens);
+  const [peeked, setPeeked] = useState(false);
+  const counting = !arrived && !peeked;
+  const mine = preview || window.__content;
   const date = content.date || story.date || goLive?.toISOString() || story.first_published_at;
   const category = categories[content.category];
   const title = content.title || story.name;
@@ -77,14 +80,14 @@ export default function PostView({ story, preview = false }) {
           <header>
             {preview && (goLive > Date.now() || expires) && (
               <p className={`${WIDE} mb-6 px-4 py-3 bg-apple-button text-white text-[15px]`}>
-                {goLive > Date.now() && `Hidden until ${ukTime(goLive)}. `}
+                {goLive > Date.now() && `${opens ? "Counts down in public until" : "Hidden until"} ${ukTime(goLive)}. `}
                 {expires && `${expires > Date.now() ? "Comes off the site" : "Came off the site"} on ${ukTime(expires)}. `}
                 {expires && goLive >= expires && "It expires before it goes live, so it will never show. "}
                 UK time, once published. Visitors don&apos;t see this note.
               </p>
             )}
             <h1 className={`${WIDE} ${ruled} text-[28px] sm:text-[clamp(2.25rem,3.6vw,3.25rem)]`}>{title}</h1>
-            {(date || category) && (
+            {((date && !counting) || category) && (
               <p className="mt-7 sm:mt-10 text-center text-[15px] text-apple-subtext">
                 {category &&
                   (type === "project" ? (
@@ -94,8 +97,8 @@ export default function PostView({ story, preview = false }) {
                       {category}
                     </a>
                   ))}
-                {date && category && " · "}
-                {date && <>Published <time dateTime={date.slice(0, 10)}>{formatDate(date)}</time></>}
+                {date && !counting && category && " · "}
+                {date && !counting && <>Published <time dateTime={date.slice(0, 10)}>{formatDate(date)}</time></>}
               </p>
             )}
             {content.summary && (
@@ -105,19 +108,31 @@ export default function PostView({ story, preview = false }) {
             )}
           </header>
 
-          {(content.cover?.filename || content.cover_phone?.filename) && !content.cover_on_cards_only && !has("cover") && (
+          {counting && (
+            <div className={`${WIDE} mt-8 sm:mt-10`}>
+              <Countdown
+                time={opens}
+                label="Opens"
+                image={content.cover}
+                className="min-h-[52svh] sm:min-h-[60svh]"
+                onPeek={mine ? () => setPeeked(true) : undefined}
+              />
+            </div>
+          )}
+
+          {!counting && (content.cover?.filename || content.cover_phone?.filename) && !content.cover_on_cards_only && !has("cover") && (
             <div className="mt-8 sm:mt-10">
               <Cover blok={{ image: content.cover, phoneImage: content.cover_phone }} />
             </div>
           )}
 
-          {content.body?.length > 0 && (
+          {!counting && content.body?.length > 0 && (
             <div className="post-blocks mt-8 sm:mt-10">
               <Blocks bloks={body} />
             </div>
           )}
 
-          {link && !has("linkedin") && (
+          {!counting && link && !has("linkedin") && (
             <div className="mt-8 sm:mt-10">
               <LinkedPost link={link} />
             </div>

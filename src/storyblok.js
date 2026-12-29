@@ -62,6 +62,18 @@ export const goLiveAt = ({ go_live }) => readTime(go_live);
 /** When a post comes off the site, or null if it stays. */
 export const expiresAt = ({ expires }) => readTime(expires);
 
+/** When a video unlocks, or null if it always plays. */
+export const unlocksAt = ({ unlocks }) => readTime(unlocks);
+
+/**
+ * When a post that counts down in public opens, or null. Such a post is on the
+ * site before its go-live time, with a countdown in place of its content.
+ */
+export const opensAt = (content) => (content.countdown ? goLiveAt(content) : null);
+
+/** A label for a post that is still counting down, by its opening time. */
+export const comingSoon = (opens) => (opens && Date.parse(opens) > Date.now() ? "Coming soon" : null);
+
 /** Anything in the News folder is news, even if its Type was left on Project. */
 export const postType = ({ full_slug, content }) =>
   content.type === "project" && full_slug?.startsWith("news/") ? "news" : content.type || "news";

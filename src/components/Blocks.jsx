@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import Code from "./Code.jsx";
+import Countdown, { useArrived } from "./Countdown.jsx";
 import Embed from "./Embed.jsx";
 import RichText from "./RichText.jsx";
-import { editable, imageProps, linkUrl, readLink, safeUrl } from "../storyblok.js";
+import { editable, imageProps, linkUrl, readLink, safeUrl, unlocksAt } from "../storyblok.js";
 
 // The design blocks available in the Storyblok editor. Their fields are
 // defined in storyblok/components.js; keep the two in step.
@@ -112,22 +113,34 @@ function embedUrl(url = "") {
   return vimeo ? `https://player.vimeo.com/video/${vimeo[1]}` : null;
 }
 
+/** Holds a video back until its "Unlocks at" time, then shows it by itself. */
+function Unlock({ blok, children }) {
+  const time = unlocksAt(blok);
+  const arrived = useArrived(time);
+  const [peeked, setPeeked] = useState(false);
+  if (arrived || peeked) return children;
+  const mine = blok._editable || window.__content;
+  return <Countdown time={time} label="Unlocks" className="aspect-video" onPeek={mine ? () => setPeeked(true) : undefined} />;
+}
+
 function Video({ blok }) {
   const embed = embedUrl(blok.url);
   const frame = "block w-full aspect-video bg-black";
   return (
     <figure className={COLUMN}>
-      {embed ? (
-        <Embed
-          site={embed.includes("vimeo") ? "Vimeo" : "YouTube"}
-          what="Video"
-          title={blok.caption || "Video"}
-          src={embed}
-          frame="aspect-video bg-black"
-        />
-      ) : (
-        <video src={safeUrl(blok.url)} controls playsInline preload="metadata" className={frame} />
-      )}
+      <Unlock blok={blok}>
+        {embed ? (
+          <Embed
+            site={embed.includes("vimeo") ? "Vimeo" : "YouTube"}
+            what="Video"
+            title={blok.caption || "Video"}
+            src={embed}
+            frame="aspect-video bg-black"
+          />
+        ) : (
+          <video src={safeUrl(blok.url)} controls playsInline preload="metadata" className={frame} />
+        )}
+      </Unlock>
       {blok.caption && <figcaption className="mt-3 text-sm text-apple-subtext">{blok.caption}</figcaption>}
     </figure>
   );
@@ -149,21 +162,23 @@ function Media({ blok }) {
   if (!slug && !blok._editable) return null;
   return (
     <figure className={blok.wide ? WIDE : COLUMN}>
-      {slug ? (
-        <iframe
-          key={slug}
-          src={MEDIA + slug}
-          title={blok.title || blok.caption || "Media"}
-          loading="lazy"
-          allow="fullscreen; picture-in-picture"
-          allowFullScreen
-          className="block w-full aspect-video border-0"
-        />
-      ) : (
-        <div className="aspect-video grid place-items-center bg-apple-bg text-apple-subtext px-6 text-center">
-          {blok.slug ? "That slug isn't right. Copy it from your media server" : "Type the slug from your media server"}
-        </div>
-      )}
+      <Unlock blok={blok}>
+        {slug ? (
+          <iframe
+            key={slug}
+            src={MEDIA + slug}
+            title={blok.title || blok.caption || "Media"}
+            loading="lazy"
+            allow="fullscreen; picture-in-picture"
+            allowFullScreen
+            className="block w-full aspect-video border-0"
+          />
+        ) : (
+          <div className="aspect-video grid place-items-center bg-apple-bg text-apple-subtext px-6 text-center">
+            {blok.slug ? "That slug isn't right. Copy it from your media server" : "Type the slug from your media server"}
+          </div>
+        )}
+      </Unlock>
       {blok.caption && <figcaption className="mt-3 text-sm text-apple-subtext">{blok.caption}</figcaption>}
     </figure>
   );

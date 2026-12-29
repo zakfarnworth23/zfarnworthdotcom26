@@ -43,6 +43,10 @@ minutes and rebuilds the site when a time has passed, so allow up to half an hou
 It only runs from `main`. It also rebuilds the live site twice
 late each evening, in case Vercel refused a build when something was published.
 
+Countdowns, on a post or a video, work in the visitor's browser and open on time
+without a rebuild. What they hold back is already in the page for anyone who looks
+at its code, so they aren't for secrets.
+
 ## Running it locally
 
 ```bash
