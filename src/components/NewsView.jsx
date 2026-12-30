@@ -25,28 +25,37 @@ function About({ post }) {
   );
 }
 
-const SmallStories = ({ posts }) => (
-  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-10 sm:gap-x-8 sm:gap-y-12">
-    {posts.map((post) => {
-      const picture = imageProps(post.cover || post.coverPhone, "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw");
-      return (
-        <article key={post.id} className="group relative">
-          {picture && <img {...picture} loading="lazy" className="mb-5 w-full aspect-[3/2] object-cover" />}
-          <h3 className="text-2xl leading-[1.18] font-semibold tracking-[-0.02em] text-balance break-words group-hover:underline decoration-2 underline-offset-4">
-            <a {...linkTo(post)} className="after:absolute after:inset-0">{post.title}</a>
-          </h3>
-          {post.summary && <p className="mt-2.5 text-[17px] leading-[1.45] text-apple-subtext line-clamp-3">{post.summary}</p>}
-          <About post={post} />
-        </article>
-      );
-    })}
-  </div>
-);
+// Pictures with the words underneath, three to a row. Two share the row, and one
+// on its own has its words beside it, so that there is never an empty space.
+function SmallStories({ posts }) {
+  const alone = posts.length === 1;
+  const columns = alone ? "" : posts.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3";
+  const sizes = alone ? "(min-width: 768px) 62vw, 100vw" : posts.length === 2 ? "(min-width: 640px) 50vw, 100vw" : "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw";
+  return (
+    <div className={`grid gap-10 sm:gap-x-8 sm:gap-y-12 ${columns}`}>
+      {posts.map((post) => {
+        const picture = imageProps(post.cover || post.coverPhone, sizes);
+        return (
+          <article key={post.id} className={`group relative ${alone && picture ? "md:grid md:grid-cols-[1.65fr_1fr] md:gap-10 lg:gap-16 md:items-center" : ""}`}>
+            {picture && <img {...picture} loading="lazy" className={`w-full object-cover aspect-[3/2] ${alone ? "mb-6 md:mb-0 lg:aspect-[16/9]" : "mb-5"}`} />}
+            <div>
+              <h3 className={`${alone ? "text-[28px] sm:text-[clamp(1.75rem,3vw,3rem)] leading-[1.1] tracking-[-0.035em]" : "text-2xl leading-[1.18] tracking-[-0.02em]"} font-semibold text-balance break-words group-hover:underline decoration-2 underline-offset-4`}>
+                <a {...linkTo(post)} className="after:absolute after:inset-0">{post.title}</a>
+              </h3>
+              {post.summary && <p className={`${alone ? "mt-4 sm:mt-5 text-[17px] sm:text-[21px]" : "mt-2.5 text-[17px] line-clamp-3"} leading-[1.45] text-apple-subtext`}>{post.summary}</p>}
+              <About post={post} />
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  );
+}
 
 // Without a title, `close` puts the posts right under the ones above.
 const Section = ({ title, posts, small, close, blok = {} }) => (
-  <section {...editable(blok)} className={`${WIDE_PAGE} ${title || !close ? "mt-16 sm:mt-24" : "mt-1.5"}`}>
-    <h2 className={title ? `${sectionTitle} mb-6 sm:mb-10` : "sr-only"}>{title || "More"}</h2>
+  <section {...editable(blok)} className={`${WIDE_PAGE} ${title || !close ? "mt-10 sm:mt-14" : "mt-1.5"}`}>
+    <h2 className={title ? `${sectionTitle} mb-4 sm:mb-6` : "sr-only"}>{title || "More"}</h2>
     {small ? <SmallStories posts={posts} /> : <PostCards posts={posts} reveal={Boolean(title) && !blok._editable} />}
   </section>
 );
@@ -60,7 +69,7 @@ function Pictures({ config }) {
   const { cached_url: page, url } = config.pictures_link || {};
   const link = (page || url) && linkUrl(config.pictures_link);
   return (
-    <section className="safe-x mt-16 sm:mt-24 bg-apple-feature text-white">
+    <section className="safe-x mt-12 sm:mt-16 bg-apple-feature text-white">
       <div className={`${WIDE_PAGE} py-14 sm:py-20 grid lg:grid-cols-[1fr_1.7fr] gap-8 lg:gap-16 items-center`}>
         <div>
           <h2 className={sectionTitle}>{config.pictures_heading || "In pictures."}</h2>
