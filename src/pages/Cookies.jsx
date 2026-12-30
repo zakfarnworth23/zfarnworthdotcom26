@@ -46,6 +46,11 @@ export default function Cookies() {
               and you can ask me to delete them at any time.
             </p>
             <p>
+              To keep robots out, the form uses Cloudflare Turnstile. It loads when you start to fill in the form, and
+              looks at technical details of your browser and connection to tell that you&apos;re a person.{" "}
+              <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noreferrer">Cloudflare explains what it uses</a>.
+            </p>
+            <p>
               Questions? Email <a href="mailto:mailer@farnworth.org.uk">mailer@farnworth.org.uk</a>.
             </p>
           </div>

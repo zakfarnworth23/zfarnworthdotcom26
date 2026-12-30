@@ -6,7 +6,11 @@ export const SITE = 'https://www.farnworth.org.uk';
 /** A test site, such as stage. Search engines are asked to leave those out. */
 export const isTestSite = Boolean(branch) && branch !== 'main';
 
-/** Whether Microsoft 365 is set up for the contact form (api/contact.js). */
-export const canSendMail = ['M365_TENANT_ID', 'M365_CLIENT_ID', 'M365_CLIENT_SECRET', 'M365_MAILBOX'].every(
-  (name) => process.env[name]
-);
+/**
+ * Whether the contact form (api/contact.js) can be used: Microsoft 365 to send
+ * with, and Cloudflare Turnstile to keep bots out. It never runs without both.
+ */
+export const canSendMail = [
+  'M365_TENANT_ID', 'M365_CLIENT_ID', 'M365_CLIENT_SECRET', 'M365_MAILBOX',
+  'TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY',
+].every((name) => process.env[name]);

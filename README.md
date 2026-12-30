@@ -21,6 +21,7 @@ whatever is about to go live.
 | `STORYBLOK_TOKEN` | Everywhere | The Storyblok preview token |
 | `PREVIEW_PASSWORD` | `preview` branch only | Its password. Changing it signs everyone out |
 | `M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET`, `M365_MAILBOX` | Everywhere | The contact form. See below |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Everywhere | Keeps bots off the contact form. See below |
 
 The site knows it is the preview site from the branch name.
 
@@ -51,8 +52,8 @@ at its code, so they aren't for secrets.
 ## The contact form
 
 `api/contact.js` sends each message to `M365_MAILBOX`, and a thank-you to the
-person who wrote, through Microsoft Graph. The live site hides the form until all
-four `M365_` settings are there.
+person who wrote, through Microsoft Graph. The live site hides the form until its
+six settings are all there, so it never runs without bot protection.
 
 1. In Microsoft Entra, register an app and create a client secret. Don't give it
    any Graph permission there: `Mail.Send` granted in Entra covers every mailbox.
@@ -66,7 +67,9 @@ four `M365_` settings are there.
    Test-ServicePrincipalAuthorization -Identity $object -Resource name@example.org
    ```
 
-3. Save the settings in Vercel and rebuild. The change in Exchange can take up to
+3. In Cloudflare, add a Turnstile widget in Managed mode for `farnworth.org.uk`,
+   which covers its subdomains. It gives the site key and secret key.
+4. Save the settings in Vercel and rebuild. The change in Exchange can take up to
    two hours to work.
 
 The secret runs out on the date chosen in step 1, and the form stops until a new

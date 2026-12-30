@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { startCheck } from "../turnstile.js";
 
 const box = "mt-2 w-full px-4 text-[17px] text-white bg-white/10 border border-white/45 placeholder:text-white/55 focus:border-white focus:bg-white/15 outline-none transition-colors";
 const label = "block text-[15px] font-medium text-[#dbe6fb]";
@@ -10,8 +11,13 @@ export default function ContactForm() {
   const [state, setState] = useState({});
   // A note from the server of when the form was opened. See api/contact.js.
   const pass = useRef(null);
+  // Cloudflare's check that this is a person. It only loads once someone starts
+  // on the form, and mostly passes without asking them anything.
+  const checkBox = useRef(null);
+  const check = useRef(null);
   const open = () => {
     pass.current ||= askForPass().catch(() => ({}));
+    check.current ||= pass.current.then(({ siteKey }) => siteKey && startCheck(checkBox.current, siteKey)).catch(() => null);
   };
 
   const submit = async (event) => {
@@ -20,18 +26,29 @@ export default function ContactForm() {
     setState({ busy: true });
     open();
     try {
-      const { pass: note = "" } = await pass.current;
+      const { pass: note = "", ready } = await pass.current;
+      const checker = await check.current;
+      // Without a key the server explains what is wrong, so let it answer.
+      const result = ready && checker ? await checker.result() : "";
+      if (ready && !result) throw new Error("no check");
       const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...Object.fromEntries(new FormData(form)), pass: note }),
+        body: JSON.stringify({ ...Object.fromEntries(new FormData(form)), pass: note, check: result }),
       });
       const { ok, error } = await response.json();
       if (ok) return setState({ sent: form.elements.email.value });
       setState({ error });
-    } catch {
-      setState({ error: "It couldn't be sent. Check your connection and try again." });
+    } catch (problem) {
+      setState({
+        error:
+          problem.message === "no check"
+            ? "The check that you're not a robot didn't finish. Please try again, or email me."
+            : "It couldn't be sent. Check your connection and try again.",
+      });
     }
+    // Each check works once.
+    check.current?.then((checker) => checker?.reset());
     // A fresh note for the next try, in case this one was the trouble.
     pass.current = askForPass().catch(() => ({}));
   };
@@ -66,6 +83,7 @@ export default function ContactForm() {
       <div aria-hidden="true" className="absolute w-px h-px overflow-hidden opacity-0 pointer-events-none">
         <label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
       </div>
+      <div ref={checkBox} className="empty:hidden" />
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <button disabled={state.busy} className="px-8 min-h-[52px] rounded-full text-[17px] font-medium bg-white text-[#0a3d8f] hover:bg-[#dbe6fb] disabled:opacity-60 transition-colors">
           {state.busy ? "Sending…" : "Send message"}

@@ -1,6 +1,6 @@
 // The contact form. Sends the message to Zak and a thank-you to the person who
 // wrote, both through Microsoft 365 with Microsoft Graph. README.md says how to
-// set up the four M365_ settings.
+// set up its settings.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { notice, thanks } from '../build/email.js';
 import { canSendMail, isTestSite, SITE } from '../build/site.js';
@@ -11,6 +11,9 @@ const {
   M365_CLIENT_SECRET: secret = '',
   M365_MAILBOX: mailbox,
   M365_LOGIN_URL: login = 'https://login.microsoftonline.com',
+  TURNSTILE_SITE_KEY: siteKey,
+  TURNSTILE_SECRET_KEY: turnstileSecret,
+  TURNSTILE_URL: turnstile = 'https://challenges.cloudflare.com/turnstile/v0/siteverify',
   M365_GRAPH_URL: graph = 'https://graph.microsoft.com/v1.0',
 } = process.env;
 
@@ -38,6 +41,21 @@ function tooMany(key, limit) {
   recent.set(key, [...times, Date.now()]);
   if (recent.size > 5000) recent.clear();
   return false;
+}
+
+// Asks Cloudflare whether its check in the visitor's browser was passed. Each
+// result works once, for five minutes. Throws if Cloudflare can't be asked.
+async function isPerson(result, address) {
+  if (!result || result.length > 2048) return false;
+  const response = await fetch(turnstile, {
+    method: 'POST',
+    body: new URLSearchParams({ secret: turnstileSecret, response: result, ...(address && { remoteip: address }) }),
+    signal: AbortSignal.timeout(6000),
+  });
+  if (!response.ok) throw new Error(`Turnstile: ${response.status}`);
+  const { success, action, 'error-codes': codes = [] } = await response.json();
+  if (codes.some((code) => code.includes('secret'))) throw new Error(`Turnstile: ${codes}`);
+  return success === true && (!action || action === 'contact');
 }
 
 let access = { token: '', until: 0 };
@@ -97,7 +115,7 @@ async function newest() {
 }
 
 export function GET() {
-  return reply(200, canSendMail ? { ready: true, pass: passFor(Date.now()) } : { ready: false });
+  return reply(200, canSendMail ? { ready: true, pass: passFor(Date.now()), siteKey } : { ready: false });
 }
 
 export async function POST(request) {
@@ -136,8 +154,16 @@ export async function POST(request) {
   if (message.length < 10) return refuse(400, 'Please write a little more.');
   if (message.length > 5000) return refuse(400, 'Please keep it under 5,000 characters.');
 
-  const from = request.headers.get('x-real-ip') || request.headers.get('x-forwarded-for')?.split(',')[0] || 'unknown';
-  if (tooMany(`from ${from}`, 5) || tooMany(`to ${email.toLowerCase()}`, 2)) {
+  const address = request.headers.get('x-real-ip') || request.headers.get('x-forwarded-for')?.split(',')[0];
+  try {
+    if (!(await isPerson(field('check'), address))) {
+      return refuse(403, "The check that you're not a robot didn't pass. Please try again.");
+    }
+  } catch (error) {
+    console.error(error.message);
+    return refuse(502, "The robot check isn't working just now. Please try again, or email me.");
+  }
+  if (tooMany(`from ${address || 'unknown'}`, 5) || tooMany(`to ${email.toLowerCase()}`, 2)) {
     return refuse(429, "You've sent a few already. Please try again later, or email me.");
   }
 
