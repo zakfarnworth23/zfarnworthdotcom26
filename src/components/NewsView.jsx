@@ -17,6 +17,9 @@ const useKind = (post) => {
 const kind = (post) => (post.type === "project" ? "project" : "news");
 const ofType = (items, type) => (type ? items.filter((post) => kind(post) === type) : items);
 
+// On phones pictures run from edge to edge, all of them alike.
+const EDGE = "-mx-4 sm:mx-0";
+
 /** A story over its picture: the main one, or a `small` one beside it. */
 function Lead({ post, alone, small, above }) {
   const sizes = alone ? "100vw" : small ? "(min-width: 1024px) 33vw, 100vw" : "(min-width: 1024px) 66vw, 100vw";
@@ -25,7 +28,7 @@ function Lead({ post, alone, small, above }) {
   const soon = comingSoon(post.opens);
   const label = [post.status || soon, useKind(post)].filter(Boolean).join(" · ");
   return (
-    <article style={{ "--above": above }} className={`group relative isolate overflow-hidden ${small ? "min-h-[86vw] sm:min-h-[380px] lg:min-h-[200px]" : "-mx-4 sm:mx-0 min-h-[118vw] sm:min-h-[560px] lg:min-h-[clamp(400px,calc(100svh-var(--above)),760px)]"} flex flex-col justify-end text-white bg-[#0a3d8f]`}>
+    <article style={{ "--above": above }} className={`group relative isolate overflow-hidden ${small ? "min-h-[100vw] sm:min-h-[380px] lg:min-h-[200px]" : "min-h-[112vw] sm:min-h-[560px] lg:min-h-[clamp(400px,calc(100svh-var(--above)),760px)]"} flex flex-col justify-end text-white bg-[#0a3d8f]`}>
       {picture && (
         <picture>
           {phone && <source media="(max-width: 639.98px)" srcSet={phone.srcSet || phone.src} sizes={sizes} />}
@@ -100,7 +103,7 @@ const SmallStories = ({ posts }) => (
 const Section = ({ title, posts, small, close, blok = {} }) => (
   <section {...editable(blok)} className={`${WIDE_PAGE} ${title || !close ? "mt-16 sm:mt-24" : "mt-1.5"}`}>
     <h2 className={title ? `${sectionTitle} mb-6 sm:mb-10` : "sr-only"}>{title || "More"}</h2>
-    {small ? <SmallStories posts={posts} /> : <PostCards posts={posts} reveal={!blok._editable} />}
+    {small ? <SmallStories posts={posts} /> : <div className={EDGE}><PostCards posts={posts} reveal={!blok._editable} /></div>}
   </section>
 );
 
@@ -266,16 +269,18 @@ export default function NewsView({ config, items, posts, type: first = null, onS
       <div key={addressOf(shown)} className={move ? `news-swap from-${move}` : undefined}>
       {filtered ? (
         <div className={`${WIDE_PAGE} mt-8 sm:mt-12`}>
-          <PostCards posts={inType.filter((post) => !shown.category || post.category?.value === shown.category)} as="h2" />
+          <div className={EDGE}><PostCards posts={inType.filter((post) => !shown.category || post.category?.value === shown.category)} as="h2" /></div>
         </div>
       ) : (
         <>
           {lead ? (
             <div className={`${WIDE_PAGE} mt-7 sm:mt-10 grid ${few ? "gap-1.5" : "gap-10 lg:gap-14"} ${latest.length ? "lg:grid-cols-[2fr_1fr]" : ""}`}>
               {/* What is above it on the page, so that its headline shows without scrolling. */}
-              <Lead post={lead} alone={!latest.length} above={canFilter ? "20.5rem" : "15rem"} />
+              <div className={`grid ${EDGE}`}>
+                <Lead post={lead} alone={!latest.length} above={canFilter ? "20.5rem" : "15rem"} />
+              </div>
               {few && (
-                <div className={`grid gap-1.5 ${latest.length > 1 ? "sm:grid-cols-2 lg:grid-cols-1" : ""}`}>
+                <div className={`${EDGE} grid gap-1.5 ${latest.length > 1 ? "sm:grid-cols-2 lg:grid-cols-1" : ""}`}>
                   {latest.map((post) => <Lead key={post.id} post={post} small />)}
                 </div>
               )}
