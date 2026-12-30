@@ -278,4 +278,62 @@ const aboutPage = {
   }),
 };
 
-export const components = [button, ...postBlocks, post, heroSlide, homeHero, aboutPage];
+const newsSection = block('news_section', 'Section', {
+  heading: { type: 'text', required: true, description: 'Such as "Out and about."' },
+  posts: {
+    type: 'options',
+    source: 'internal_stories',
+    filter_content_type: ['post'],
+    max_options: 8,
+    description: 'In the order you pick them. Only published posts appear to visitors',
+  },
+  style: {
+    type: 'option',
+    display_name: 'Look',
+    default_value: 'cards',
+    exclude_empty_option: true,
+    options: [
+      { name: 'Large picture cards', value: 'cards' },
+      { name: 'Smaller, with the words underneath', value: 'small' },
+    ],
+  },
+});
+
+const newsPage = {
+  name: 'news_page',
+  display_name: 'News page',
+  is_root: true,
+  is_nestable: false,
+  schema: fields({
+    lead: {
+      type: 'option',
+      source: 'internal_stories',
+      filter_content_type: ['post'],
+      display_name: 'Main story',
+      description: 'Optional. Left empty, it is the newest one',
+    },
+    layout: {
+      type: 'option',
+      display_name: 'Main story layout',
+      default_value: 'beside',
+      exclude_empty_option: true,
+      options: [
+        { name: 'With the latest posts beside it', value: 'beside' },
+        { name: 'Full width, with other posts underneath', value: 'wide' },
+      ],
+    },
+    sections: {
+      type: 'bloks',
+      restrict_components: true,
+      component_whitelist: ['news_section'],
+      maximum: 6,
+      description: 'Optional. Groups of posts under a heading, below the main story. Posts in one are not shown beside it',
+    },
+    pictures: { type: 'multiasset', filetypes: ['images'], display_name: 'Pictures', description: 'Optional. Five look best: the first is the large one' },
+    pictures_heading: { type: 'text', display_name: 'Pictures heading', description: 'Left empty, it says "In pictures."' },
+    pictures_text: { type: 'textarea', display_name: 'Pictures text' },
+    pictures_link: { type: 'multilink', display_name: 'Pictures link', description: 'Optional. Where "See the photos" goes', allow_target_blank: false },
+  }),
+};
+
+export const components = [button, ...postBlocks, post, heroSlide, homeHero, aboutPage, newsSection, newsPage];

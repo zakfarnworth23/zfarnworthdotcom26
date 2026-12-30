@@ -65,3 +65,11 @@ if (!(await call('GET', 'stories/?with_slug=about-page')).stories.length) {
   });
   console.log('Created the About page settings');
 }
+
+// Arranges the News page. Until it is filled in, the page arranges itself.
+if (!(await call('GET', 'stories/?with_slug=news-page')).stories.length) {
+  await call('POST', 'stories/', {
+    story: { name: 'News page', slug: 'news-page', content: { component: 'news_page', sections: [], pictures: [] } },
+  });
+  console.log('Created the News page settings');
+}

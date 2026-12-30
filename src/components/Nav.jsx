@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { flushSync } from "react-dom";
+import { ChevronDown, Search } from "lucide-react";
+import SearchOverlay from "./SearchOverlay.jsx";
 import { holdScroll, scrollToTop } from "../smooth.js";
 
 /**
@@ -7,11 +9,12 @@ import { holdScroll, scrollToTop } from "../smooth.js";
  * and a full-screen menu on phones.
  *
  * Each item is { id, label, href, panel? }, where a panel is
- * { title, links: [{ label, detail?, href }] }. `clear` hides the bar's own
+ * { title, links: [{ label, detail?, href }] }. `contacts` go at the foot of the
+ * phone menu, and `onCover` hears when it covers the page. `clear` hides the bar's own
  * background, for sitting on a picture, and gives it more room on wide
  * screens (.nav-roomy in src/index.css).
  */
-export default function Nav({ items, activeId, clear = false }) {
+export default function Nav({ items, contacts = [], activeId, clear = false, onCover }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [openPanel, setOpenPanel] = useState(null);
   // Stays on the last panel while it slides shut, so it doesn't empty mid-way.
@@ -29,6 +32,18 @@ export default function Nav({ items, activeId, clear = false }) {
     const timer = setTimeout(() => setGlass(false), 300);
     return () => clearTimeout(timer);
   }, [clear]);
+
+  // The bar takes on the phone menu's colours as the menu reaches it.
+  const [covered, setCovered] = useState(false);
+  useEffect(() => {
+    if (menuOpen === covered) return;
+    const timer = setTimeout(() => setCovered(menuOpen), menuOpen ? 430 : 140);
+    return () => clearTimeout(timer);
+  }, [menuOpen, covered]);
+  // Where the search icon that was pressed is, while the search is open.
+  const [searchFrom, setSearchFrom] = useState(null);
+  const over = covered || Boolean(searchFrom);
+  useEffect(() => onCover?.(over), [over]);
 
   const showPanel = (id) => {
     if (id) setShownPanel(id);
@@ -78,7 +93,7 @@ export default function Nav({ items, activeId, clear = false }) {
     onClick: (event) => {
       closeAll();
       // Already on this page: glide to the top rather than reloading it.
-      if (href === window.location.pathname && !event.metaKey && !event.ctrlKey) {
+      if (href === window.location.pathname && !window.location.search && !event.metaKey && !event.ctrlKey) {
         event.preventDefault();
         window.history.replaceState(null, "", href);
         scrollToTop();
@@ -86,6 +101,21 @@ export default function Nav({ items, activeId, clear = false }) {
     },
     ...(href.startsWith("http") && { target: "_blank", rel: "noreferrer" }),
   });
+
+  // Still a link to the Search page, for opening it in a new tab.
+  const searchProps = {
+    href: "/search",
+    "aria-label": "Search",
+    onClick: (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || activeId === "search") return;
+      event.preventDefault();
+      const icon = event.currentTarget.getBoundingClientRect();
+      flushSync(() => {
+        closeAll();
+        setSearchFrom({ x: icon.x + icon.width / 2, y: icon.y + icon.height / 2 });
+      });
+    },
+  };
 
   return (
     <>
@@ -97,17 +127,17 @@ export default function Nav({ items, activeId, clear = false }) {
             setOpenPanel(null);
           }
         }}
-        className={`site-nav fixed inset-x-0 top-0 z-50 text-apple-text transition-colors duration-300 ${clear ? "nav-roomy" : ""}`}
+        className={`site-nav fixed inset-x-0 top-0 z-50 text-apple-text transition-colors ${covered ? "theme-device duration-150" : "duration-300"} ${clear ? "nav-roomy" : ""}`}
       >
         {/* The blur layer never changes; a solid layer fades in over it. */}
         {/* Taken away entirely on a picture, not just made invisible: Safari on
             iPhone colours the strip around the clock from it even when hidden. */}
-        {glass && <div aria-hidden="true" className={`nav-glass absolute inset-x-0 top-0 ${clear ? "is-leaving" : ""}`} />}
+        {glass && <div aria-hidden="true" className={`nav-glass absolute inset-x-0 top-0 ${clear || covered ? "is-leaving" : ""}`} />}
         <div
           aria-hidden="true"
           className={`nav-solid absolute inset-x-0 top-0 ${
-            menuOpen || panelOpen ? "opacity-100" : "opacity-0"
-          } ${clear && !menuOpen && !panelOpen ? "" : "bg-apple-nav"}`}
+            panelOpen ? "opacity-100" : "opacity-0"
+          } ${clear && !panelOpen ? "" : "bg-apple-nav"}`}
         />
 
         <div className="nav-measure safe-x relative z-10">
@@ -158,14 +188,23 @@ export default function Nav({ items, activeId, clear = false }) {
                 </li>
               );
             })}
+            <li className="flex items-center" onPointerEnter={(event) => hoverPanel(event, null)}>
+              <a {...searchProps} className="h-11 px-3 flex items-center text-apple-text/70 hover:text-apple-text transition-colors">
+                <Search className="w-[15px] h-[15px]" strokeWidth={1.8} />
+              </a>
+            </li>
           </ul>
 
+          <div className="md:hidden flex items-center -mr-3">
+          <a {...searchProps} className="w-11 h-11 grid place-items-center">
+            <Search className="w-[18px] h-[18px]" strokeWidth={1.7} />
+          </a>
           <button
             onClick={() => setMenuOpen((open) => !open)}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
-            className="md:hidden w-11 h-11 -mr-3 relative grid place-items-center"
+            className="w-11 h-11 relative grid place-items-center"
           >
             {["rotate-45", "-rotate-45"].map((open, i) => (
               <span
@@ -176,6 +215,7 @@ export default function Nav({ items, activeId, clear = false }) {
               />
             ))}
           </button>
+          </div>
         </nav>
         </div>
 
@@ -235,33 +275,41 @@ export default function Nav({ items, activeId, clear = false }) {
         }`}
       />
 
+      {searchFrom && <SearchOverlay from={searchFrom} onClose={() => setSearchFrom(null)} />}
+
       {/* MOBILE MENU */}
       <div
         id="mobile-menu"
-        className={`md:hidden safe-x fixed inset-0 z-40 pt-11 bg-apple-nav overflow-y-auto overscroll-contain transition-[opacity,visibility] duration-300 ${
-          menuOpen ? "opacity-100 visible" : "opacity-0 invisible"
-        }`}
+        className={`menu theme-device md:hidden safe-x fixed inset-0 z-40 bg-apple-bg text-apple-text overflow-y-auto overscroll-contain ${menuOpen ? "is-open" : ""}`}
       >
-        <ul className="px-8 sm:px-12 pt-6 pb-12 short:pt-2 short:pb-6">
-          {items.map((item, i) => {
-            return (
-              <li
-                key={item.id}
-                className={menuOpen ? "nav-item-in" : ""}
-                style={{ animationDelay: `${80 + i * 45}ms` }}
-              >
+        <div className="min-h-full flex flex-col justify-between gap-6 px-4 pt-[min(132px,16svh)] short:pt-14 pb-[max(28px,calc(env(safe-area-inset-bottom)+16px))] short:pb-3">
+          <ul>
+            {items.map((item, i) => (
+              <li key={item.id} className="menu-item" style={{ "--i": i }}>
                 <a
                   {...linkProps(item)}
                   aria-current={activeId === item.id ? "page" : undefined}
-                  className="group w-full min-h-[52px] short:min-h-[44px] flex items-center justify-between text-left text-[28px] short:text-2xl font-semibold tracking-[-0.02em]"
+                  className={`menu-link flex items-center min-h-[44px] short:min-h-[38px] leading-[1.24] font-semibold tracking-[-0.05em] active:opacity-60 transition-opacity ${
+                    activeId === item.id ? "text-apple-blue" : ""
+                  }`}
                 >
                   {item.label}
-                  <ChevronRight className="w-5 h-5 text-apple-text/70" />
                 </a>
               </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+          {contacts.length > 0 && (
+            <ul className="menu-item flex flex-wrap gap-x-7" style={{ "--i": items.length }}>
+              {contacts.map((contact) => (
+                <li key={contact.name}>
+                  <a {...linkProps(contact)} className="flex items-center min-h-[44px] text-[17px] font-medium text-apple-subtext active:text-apple-text">
+                    {contact.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </>
   );

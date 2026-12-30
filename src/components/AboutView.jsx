@@ -1,5 +1,6 @@
 import React from "react";
 import { ArrowRight, ArrowUpRight, ChevronRight } from "lucide-react";
+import { projects } from "../data/posts.js";
 import PostCards from "./PostCards.jsx";
 import Reveal from "./Reveal.jsx";
 import { contacts } from "../data/contacts.js";
@@ -110,8 +111,8 @@ export default function AboutView({ picks = [], heading }) {
           <div className={`${WIDTH} py-16 sm:py-24`}>
             <div className="mb-8 sm:mb-12 sm:flex sm:items-end sm:justify-between sm:gap-10">
               <h2 className="text-[clamp(2.5rem,5vw,5rem)] leading-none font-semibold tracking-[-0.04em]">{heading || "Worth a read."}</h2>
-              <a href="/projects" className="mt-3 sm:mt-0 inline-flex items-center min-h-[44px] text-[17px] sm:text-xl text-apple-blue hover:underline underline-offset-4">
-                See all projects and news <ChevronRight className="w-[18px] h-[18px] ml-0.5" />
+              <a href="/news" className="mt-3 sm:mt-0 inline-flex items-center min-h-[44px] text-[17px] sm:text-xl text-apple-blue hover:underline underline-offset-4">
+                {projects.length ? "See all news and projects" : "See all news"} <ChevronRight className="w-[18px] h-[18px] ml-0.5" />
               </a>
             </div>
             <PostCards posts={picks} reveal />

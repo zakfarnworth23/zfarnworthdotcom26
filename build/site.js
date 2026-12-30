@@ -1,0 +1,16 @@
+// Facts about where the site is running and what is set up for it.
+const { VERCEL_GIT_COMMIT_REF: branch = '' } = process.env;
+
+export const SITE = 'https://www.farnworth.org.uk';
+
+/** A test site, such as stage. Search engines are asked to leave those out. */
+export const isTestSite = Boolean(branch) && branch !== 'main';
+
+/**
+ * Whether the contact form (api/contact.js) can be used: Microsoft 365 to send
+ * with, and Cloudflare Turnstile to keep bots out. It never runs without both.
+ */
+export const canSendMail = [
+  'M365_TENANT_ID', 'M365_CLIENT_ID', 'M365_CLIENT_SECRET', 'M365_MAILBOX',
+  'TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY',
+].every((name) => process.env[name]);

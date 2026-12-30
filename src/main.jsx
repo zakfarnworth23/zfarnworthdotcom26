@@ -7,7 +7,10 @@ const pages = {
   home: () => import("./pages/Home.jsx"),
   about: () => import("./pages/About.jsx"),
   projects: () => import("./pages/Projects.jsx"),
+  news: () => import("./pages/News.jsx"),
   post: () => import("./pages/Post.jsx"),
+  search: () => import("./pages/Search.jsx"),
+  missing: () => import("./pages/Missing.jsx"),
   cookies: () => import("./pages/Cookies.jsx"),
   preview: () => import("./pages/Preview.jsx"),
 };

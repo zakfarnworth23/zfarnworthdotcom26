@@ -93,7 +93,7 @@ export default function PostView({ story, preview = false }) {
                   (type === "project" ? (
                     category
                   ) : (
-                    <a href={`/projects?category=${encodeURIComponent(content.category)}#news`} className="text-apple-blue hover:underline underline-offset-4">
+                    <a href={`/news?category=${encodeURIComponent(content.category)}`} className="text-apple-blue hover:underline underline-offset-4">
                       {category}
                     </a>
                   ))}
@@ -149,7 +149,7 @@ export default function PostView({ story, preview = false }) {
         )}
 
         <p className={`${WIDE} mt-6 sm:mt-8`}>
-          <a href={type === "project" ? "/projects" : "/projects#news"} className="inline-flex items-center min-h-[44px] text-[17px] text-apple-blue hover:underline underline-offset-4">
+          <a href={type === "project" ? "/projects" : "/news"} className="inline-flex items-center min-h-[44px] text-[17px] text-apple-blue hover:underline underline-offset-4">
             {type === "project" ? "See all projects" : "See all news"}
             <ChevronRight className="w-4 h-4 ml-0.5" />
           </a>

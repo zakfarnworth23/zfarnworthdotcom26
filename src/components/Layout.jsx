@@ -3,6 +3,7 @@ import CookieNotice from "./CookieNotice.jsx";
 import Footer from "./Footer.jsx";
 import Nav from "./Nav.jsx";
 import PreviewBadge from "./PreviewBadge.jsx";
+import { contacts } from "../data/contacts.js";
 import { navItems } from "../data/navigation.js";
 import { startSmoothScroll } from "../smooth.js";
 
@@ -22,17 +23,20 @@ function useAtTop(active) {
 
 // Phones colour the strip around the clock to suit the page: some from the
 // theme-color tags, newer iPhones and iPads from the body's background. Black
-// carries on from a dark picture, and the menu's own dark colour from a dark menu.
-function useEdges(black, dark) {
+// carries on from a dark picture, and the menu's own dark colour from a dark
+// menu. An open phone menu (`covered`) has colours of its own.
+function useEdges(black, dark, covered) {
   useLayoutEffect(() => {
     const tags = [...document.querySelectorAll('meta[name="theme-color"]')];
     for (const tag of tags) {
       tag.dataset.usual ||= tag.content;
-      tag.content = black ? "#000000" : tag.dataset.usual;
+      const device = window.matchMedia("(prefers-color-scheme: dark)").matches ? "#161617" : "#f5f5f7";
+      tag.content = covered ? device : black ? "#000000" : tag.dataset.usual;
     }
-    document.body.classList.toggle("black-edges", black);
-    document.body.classList.toggle("dark-edges", dark && !black);
-  }, [black, dark]);
+    document.body.classList.toggle("menu-edges", covered);
+    document.body.classList.toggle("black-edges", black && !covered);
+    document.body.classList.toggle("dark-edges", dark && !black && !covered);
+  }, [black, dark, covered]);
 }
 
 /**
@@ -42,7 +46,8 @@ function useEdges(black, dark) {
  */
 export default function Layout({ page, darkNav = false, overPicture = false, children }) {
   const atTop = useAtTop(overPicture);
-  useEdges(atTop, darkNav);
+  const [covered, setCovered] = useState(false);
+  useEdges(atTop, darkNav, covered);
   // The page is drawn after the browser looks for the #section in the address,
   // so links such as /#contact from another page need a nudge.
   useEffect(() => {
@@ -54,7 +59,7 @@ export default function Layout({ page, darkNav = false, overPicture = false, chi
   return (
     <div className="min-h-screen bg-apple-page text-apple-text font-sans">
       <div className={`contents text-apple-text ${darkNav || atTop ? "theme-dark" : ""}`}>
-        <Nav items={navItems} activeId={page} clear={atTop} />
+        <Nav items={navItems} contacts={contacts} activeId={page} clear={atTop} onCover={setCovered} />
       </div>
 
       {/* Keeps the footer at the bottom of the window on short pages. */}

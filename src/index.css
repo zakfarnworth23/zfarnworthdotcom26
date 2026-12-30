@@ -32,8 +32,10 @@
 }
 
 /* Follows the device's light or dark setting. The .theme-* classes pin one
-   look regardless of the device; keep their values in step with the above. */
-:root {
+   look regardless of the device; keep their values in step with the above.
+   .theme-device goes back to the device's own inside one of those. */
+:root,
+.theme-device {
   color-scheme: light dark;
   --page: 255 255 255;
   --bg: 245 245 247;
@@ -48,7 +50,8 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root,
+  .theme-device {
     --page: 0 0 0;
     --bg: 22 22 23;
     --card: 29 29 31;
@@ -207,6 +210,50 @@ html {
 .nav-panel {
   transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
   will-change: transform;
+}
+
+/* The phone menu rises over the page, and its words follow it up. */
+.menu {
+  clip-path: inset(100% 0 0 0);
+  visibility: hidden;
+  transition: clip-path 600ms cubic-bezier(0.7, 0, 0.15, 1), visibility 0s 600ms;
+}
+.menu.is-open {
+  clip-path: inset(0);
+  visibility: visible;
+  transition: clip-path 750ms cubic-bezier(0.7, 0, 0.15, 1), visibility 0s;
+}
+.menu-link {
+  /* As large as the screen allows, with room for every link. */
+  font-size: clamp(1.75rem, min(14.4vw, 8.2svh), 4.25rem);
+}
+.menu-item {
+  opacity: 0;
+  transform: translateY(90px);
+  transition: opacity 0s 600ms, transform 0s 600ms;
+}
+.menu.is-open .menu-item {
+  opacity: 1;
+  transform: none;
+  transition: opacity 700ms ease, transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(260ms + var(--i) * 60ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu,
+  .menu.is-open {
+    clip-path: none;
+    transition: opacity 200ms ease, visibility 0s;
+  }
+  .menu:not(.is-open) {
+    opacity: 0;
+    transition: opacity 200ms ease, visibility 0s 200ms;
+  }
+  .menu .menu-item,
+  .menu.is-open .menu-item {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
 
 .nav-item-in {
@@ -435,6 +482,15 @@ body.black-edges {
 body.dark-edges {
   background-color: #161617;
 }
+/* The phone menu's own colour, whatever the page's. */
+body.menu-edges {
+  background-color: #f5f5f7;
+}
+@media (prefers-color-scheme: dark) {
+  body.menu-edges {
+    background-color: #161617;
+  }
+}
 
 /* src/components/Countdown.jsx */
 .countdown {
@@ -535,6 +591,131 @@ body.dark-edges {
 }
 .gallery > li {
   scroll-snap-align: start;
+}
+
+/* Choosing what to see on the News page (src/components/NewsView.jsx) */
+.news-swap {
+  overflow-x: clip;
+}
+.from-up {
+  --dy: 40px;
+}
+.from-right {
+  --dx: 90px;
+}
+.from-left {
+  --dx: -90px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .news-line {
+    transition: transform 480ms cubic-bezier(0.3, 0.9, 0.2, 1), width 480ms cubic-bezier(0.3, 0.9, 0.2, 1);
+  }
+  .news-heading {
+    animation: news-heading 620ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  /* Posts that come in by themselves as the page scrolls are left to it. */
+  .news-swap :is(article, li):not(.reveal-item) {
+    animation: news-in 680ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .news-swap :is(article, li):nth-child(2) {
+    animation-delay: 70ms;
+  }
+  .news-swap :is(article, li):nth-child(3) {
+    animation-delay: 140ms;
+  }
+  .news-swap :is(article, li):nth-child(n + 4) {
+    animation-delay: 210ms;
+  }
+}
+@keyframes news-heading {
+  from {
+    transform: translateY(105%);
+  }
+}
+@keyframes news-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--dx, 0), var(--dy, 0));
+  }
+}
+
+/* Search over the page (src/components/SearchOverlay.jsx) */
+.search-over::backdrop {
+  background: transparent;
+}
+.search-input::-webkit-search-cancel-button {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .search-over[open] {
+    animation: search-open 620ms cubic-bezier(0.65, 0, 0.15, 1) both;
+  }
+  .search-over.is-leaving {
+    animation: search-shut 380ms cubic-bezier(0.6, 0, 0.3, 1) both;
+  }
+  .search-close {
+    animation: search-close 460ms 180ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .search-line {
+    transform-origin: left;
+    animation: search-line 800ms 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .search-rise {
+    animation: search-rise 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(220ms + var(--i) * 70ms);
+  }
+  li.search-rise {
+    animation-delay: calc(340ms + var(--i) * 70ms);
+  }
+}
+@keyframes search-open {
+  from {
+    clip-path: circle(0 at var(--x) var(--y));
+  }
+  to {
+    clip-path: circle(150vmax at var(--x) var(--y));
+  }
+}
+@keyframes search-shut {
+  from {
+    clip-path: circle(110vmax at var(--x) var(--y));
+  }
+  to {
+    clip-path: circle(0 at var(--x) var(--y));
+  }
+}
+@keyframes search-close {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.5);
+  }
+}
+@keyframes search-line {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes search-rise {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+}
+
+/* Photos shown full screen (src/components/PhotoViewer.jsx) */
+.viewer::backdrop {
+  background: #000;
+}
+.viewer-strip {
+  scrollbar-width: none;
+}
+.viewer-strip::-webkit-scrollbar {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .viewer[open] {
+    animation: nav-glass-in 220ms ease;
+  }
 }
 
 /* Lenis (src/smooth.js) does the easing itself while it is on. */

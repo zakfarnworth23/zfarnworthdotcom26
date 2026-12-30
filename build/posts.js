@@ -3,6 +3,7 @@
 // address, title and link preview.
 import { expandLink, linkPreview } from './link-preview.js';
 import { askStoryblok } from './storyblok-api.js';
+import { SITE } from './site.js';
 import { heroSlides } from '../src/hero.js';
 import { cardPictures, expiresAt, goLiveAt, isVideoPost, opensAt, postType, readLink } from '../src/storyblok.js';
 
@@ -28,7 +29,7 @@ const isPost = ({ content, full_slug }) =>
   FOLDERS.some((folder) => full_slug.startsWith(`${folder}/`)) &&
   /^[\w-]+(\/[\w-]+)+$/.test(full_slug);
 
-// One of the single pages of settings, "Home hero" or "About page". Null if it
+// One of the single pages of settings, such as "Home hero". Null if it
 // has not been set up or published.
 function settings(stories, slug, component) {
   const content = stories.find(({ full_slug }) => full_slug === slug)?.content;
@@ -65,6 +66,7 @@ export async function loadPosts({ drafts = false } = {}) {
     : [[], {}, []];
   const hero = settings(stories, 'home-hero', 'home_hero');
   const about = settings(stories, 'about-page', 'about_page');
+  const newsPage = settings(stories, 'news-page', 'news_page');
   const all = stories.filter(isPost);
   // Posts are left out before their "Go live at" time, unless they count down in
   // public, and after their "Expires at" one. The timer in
@@ -104,7 +106,7 @@ export async function loadPosts({ drafts = false } = {}) {
       };
     })
   );
-  return { posts: loaded, categories, hero, about, next: waiting[0]?.toISOString() ?? null };
+  return { posts: loaded, categories, hero, about, newsPage, next: waiting[0]?.toISOString() ?? null };
 }
 
 // A post that is only a link has no page for a countdown to be on.
@@ -180,6 +182,18 @@ const escapeHtml = (text) =>
 const wordsIn = (node) =>
   node?.type === 'hard_break' ? ' ' : node?.text ?? (node?.content || []).map(wordsIn).join(node?.type === 'paragraph' ? '' : ' ');
 
+// All the words of a post, for the Search page. A post still counting down
+// keeps its own to itself.
+const searchWords = ({ content }) =>
+  opensAt(content) > Date.now()
+    ? ''
+    : (content.body || [])
+        .flatMap(({ text, content: rich, heading, caption, title, items, by }) => [text, rich, heading, caption, title, items, by])
+        .map((part) => (typeof part === 'string' ? part : part?.type ? wordsIn(part) : ''))
+        .join(' ').replace(/\s+/g, ' ').trim();
+
+const wordsByPage = (posts) => Object.fromEntries(posts.map((story) => [summarise(story).href, searchWords(story)]));
+
 function describe({ content }, summary) {
   const words = content.body?.filter(({ component }) => component === 'text').map((block) => wordsIn(block.content));
   const text = (summary || words?.join(' ') || '').replace(/\s+/g, ' ').trim();
@@ -202,6 +216,7 @@ function postHtml(template, story) {
   const meta = [
     `<title>${escapeHtml(title)} - Zak Farnworth</title>`,
     `<meta name="description" content="${description}" />`,
+    `<link rel="canonical" href="${SITE}/${story.full_slug}" />`,
     `<meta name="author" content="Office of Zak Farnworth" />`,
     `<meta property="og:site_name" content="Zak Farnworth" />`,
     `<meta property="og:type" content="article" />`,
@@ -227,12 +242,14 @@ function postHtml(template, story) {
 }
 
 /** What the pages need, as sent to the preview site by api/content.js. */
-export function siteContent({ posts, categories, hero, about }) {
+export function siteContent({ posts, categories, hero, about, newsPage }) {
   return {
     posts: posts.map(summarise),
     categories,
     hero,
     about,
+    newsPage,
+    words: wordsByPage(posts),
     stories: Object.fromEntries(
       posts.map((story) => {
         const { title, summary, status } = summarise(story);
@@ -254,7 +271,7 @@ export function previewPages() {
     resolveId: (source) => (source === id ? `\0${id}` : null),
     load: (source) =>
       source === `\0${id}`
-        ? `const { posts = [], categories = {}, hero = null, about = null } = window.__content || {};\nexport { categories, hero, about };\nexport default posts;`
+        ? `const { posts = [], categories = {}, hero = null, about = null, newsPage = null } = window.__content || {};\nexport { categories, hero, about, newsPage };\nexport default posts;`
         : null,
     transformIndexHtml: () => [
       { tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' }, injectTo: 'head' },
@@ -263,7 +280,7 @@ export function previewPages() {
   };
 }
 
-export function postPages({ posts, categories, hero, about, next }) {
+export function postPages({ posts, categories, hero, about, newsPage, next }) {
   const id = 'virtual:posts';
   return {
     name: 'post-pages',
@@ -273,6 +290,7 @@ export function postPages({ posts, categories, hero, about, next }) {
       source === `\0${id}` ? `export const categories = ${JSON.stringify(categories)};
 export const hero = ${JSON.stringify(hero)};
 export const about = ${JSON.stringify(about)};
+export const newsPage = ${JSON.stringify(newsPage)};
 export default ${JSON.stringify(posts.map(summarise))};` : null,
 
     generateBundle(_, bundle) {
@@ -286,6 +304,7 @@ export default ${JSON.stringify(posts.map(summarise))};` : null,
         });
       }
       if (!posts.length) delete bundle['projects.html'];
+      if (!posts.some((story) => postType(story) !== 'project')) delete bundle['news.html'];
       // Black from the very first moment, so the slideshow has no white flash
       // before it fades in.
       if (heroSlides(hero, posts.map(summarise)).length) {
@@ -299,6 +318,31 @@ export default ${JSON.stringify(posts.map(summarise))};` : null,
           // src/components/Layout.jsx puts these back once past the picture.
           .replace(/(name="theme-color" content=")([^"]+)"/g, '$1#000000" data-usual="$2"');
       }
+      this.emitFile({ type: 'asset', fileName: 'search.json', source: JSON.stringify(wordsByPage(posts)) });
+      // For the contact form's thank-you email (build/email.js).
+      const newest = posts.slice(0, 3).map((story) => {
+        const { title, summary, date, opens, href, cover, coverPhone } = summarise(story);
+        const image = cover || coverPhone;
+        return {
+          title, summary, date, opens,
+          url: href.startsWith('/') ? SITE + href : href,
+          image: image?.filename.startsWith('https://') ? shareImage(image) : null,
+          alt: image?.alt,
+        };
+      });
+      this.emitFile({ type: 'asset', fileName: 'latest.json', source: JSON.stringify(newest) });
+      // The addresses for search engines to look at.
+      const addresses = [
+        ...['index', 'about', 'projects', 'news', 'cookies'].filter((page) => bundle[`${page}.html`]).map((page) => ({ at: page === 'index' ? '' : page })),
+        ...posts.filter((post) => !linksAway(post)).map(({ full_slug, published_at }) => ({ at: full_slug, changed: published_at })),
+      ];
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sitemap.xml',
+        source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${addresses
+          .map(({ at, changed }) => `  <url><loc>${SITE}/${at}</loc>${changed ? `<lastmod>${changed}</lastmod>` : ''}</url>`)
+          .join('\n')}\n</urlset>\n`,
+      });
       // Only the time, so nothing about the post itself is given away.
       this.emitFile({ type: 'asset', fileName: 'schedule.json', source: JSON.stringify({ next }) });
     },

@@ -12,7 +12,7 @@ const columns = [
       { name: "Experience", href: "/#experience" },
       // Only while there is something to see, like the menu.
       ...(projects.length ? [{ name: "Projects", href: "/projects" }] : []),
-      ...(news.length ? [{ name: "News", href: "/projects#news" }] : []),
+      ...(news.length ? [{ name: "News", href: "/news" }] : []),
     ],
   },
   { name: "Connect", links: contacts },
