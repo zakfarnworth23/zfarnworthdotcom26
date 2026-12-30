@@ -1,7 +1,6 @@
 import React, { useContext, useLayoutEffect, useRef, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { WIDE_PAGE } from "../layout.js";
-import { ukTime } from "./Countdown.jsx";
 import { usePhotoViewer } from "./PhotoViewer.jsx";
 import PostCards, { PageType } from "./PostCards.jsx";
 import { comingSoon, editable, formatDate, imageProps, linkUrl, typeNames } from "../storyblok.js";
@@ -17,42 +16,6 @@ const useKind = (post) => {
 const kind = (post) => (post.type === "project" ? "project" : "news");
 const ofType = (items, type) => (type ? items.filter((post) => kind(post) === type) : items);
 
-// On phones pictures run from edge to edge, all of them alike.
-const EDGE = "-mx-4 sm:mx-0";
-
-/** A story over its picture: the main one, or a `small` one beside it. */
-function Lead({ post, alone, small, above }) {
-  const sizes = alone ? "100vw" : small ? "(min-width: 1024px) 33vw, 100vw" : "(min-width: 1024px) 66vw, 100vw";
-  const picture = imageProps(post.cover, sizes) || imageProps(post.coverPhone, sizes);
-  const phone = imageProps(post.coverPhone, sizes);
-  const soon = comingSoon(post.opens);
-  const label = [post.status || soon, useKind(post)].filter(Boolean).join(" · ");
-  return (
-    <article style={{ "--above": above }} className={`group relative isolate overflow-hidden ${small ? "min-h-[100vw] sm:min-h-[380px] lg:min-h-[200px]" : "min-h-[112vw] sm:min-h-[560px] lg:min-h-[clamp(400px,calc(100svh-var(--above)),760px)]"} flex flex-col justify-end text-white bg-[#0a3d8f]`}>
-      {picture && (
-        <picture>
-          {phone && <source media="(max-width: 639.98px)" srcSet={phone.srcSet || phone.src} sizes={sizes} />}
-          <img {...picture} {...(small ? { loading: "lazy" } : { fetchpriority: "high" })} className="absolute inset-0 -z-10 w-full h-full object-cover motion-safe:group-hover:scale-[1.02] transition-transform duration-700" />
-        </picture>
-      )}
-      <div className={`flex flex-col ${small ? "pt-16" : "pt-28"} bg-gradient-to-t from-black/80 via-black/55 via-55% to-transparent`}>
-        {label && <p className={`self-start pl-5 ${small ? "sm:pl-7" : "sm:pl-9"} pb-3 border-b border-white/90 text-[13px] leading-tight font-medium uppercase tracking-[0.2em]`}>
-          {label}
-        </p>}
-        <div className={`px-5 pt-6 ${small ? "sm:px-7 pb-7" : "sm:px-9 pb-8 sm:pb-10"}`}>
-          <h2 className={`max-w-[24ch] ${small ? "text-[28px] sm:text-[clamp(1.6rem,2.1vw,2.25rem)]" : "text-[34px] sm:text-[clamp(2.5rem,3.7vw,3.5rem)]"} leading-[1.07] font-semibold tracking-[-0.035em] text-balance break-words group-hover:underline decoration-2 underline-offset-4`}>
-            <a {...linkTo(post)} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:-outline-offset-[6px]">{post.title}</a>
-          </h2>
-          {post.summary && !small && <p className="mt-4 max-w-[600px] text-[17px] sm:text-[19px] leading-[1.5] text-white/90 line-clamp-3">{post.summary}</p>}
-          <p className="mt-5 text-[15px]">
-            {soon ? `Opens ${ukTime(new Date(post.opens))}` : <time dateTime={post.date}>{formatDate(post.date)}</time>}
-          </p>
-        </div>
-      </div>
-    </article>
-  );
-}
-
 function About({ post }) {
   const label = [post.status || comingSoon(post.opens), useKind(post)].filter(Boolean).join(" · ");
   return (
@@ -61,25 +24,6 @@ function About({ post }) {
     </p>
   );
 }
-
-const LatestList = ({ posts }) => (
-  <section>
-    <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.03em]">Latest.</h2>
-    <ul className="mt-2">
-      {posts.map((post) => (
-        <li key={post.id} className="group relative py-5 border-b border-apple-border last:border-0 flex items-start justify-between gap-5">
-          <div className="min-w-0">
-          <h3 className="text-[21px] sm:text-[23px] leading-[1.22] font-semibold tracking-[-0.02em] text-balance break-words">
-            <a {...linkTo(post)} className="after:absolute after:inset-0 group-hover:underline decoration-2 underline-offset-4">{post.title}</a>
-          </h3>
-          <About post={post} />
-          </div>
-          {(post.cover || post.coverPhone) && <img {...imageProps(post.cover || post.coverPhone, "110px")} alt="" loading="lazy" className="flex-none w-[96px] sm:w-[110px] aspect-square object-cover" />}
-        </li>
-      ))}
-    </ul>
-  </section>
-);
 
 const SmallStories = ({ posts }) => (
   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-10 sm:gap-x-8 sm:gap-y-12">
@@ -103,7 +47,7 @@ const SmallStories = ({ posts }) => (
 const Section = ({ title, posts, small, close, blok = {} }) => (
   <section {...editable(blok)} className={`${WIDE_PAGE} ${title || !close ? "mt-16 sm:mt-24" : "mt-1.5"}`}>
     <h2 className={title ? `${sectionTitle} mb-6 sm:mb-10` : "sr-only"}>{title || "More"}</h2>
-    {small ? <SmallStories posts={posts} /> : <div className={EDGE}><PostCards posts={posts} reveal={!blok._editable} /></div>}
+    {small ? <SmallStories posts={posts} /> : <PostCards posts={posts} reveal={!blok._editable} />}
   </section>
 );
 
@@ -222,13 +166,12 @@ export default function NewsView({ config, items, posts, type: first = null, onS
     .map((blok) => ({ blok, posts: (blok.posts || []).map(find).filter(Boolean) }))
     .filter((section) => section.posts.length);
   const placed = new Set([lead?.id, ...sections.flatMap((section) => section.posts.map(({ id }) => id))]);
-  // Beside the main story go the newest posts that aren't in a section, unless
-  // it has been given the full width. Then they go underneath, with the rest.
-  const latest = config?.layout === "wide" ? [] : items.filter(({ id }) => !placed.has(id)).slice(0, 4);
-  latest.forEach(({ id }) => placed.add(id));
-  // One or two would leave a list looking bare, so they are shown as pictures.
-  const few = latest.length === 1 || latest.length === 2;
-  const rest = items.filter(({ id }) => !placed.has(id));
+  const others = items.filter(({ id }) => !placed.has(id));
+  // The main story is the first of the picture cards, or has a row to itself.
+  // What doesn't fit above the sections goes below them.
+  const wide = config?.layout === "wide";
+  const top = wide || !lead ? 0 : sections.length ? 3 : others.length;
+  const rest = others.slice(top);
 
   return (
     <main className="safe-x pb-20 sm:pb-28">
@@ -240,25 +183,25 @@ export default function NewsView({ config, items, posts, type: first = null, onS
         </h1>
         {canFilter && (
           <div className="news-tabs mt-7 sm:mt-9 -mx-4 px-4 sm:mx-0 sm:px-0 flex items-stretch justify-between gap-x-7 overflow-x-auto whitespace-nowrap shadow-[inset_0_-1px_0_rgb(var(--border))]">
-            <div role="group" aria-label="Show" className="relative flex gap-x-7 sm:gap-x-9 text-[17px]">
-              {(types.length > 1 ? [null, ...types] : [shown.type]).map((type) => (
-                <button key={type || "all"} onClick={() => choose({ type, ...(types.length > 1 ? {} : { category: null }) })} aria-pressed={types.length > 1 ? shown.type === type : !shown.category} className={`flex-none min-h-[52px] transition-colors ${(types.length > 1 ? shown.type === type : !shown.category) ? "font-semibold" : "text-apple-subtext hover:text-apple-text"}`}>
-                  {types.length > 1 && type ? NAMES[type] : "All"}
-                </button>
-              ))}
-              <Underline on={`${shown.type} ${shown.category}`} />
-            </div>
-            {byCategory && (
-              <div role="group" aria-label="About" className="flex items-center gap-x-2 text-[15px]">
-                {categories.map(({ value, name }) => {
-                  const on = shown.category === value;
-                  return (
-                    <button key={value} onClick={() => choose({ category: on ? null : value })} aria-pressed={on} className={`flex-none px-4 min-h-[36px] rounded-full border transition-colors ${on ? "bg-apple-text text-apple-page border-apple-text" : "border-apple-border text-apple-subtext hover:text-apple-text hover:border-apple-text"}`}>
-                      {name}
-                    </button>
-                  );
-                })}
+            {types.length > 1 && (
+              <div role="group" aria-label="Show" className="relative flex gap-x-7 sm:gap-x-9 text-[17px]">
+                {[null, ...types].map((type) => (
+                  <button key={type || "all"} onClick={() => choose({ type })} aria-pressed={shown.type === type} className={`flex-none min-h-[52px] transition-colors ${shown.type === type ? "font-semibold" : "text-apple-subtext hover:text-apple-text"}`}>
+                    {type ? NAMES[type] : "All"}
+                  </button>
+                ))}
+                <Underline on={shown.type} />
               </div>
+            )}
+            {byCategory && (
+              <label className="relative flex-none flex items-center text-[17px]">
+                <span className="sr-only">Topic</span>
+                <select value={shown.category || ""} onChange={(event) => choose({ category: event.target.value || null })} className={`h-[52px] appearance-none bg-transparent pl-2 pr-6 text-right [text-align-last:right] cursor-pointer outline-none focus-visible:underline underline-offset-4 transition-colors ${shown.category ? "font-semibold" : "text-apple-subtext hover:text-apple-text"}`}>
+                  <option value="">All topics</option>
+                  {categories.map(({ value, name }) => <option key={value} value={value}>{name}</option>)}
+                </select>
+                <ChevronDown aria-hidden="true" strokeWidth={1.8} className="pointer-events-none absolute right-0 w-[18px] h-[18px] text-apple-subtext" />
+              </label>
             )}
           </div>
         )}
@@ -268,31 +211,18 @@ export default function NewsView({ config, items, posts, type: first = null, onS
       <PageType.Provider value={shown.type || "news"}>
       <div key={addressOf(shown)} className={move ? `news-swap from-${move}` : undefined}>
       {filtered ? (
-        <div className={`${WIDE_PAGE} mt-8 sm:mt-12`}>
-          <div className={EDGE}><PostCards posts={inType.filter((post) => !shown.category || post.category?.value === shown.category)} as="h2" /></div>
+        <div className={`${WIDE_PAGE} mt-7 sm:mt-10`}>
+          <PostCards posts={inType.filter((post) => !shown.category || post.category?.value === shown.category)} as="h2" />
         </div>
       ) : (
         <>
-          {lead ? (
-            <div className={`${WIDE_PAGE} mt-7 sm:mt-10 grid ${few ? "gap-1.5" : "gap-10 lg:gap-14"} ${latest.length ? "lg:grid-cols-[2fr_1fr]" : ""}`}>
-              {/* What is above it on the page, so that its headline shows without scrolling. */}
-              <div className={`grid ${EDGE}`}>
-                <Lead post={lead} alone={!latest.length} above={canFilter ? "20.5rem" : "15rem"} />
-              </div>
-              {few && (
-                <div className={`${EDGE} grid gap-1.5 ${latest.length > 1 ? "sm:grid-cols-2 lg:grid-cols-1" : ""}`}>
-                  {latest.map((post) => <Lead key={post.id} post={post} small />)}
-                </div>
-              )}
-              {latest.length > 2 && <LatestList posts={latest} />}
-            </div>
-          ) : (
-            <p className={`${WIDE_PAGE} mt-10 text-[21px] text-apple-subtext`}>There is nothing here yet.</p>
-          )}
+          <div className={`${WIDE_PAGE} mt-7 sm:mt-10`}>
+            {lead ? <PostCards posts={[lead, ...others.slice(0, top)]} as="h2" /> : <p className="text-[21px] text-apple-subtext">There is nothing here yet.</p>}
+          </div>
           {sections.map(({ blok, posts: picks }) => (
             <Section key={blok._uid} blok={blok} title={blok.heading} posts={picks} small={blok.style === "small"} />
           ))}
-          {rest.length > 0 && <Section posts={rest} close={!sections.length && !(latest.length > 2)} />}
+          {rest.length > 0 && <Section posts={rest} close={!sections.length} />}
           {config?.pictures?.length > 0 && <Pictures config={config} />}
         </>
       )}

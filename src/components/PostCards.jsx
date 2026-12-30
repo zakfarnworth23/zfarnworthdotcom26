@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useLayoutEffect, useRef } from "react";
 import { ArrowUpRight, Linkedin } from "lucide-react";
+import { ukTime } from "./Countdown.jsx";
 import Reveal from "./Reveal.jsx";
 import { comingSoon, formatDate, imageProps, typeNames } from "../storyblok.js";
 
@@ -91,7 +92,7 @@ const isAway = ({ href }) => !href.startsWith("/");
 // The date, and the site it came from if the post is a link.
 const PostDate = ({ post }) => (
   <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-    <time dateTime={post.date}>{formatDate(post.date)}</time>
+    {comingSoon(post.opens) ? `Opens ${ukTime(new Date(post.opens))}` : <time dateTime={post.date}>{formatDate(post.date)}</time>}
     {post.site && (
       <span className="inline-flex items-center gap-1 font-semibold">
         {post.site === "LinkedIn" && <Linkedin aria-hidden="true" className="w-4 h-4" />}
