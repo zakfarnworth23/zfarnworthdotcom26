@@ -1,23 +1,21 @@
-import React, { useContext, useLayoutEffect, useRef, useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { WIDE_PAGE } from "../layout.js";
 import { usePhotoViewer } from "./PhotoViewer.jsx";
-import PostCards, { PageType } from "./PostCards.jsx";
+import PostCards from "./PostCards.jsx";
 import { comingSoon, editable, formatDate, imageProps, linkUrl, typeNames } from "../storyblok.js";
 
 const sectionTitle = "text-[32px] sm:text-[clamp(2.25rem,3.6vw,3.5rem)] leading-[1.05] font-semibold tracking-[-0.04em]";
 const linkTo = (post) => ({ href: post.href, ...(!post.href.startsWith("/") && { target: "_blank", rel: "noreferrer" }) });
-const useKind = (post) => {
-  const said = useContext(PageType);
-  return post.category?.name || (post.type !== said && (typeNames[post.type] || "News"));
-};
+// Beside a date, "News" would only repeat the heading of the page.
+const kindOf = (post) => post.category?.name || (post.type !== "news" && typeNames[post.type]);
 
 // Whether a post is a project, or news in any of its forms.
 const kind = (post) => (post.type === "project" ? "project" : "news");
 const ofType = (items, type) => (type ? items.filter((post) => kind(post) === type) : items);
 
 function About({ post }) {
-  const label = [post.status || comingSoon(post.opens), useKind(post)].filter(Boolean).join(" · ");
+  const label = [post.status || comingSoon(post.opens), kindOf(post)].filter(Boolean).join(" · ");
   return (
     <p className="mt-2 text-[15px] text-apple-subtext">
       {label && <><span className="text-apple-blue">{label}</span> · </>}<time dateTime={post.date}>{formatDate(post.date)}</time>
@@ -230,8 +228,6 @@ export default function NewsView({ config, items, posts, type: first = null, onS
         )}
       </div>
 
-      {/* The heading already says which it is, so only the others are labelled. */}
-      <PageType.Provider value={shown.type || "news"}>
       <div key={addressOf(shown)} className={move ? `news-swap from-${move}` : undefined}>
         <div className={`${WIDE_PAGE} mt-7 sm:mt-10`}>
           {lead ? <PostCards posts={[lead, ...above]} as="h2" /> : <p className="text-[21px] text-apple-subtext">There is nothing here yet.</p>}
@@ -249,7 +245,6 @@ export default function NewsView({ config, items, posts, type: first = null, onS
         )}
         {!filtered && config?.pictures?.length > 0 && <Pictures config={config} />}
       </div>
-      </PageType.Provider>
     </main>
   );
 }

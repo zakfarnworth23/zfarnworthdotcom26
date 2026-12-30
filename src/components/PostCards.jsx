@@ -1,11 +1,8 @@
-import React, { createContext, useContext, useLayoutEffect, useRef } from "react";
+import React, { useLayoutEffect, useRef } from "react";
 import { ArrowUpRight, Linkedin } from "lucide-react";
 import { ukTime } from "./Countdown.jsx";
 import Reveal from "./Reveal.jsx";
 import { comingSoon, formatDate, imageProps, typeNames } from "../storyblok.js";
-
-/** The type of post a page is already about, which its cards then don't repeat. */
-export const PageType = createContext(null);
 
 // Screen widths, matching Tailwind's sm and lg.
 const PHONE = "(max-width: 639.98px)";
@@ -74,18 +71,15 @@ const HoverShade = () => (
 
 // News is labelled with its category if it has one; projects always say so.
 // On the preview site it also says if visitors can't see it yet.
-const labelOf = ({ type, category, status, opens }, said) =>
-  [status !== "Counting down" && comingSoon(opens), type !== said && (type === "project" || !category) && (typeNames[type] || "News"), category?.name, status].filter(Boolean).join(" · ");
+const labelOf = ({ type, category, status, opens }) =>
+  [status !== "Counting down" && comingSoon(opens), (type === "project" || !category) && (typeNames[type] || "News"), category?.name, status].filter(Boolean).join(" · ");
 
 // The line under the label runs in from the edge of the card.
-const Label = ({ post }) => {
-  const label = labelOf(post, useContext(PageType));
-  return label && (
+const Label = ({ post }) => (
   <p className="self-start pl-5 sm:pl-7 pb-3 border-b border-white/90 text-[13px] leading-tight font-medium uppercase tracking-[0.2em] text-white">
-    {label}
+    {labelOf(post)}
   </p>
-  );
-};
+);
 
 const isAway = ({ href }) => !href.startsWith("/");
 
