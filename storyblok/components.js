@@ -290,11 +290,13 @@ const newsSection = block('news_section', 'Section', {
   style: {
     type: 'option',
     display_name: 'Look',
+    description: 'A small card on its own is shown big, so the row is not left empty',
     default_value: 'cards',
     exclude_empty_option: true,
     options: [
       { name: 'Large picture cards', value: 'cards' },
-      { name: 'Smaller, with the words underneath', value: 'small' },
+      { name: 'Small cards, words underneath', value: 'small' },
+      { name: 'Big first story, small cards underneath', value: 'feature' },
     ],
   },
 });

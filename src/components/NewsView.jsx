@@ -25,12 +25,12 @@ function About({ post }) {
   );
 }
 
-// Pictures with the words underneath, three to a row. Two share the row, and one
-// on its own has its words beside it, so that there is never an empty space.
-function SmallStories({ posts }) {
-  const alone = posts.length === 1;
-  const columns = alone ? "" : posts.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3";
-  const sizes = alone ? "(min-width: 768px) 62vw, 100vw" : posts.length === 2 ? "(min-width: 640px) 50vw, 100vw" : "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw";
+// Pictures with the words underneath, three to a row. One on its own is large,
+// with its words beside it, unless it is a `row` under a large one already.
+function SmallStories({ posts, row }) {
+  const alone = posts.length === 1 && !row;
+  const columns = alone ? "" : "sm:grid-cols-2 lg:grid-cols-3";
+  const sizes = alone ? "(min-width: 768px) 62vw, 100vw" : "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw";
   return (
     <div className={`grid gap-10 sm:gap-x-8 sm:gap-y-12 ${columns}`}>
       {posts.map((post) => {
@@ -53,10 +53,15 @@ function SmallStories({ posts }) {
 }
 
 // Without a title, `close` puts the posts right under the ones above.
-const Section = ({ title, posts, small, close, blok = {} }) => (
+const Section = ({ title, posts, style, close, blok = {} }) => (
   <section {...editable(blok)} className={`${WIDE_PAGE} ${title || !close ? "mt-10 sm:mt-14" : "mt-1.5"}`}>
     <h2 className={title ? `${sectionTitle} mb-4 sm:mb-6` : "sr-only"}>{title || "More"}</h2>
-    {small ? <SmallStories posts={posts} /> : <PostCards posts={posts} reveal={Boolean(title) && !blok._editable} />}
+    {style === "feature" ? (
+      <div className="grid gap-10 sm:gap-14">
+        <SmallStories posts={posts.slice(0, 1)} />
+        {posts.length > 1 && <SmallStories posts={posts.slice(1)} row />}
+      </div>
+    ) : style === "small" ? <SmallStories posts={posts} /> : <PostCards posts={posts} reveal={Boolean(title) && !blok._editable} />}
   </section>
 );
 
@@ -232,7 +237,7 @@ export default function NewsView({ config, items, posts, type: first = null, onS
           {lead ? <PostCards posts={[lead, ...above]} as="h2" /> : <p className="text-[21px] text-apple-subtext">There is nothing here yet.</p>}
         </div>
         {sections.map(({ blok, posts: picks }) => (
-          <Section key={blok._uid} blok={blok} title={blok.heading} posts={picks} small={blok.style === "small"} />
+          <Section key={blok._uid} blok={blok} title={blok.heading} posts={picks} style={blok.style} />
         ))}
         {rest.length > 0 && <Section posts={rest} close={!sections.length} />}
         {others.length > limit && (
