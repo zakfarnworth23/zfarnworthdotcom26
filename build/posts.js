@@ -28,7 +28,7 @@ const isPost = ({ content, full_slug }) =>
   FOLDERS.some((folder) => full_slug.startsWith(`${folder}/`)) &&
   /^[\w-]+(\/[\w-]+)+$/.test(full_slug);
 
-// One of the single pages of settings, "Home hero" or "About page". Null if it
+// One of the single pages of settings, such as "Home hero". Null if it
 // has not been set up or published.
 function settings(stories, slug, component) {
   const content = stories.find(({ full_slug }) => full_slug === slug)?.content;
@@ -65,6 +65,7 @@ export async function loadPosts({ drafts = false } = {}) {
     : [[], {}, []];
   const hero = settings(stories, 'home-hero', 'home_hero');
   const about = settings(stories, 'about-page', 'about_page');
+  const newsPage = settings(stories, 'news-page', 'news_page');
   const all = stories.filter(isPost);
   // Posts are left out before their "Go live at" time, unless they count down in
   // public, and after their "Expires at" one. The timer in
@@ -104,7 +105,7 @@ export async function loadPosts({ drafts = false } = {}) {
       };
     })
   );
-  return { posts: loaded, categories, hero, about, next: waiting[0]?.toISOString() ?? null };
+  return { posts: loaded, categories, hero, about, newsPage, next: waiting[0]?.toISOString() ?? null };
 }
 
 // A post that is only a link has no page for a countdown to be on.
@@ -227,12 +228,13 @@ function postHtml(template, story) {
 }
 
 /** What the pages need, as sent to the preview site by api/content.js. */
-export function siteContent({ posts, categories, hero, about }) {
+export function siteContent({ posts, categories, hero, about, newsPage }) {
   return {
     posts: posts.map(summarise),
     categories,
     hero,
     about,
+    newsPage,
     stories: Object.fromEntries(
       posts.map((story) => {
         const { title, summary, status } = summarise(story);
@@ -254,7 +256,7 @@ export function previewPages() {
     resolveId: (source) => (source === id ? `\0${id}` : null),
     load: (source) =>
       source === `\0${id}`
-        ? `const { posts = [], categories = {}, hero = null, about = null } = window.__content || {};\nexport { categories, hero, about };\nexport default posts;`
+        ? `const { posts = [], categories = {}, hero = null, about = null, newsPage = null } = window.__content || {};\nexport { categories, hero, about, newsPage };\nexport default posts;`
         : null,
     transformIndexHtml: () => [
       { tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' }, injectTo: 'head' },
@@ -263,7 +265,7 @@ export function previewPages() {
   };
 }
 
-export function postPages({ posts, categories, hero, about, next }) {
+export function postPages({ posts, categories, hero, about, newsPage, next }) {
   const id = 'virtual:posts';
   return {
     name: 'post-pages',
@@ -273,6 +275,7 @@ export function postPages({ posts, categories, hero, about, next }) {
       source === `\0${id}` ? `export const categories = ${JSON.stringify(categories)};
 export const hero = ${JSON.stringify(hero)};
 export const about = ${JSON.stringify(about)};
+export const newsPage = ${JSON.stringify(newsPage)};
 export default ${JSON.stringify(posts.map(summarise))};` : null,
 
     generateBundle(_, bundle) {
@@ -286,6 +289,7 @@ export default ${JSON.stringify(posts.map(summarise))};` : null,
         });
       }
       if (!posts.length) delete bundle['projects.html'];
+      if (!posts.some((story) => postType(story) !== 'project')) delete bundle['news.html'];
       // Black from the very first moment, so the slideshow has no white flash
       // before it fades in.
       if (heroSlides(hero, posts.map(summarise)).length) {

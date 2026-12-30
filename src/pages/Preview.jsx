@@ -3,6 +3,7 @@ import posts, { categories } from "virtual:posts";
 import AboutView, { chosenPosts } from "../components/AboutView.jsx";
 import HomeHero from "../components/HomeHero.jsx";
 import Layout from "../components/Layout.jsx";
+import NewsView from "../components/NewsView.jsx";
 import PostView from "../components/PostView.jsx";
 import { heroSlides } from "../hero.js";
 import { editable } from "../storyblok.js";
@@ -73,6 +74,7 @@ export default function Preview() {
   const chosen = {
     home_hero: () => (content.slides || []).map(({ post }) => post),
     about_page: () => content.posts || [],
+    news_page: () => [content.lead, ...(content.sections || []).flatMap(({ posts: picks }) => picks || [])],
   }[content?.component];
   const wanted = chosen ? chosen().filter(Boolean).join(",") : "";
 
@@ -99,6 +101,17 @@ export default function Preview() {
           <HomeHero key={slides.map(({ key }) => key).join()} slides={slides} startPaused />
           {note && <p className="px-6 py-5 text-center text-[17px] text-white bg-apple-button">{note}</p>}
         </main>
+      </Layout>
+    );
+  }
+
+  if (content?.component === "news_page") {
+    const all = [...drafts, ...posts.filter(({ id }) => !drafts.some((draft) => draft.id === id))];
+    return (
+      <Layout page="news">
+        <div {...editable(content)}>
+          <NewsView config={content} news={posts.filter(({ type }) => type !== "project")} posts={all} />
+        </div>
       </Layout>
     );
   }

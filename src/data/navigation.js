@@ -40,7 +40,7 @@ export const navItems = [
   },
   { id: "about", label: "About", href: "/about" },
   ...postsItem("projects", "Projects", "/projects", projects),
-  ...postsItem("news", "News", "/projects#news", news),
+  ...postsItem("news", "News", "/news", news),
   {
     id: "contact",
     label: "Contact",

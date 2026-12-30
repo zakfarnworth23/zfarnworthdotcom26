@@ -1,12 +1,5 @@
 {
   "cleanUrls": true,
-  "redirects": [
-    {
-      "source": "/news",
-      "destination": "/projects#news",
-      "permanent": false
-    }
-  ],
   "rewrites": [
     {
       "source": "/:folder(projects|news)/:slug+",
