@@ -47,7 +47,7 @@ const SmallStories = ({ posts }) => (
 const Section = ({ title, posts, small, close, blok = {} }) => (
   <section {...editable(blok)} className={`${WIDE_PAGE} ${title || !close ? "mt-16 sm:mt-24" : "mt-1.5"}`}>
     <h2 className={title ? `${sectionTitle} mb-6 sm:mb-10` : "sr-only"}>{title || "More"}</h2>
-    {small ? <SmallStories posts={posts} /> : <PostCards posts={posts} reveal={!blok._editable} />}
+    {small ? <SmallStories posts={posts} /> : <PostCards posts={posts} reveal={Boolean(title) && !blok._editable} />}
   </section>
 );
 
@@ -138,6 +138,8 @@ export default function NewsView({ config, items, posts, type: first = null, onS
   });
   // Set by the first choice made, so nothing moves when the page opens.
   const [move, setMove] = useState(null);
+  // How many more posts have been asked for.
+  const [extra, setExtra] = useState(0);
   const inType = ofType(items, shown.type);
   const categories = [
     ...new Map(inType.filter((post) => post.category).map(({ category }) => [category.value, category])).values(),
@@ -153,6 +155,7 @@ export default function NewsView({ config, items, posts, type: first = null, onS
     const order = [null, ...types];
     setMove(next.type === shown.type ? "up" : order.indexOf(next.type) > order.indexOf(shown.type) ? "right" : "left");
     setShown(next);
+    setExtra(0);
     onShow?.(next.type);
     // Not in the Storyblok editor, which has an address of its own.
     if (/^\/(news|projects)/.test(window.location.pathname)) window.history.replaceState(null, "", addressOf(next));
@@ -161,17 +164,23 @@ export default function NewsView({ config, items, posts, type: first = null, onS
   const heading = `${shown.type ? NAMES[shown.type] : types.length > 1 ? "News & projects" : NAMES[types[0]] || "News"}.`;
 
   const find = (id) => posts.find((post) => post.id === id);
-  const lead = find(config?.lead) || items[0];
-  const sections = (config?.sections || [])
+  const list = inType.filter((post) => !shown.category || post.category?.value === shown.category);
+  const chosen = find(config?.lead);
+  const lead = chosen && (!filtered || list.includes(chosen)) ? chosen : list[0];
+  // Storyblok's sections are for the whole page, not for a part of it.
+  const sections = (filtered ? [] : config?.sections || [])
     .map((blok) => ({ blok, posts: (blok.posts || []).map(find).filter(Boolean) }))
     .filter((section) => section.posts.length);
   const placed = new Set([lead?.id, ...sections.flatMap((section) => section.posts.map(({ id }) => id))]);
-  const others = items.filter(({ id }) => !placed.has(id));
-  // The main story is the first of the picture cards, or has a row to itself.
+  const others = list.filter(({ id }) => !placed.has(id));
+  // The main story has a row to itself, or is the first of the picture cards.
   // What doesn't fit above the sections goes below them.
-  const wide = config?.layout === "wide";
-  const top = wide || !lead ? 0 : sections.length ? 3 : others.length;
-  const rest = others.slice(top);
+  const beside = config?.layout === "beside";
+  const top = beside && lead ? (sections.length ? 3 : others.length) : 0;
+  // Four large cards and two rows of small ones, then more when asked for.
+  const limit = (beside ? 9 : 10) + extra;
+  const above = others.slice(0, Math.min(top, limit));
+  const rest = others.slice(top, limit);
 
   return (
     <main className="safe-x pb-20 sm:pb-28">
@@ -210,22 +219,21 @@ export default function NewsView({ config, items, posts, type: first = null, onS
       {/* The heading already says which it is, so only the others are labelled. */}
       <PageType.Provider value={shown.type || "news"}>
       <div key={addressOf(shown)} className={move ? `news-swap from-${move}` : undefined}>
-      {filtered ? (
         <div className={`${WIDE_PAGE} mt-7 sm:mt-10`}>
-          <PostCards posts={inType.filter((post) => !shown.category || post.category?.value === shown.category)} as="h2" />
+          {lead ? <PostCards posts={[lead, ...above]} as="h2" /> : <p className="text-[21px] text-apple-subtext">There is nothing here yet.</p>}
         </div>
-      ) : (
-        <>
-          <div className={`${WIDE_PAGE} mt-7 sm:mt-10`}>
-            {lead ? <PostCards posts={[lead, ...others.slice(0, top)]} as="h2" /> : <p className="text-[21px] text-apple-subtext">There is nothing here yet.</p>}
+        {sections.map(({ blok, posts: picks }) => (
+          <Section key={blok._uid} blok={blok} title={blok.heading} posts={picks} small={blok.style === "small"} />
+        ))}
+        {rest.length > 0 && <Section posts={rest} close={!sections.length} />}
+        {others.length > limit && (
+          <div className={`${WIDE_PAGE} mt-10 sm:mt-14 text-center`}>
+            <button onClick={() => setExtra(extra + 6)} className="px-8 min-h-[52px] rounded-full text-[17px] font-medium text-white bg-apple-button hover:bg-apple-buttonHover transition-colors">
+              Show more
+            </button>
           </div>
-          {sections.map(({ blok, posts: picks }) => (
-            <Section key={blok._uid} blok={blok} title={blok.heading} posts={picks} small={blok.style === "small"} />
-          ))}
-          {rest.length > 0 && <Section posts={rest} close={!sections.length} />}
-          {config?.pictures?.length > 0 && <Pictures config={config} />}
-        </>
-      )}
+        )}
+        {!filtered && config?.pictures?.length > 0 && <Pictures config={config} />}
       </div>
       </PageType.Provider>
     </main>

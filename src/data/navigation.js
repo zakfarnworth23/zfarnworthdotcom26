@@ -1,6 +1,6 @@
 import { contacts } from "./contacts.js";
 import { workExperience } from "./experience.js";
-import { news, projects } from "./posts.js";
+import { news, newsHref, projects } from "./posts.js";
 import { formatDate } from "../storyblok.js";
 
 // Left out of the menu until there is something to show.
@@ -25,6 +25,7 @@ const postsItem = (id, label, href, posts) =>
 
 export const navItems = [
   { id: "overview", label: "Home", href: "/" },
+  { id: "about", label: "About", href: "/about" },
   {
     id: "experience",
     label: "Experience",
@@ -38,9 +39,8 @@ export const navItems = [
       })),
     },
   },
-  { id: "about", label: "About", href: "/about" },
   ...postsItem("projects", "Projects", "/projects", projects),
-  ...postsItem("news", "News", "/news", news),
+  ...postsItem("news", "News", newsHref, news),
   {
     id: "contact",
     label: "Contact",
