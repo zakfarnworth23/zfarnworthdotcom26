@@ -119,6 +119,14 @@ html {
   backdrop-filter: saturate(180%) blur(20px);
 }
 
+/* On phones the strip around the clock is a solid colour, so the bar is nearly
+   solid too: a dark picture behind it would turn it a different grey. */
+@media (max-width: 767.98px) {
+  .nav-glass {
+    background-color: rgb(var(--nav) / 0.95);
+  }
+}
+
 /* Over a full-screen picture the bar is roomier (.nav-roomy) and lines up with
    the headline. The change is one movement: the name and the links each glide
    and grow by a transform alone. Animating widths, padding or text sizes makes

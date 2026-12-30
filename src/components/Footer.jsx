@@ -1,7 +1,7 @@
 import React from "react";
 import { ArrowUp } from "lucide-react";
 import { contacts } from "../data/contacts.js";
-import { news, projects } from "../data/posts.js";
+import { news, newsHref, projects } from "../data/posts.js";
 import { scrollToTop } from "../smooth.js";
 
 const columns = [
@@ -12,7 +12,7 @@ const columns = [
       { name: "Experience", href: "/#experience" },
       // Only while there is something to see, like the menu.
       ...(projects.length ? [{ name: "Projects", href: "/projects" }] : []),
-      ...(news.length ? [{ name: "News", href: "/news" }] : []),
+      ...(news.length ? [{ name: "News", href: newsHref }] : []),
     ],
   },
   { name: "Connect", links: contacts },

@@ -315,11 +315,11 @@ const newsPage = {
     layout: {
       type: 'option',
       display_name: 'Main story layout',
-      default_value: 'beside',
+      default_value: 'wide',
       exclude_empty_option: true,
       options: [
-        { name: 'With the latest posts beside it', value: 'beside' },
         { name: 'Full width, with other posts underneath', value: 'wide' },
+        { name: 'With other posts beside it', value: 'beside' },
       ],
     },
     sections: {
