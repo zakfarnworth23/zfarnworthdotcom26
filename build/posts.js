@@ -319,6 +319,18 @@ export default ${JSON.stringify(posts.map(summarise))};` : null,
           .replace(/(name="theme-color" content=")([^"]+)"/g, '$1#000000" data-usual="$2"');
       }
       this.emitFile({ type: 'asset', fileName: 'search.json', source: JSON.stringify(wordsByPage(posts)) });
+      // For the contact form's thank-you email (build/email.js).
+      const newest = posts.slice(0, 3).map((story) => {
+        const { title, summary, date, opens, href, cover, coverPhone } = summarise(story);
+        const image = cover || coverPhone;
+        return {
+          title, summary, date, opens,
+          url: href.startsWith('/') ? SITE + href : href,
+          image: image?.filename.startsWith('https://') ? shareImage(image) : null,
+          alt: image?.alt,
+        };
+      });
+      this.emitFile({ type: 'asset', fileName: 'latest.json', source: JSON.stringify(newest) });
       // The addresses for search engines to look at.
       const addresses = [
         ...['index', 'about', 'projects', 'news', 'cookies'].filter((page) => bundle[`${page}.html`]).map((page) => ({ at: page === 'index' ? '' : page })),

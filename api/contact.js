@@ -3,7 +3,7 @@
 // set up the four M365_ settings.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { notice, thanks } from '../build/email.js';
-import { canSendMail } from '../build/site.js';
+import { canSendMail, isTestSite, SITE } from '../build/site.js';
 
 const {
   M365_TENANT_ID: tenant,
@@ -84,6 +84,18 @@ async function send({ to, replyTo, subject, html, keep, automatic }) {
   throw new Error(`Microsoft Graph: ${response.status} ${error?.code || ''}`);
 }
 
+// The newest posts, for the thank-you, from a list each build of the site makes.
+// The address is fixed rather than taken from the request, which can be faked.
+const NEWEST = `${process.env.LATEST_URL || (isTestSite ? 'https://stage.farnworth.org.uk' : SITE)}/latest.json`;
+async function newest() {
+  try {
+    const response = await fetch(NEWEST, { signal: AbortSignal.timeout(3000) });
+    return response.ok ? await response.json() : [];
+  } catch {
+    return [];
+  }
+}
+
 export function GET() {
   return reply(200, canSendMail ? { ready: true, pass: passFor(Date.now()) } : { ready: false });
 }
@@ -140,6 +152,6 @@ export async function POST(request) {
     return refuse(502, "It couldn't be sent just now. Please try again, or email me.");
   }
   // The message has arrived, so a failure here isn't one worth worrying anyone with.
-  await send({ to: sender, ...thanks(sender), keep: true, automatic: true }).catch((error) => console.error(error.message));
+  await send({ to: sender, ...thanks(sender, await newest()), keep: true, automatic: true }).catch((error) => console.error(error.message));
   return reply(200, { ok: true });
 }
