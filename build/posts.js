@@ -2,26 +2,19 @@
 // pages a list of them, and writes one HTML file per post so each has its own
 // address, title and link preview.
 import { expandLink, linkPreview } from './link-preview.js';
+import { askStoryblok } from './storyblok-api.js';
 import { heroSlides } from '../src/hero.js';
 import { cardPictures, expiresAt, goLiveAt, isVideoPost, opensAt, postType, readLink } from '../src/storyblok.js';
-
-const API = process.env.STORYBLOK_API_URL || 'https://api.storyblok.com/v2/cdn';
 
 // The Storyblok folders that hold posts. Each is also the start of the address.
 const FOLDERS = ['projects', 'news'];
 
-async function fetchPosts(token, folder, version) {
+// Everything in the space, all together: Storyblok only answers a few requests a
+// second, so the fewer the better.
+async function fetchStories(token, version) {
   const stories = [];
   for (let page = 1; ; page++) {
-    const query = new URLSearchParams({
-      token,
-      version,
-      starts_with: `${folder}/`,
-      per_page: '100',
-      page: String(page),
-      cv: String(Date.now()),
-    });
-    const response = await fetch(`${API}/stories?${query}`);
+    const response = await askStoryblok('stories', { token, version, per_page: '100', page: String(page) });
     // Stop the build rather than publish a site with its posts missing.
     if (!response.ok) throw new Error(`Storyblok answered ${response.status}; posts not loaded`);
     const batch = (await response.json()).stories;
@@ -30,29 +23,26 @@ async function fetchPosts(token, folder, version) {
   }
 }
 
+const isPost = ({ content, full_slug }) =>
+  content?.component === 'post' &&
+  FOLDERS.some((folder) => full_slug.startsWith(`${folder}/`)) &&
+  /^[\w-]+(\/[\w-]+)+$/.test(full_slug);
+
+// One of the single pages of settings, "Home hero" or "About page". Null if it
+// has not been set up or published.
+function settings(stories, slug, component) {
+  const content = stories.find(({ full_slug }) => full_slug === slug)?.content;
+  return content?.component === component ? content : null;
+}
+
 // The list of categories kept in Storyblok, as { value: name }.
 async function fetchCategories(token) {
-  const query = new URLSearchParams({ token, datasource: 'categories', per_page: '1000', cv: String(Date.now()) });
-  const response = await fetch(`${API}/datasource_entries?${query}`);
+  const response = await askStoryblok('datasource_entries', { token, datasource: 'categories', per_page: '1000' });
   if (response.status === 404) return {}; // not set up yet
   if (!response.ok) throw new Error(`Storyblok answered ${response.status}; categories not loaded`);
   const entries = (await response.json()).datasource_entries || [];
   return Object.fromEntries(entries.map(({ name, value }) => [value, name]));
 }
-
-// One of the single pages of settings, "Home hero" or "About page". Null if it
-// has not been set up or published.
-async function fetchSettings(token, version, slug, component) {
-  const query = new URLSearchParams({ token, version, cv: String(Date.now()) });
-  const response = await fetch(`${API}/stories/${slug}?${query}`);
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Storyblok answered ${response.status}; ${slug} not loaded`);
-  const content = (await response.json()).story?.content;
-  return content?.component === component ? content : null;
-}
-
-const fetchAll = async (token, version) =>
-  (await Promise.all(FOLDERS.map((folder) => fetchPosts(token, folder, version)))).flat();
 
 // Content without the marks that Storyblok only adds for its editor.
 const plain = (content) => JSON.stringify(content, (key, value) => (key === '_editable' ? undefined : value));
@@ -66,18 +56,16 @@ export async function loadPosts({ drafts = false } = {}) {
   const token = process.env.STORYBLOK_TOKEN;
   // Without a token the site still builds, just with no Projects section.
   const version = drafts ? 'draft' : 'published';
-  const [stories, categories, hero, about, live] = token
+  const [stories, categories, live] = token
     ? await Promise.all([
-        fetchAll(token, version),
+        fetchStories(token, version),
         fetchCategories(token),
-        fetchSettings(token, version, 'home-hero', 'home_hero'),
-        fetchSettings(token, version, 'about-page', 'about_page'),
-        drafts ? fetchAll(token, 'published') : [],
+        drafts ? fetchStories(token, 'published') : [],
       ])
-    : [[], {}, null, null, []];
-  const all = stories.filter(
-    (story) => story.content?.component === 'post' && /^[\w-]+(\/[\w-]+)+$/.test(story.full_slug)
-  );
+    : [[], {}, []];
+  const hero = settings(stories, 'home-hero', 'home_hero');
+  const about = settings(stories, 'about-page', 'about_page');
+  const all = stories.filter(isPost);
   // Posts are left out before their "Go live at" time, unless they count down in
   // public, and after their "Expires at" one. The timer in
   // .github/workflows/scheduled-posts.yml rebuilds the site when either is due.
