@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { WIDE_PAGE } from "../layout.js";
 import { ukTime } from "./Countdown.jsx";
@@ -137,6 +137,27 @@ function Pictures({ config }) {
   );
 }
 
+/** The line under the chosen button, which slides across to the next one. */
+function Underline({ on }) {
+  const line = useRef(null);
+  useLayoutEffect(() => {
+    const row = line.current.parentElement;
+    const place = () => {
+      const button = row.querySelector("[aria-pressed=true]");
+      line.current.style.opacity = button ? 1 : 0;
+      if (!button) return;
+      line.current.style.width = `${button.offsetWidth}px`;
+      line.current.style.transform = `translateX(${button.offsetLeft}px)`;
+    };
+    place();
+    // The words change width when the lettering arrives, or the screen turns.
+    const resize = new ResizeObserver(place);
+    [...row.querySelectorAll("button")].forEach((button) => resize.observe(button));
+    return () => resize.disconnect();
+  }, [on]);
+  return <span ref={line} aria-hidden="true" className="news-line absolute left-0 bottom-0 h-[2px] bg-current" />;
+}
+
 const NAMES = { news: "News", project: "Projects" };
 
 /** What is being shown, as an address: /projects has one of its own. */
@@ -160,6 +181,8 @@ export default function NewsView({ config, items, posts, type: first = null, onS
     const category = params.get("category");
     return { type, category: ofType(items, type).some((post) => post.category?.value === category) ? category : null };
   });
+  // Set by the first choice made, so nothing moves when the page opens.
+  const [move, setMove] = useState(null);
   const inType = ofType(items, shown.type);
   const categories = [
     ...new Map(inType.filter((post) => post.category).map(({ category }) => [category.value, category])).values(),
@@ -170,12 +193,17 @@ export default function NewsView({ config, items, posts, type: first = null, onS
   const choose = (change) => {
     const next = { ...shown, ...change };
     if (!ofType(items, next.type).some((post) => post.category?.value === next.category)) next.category = null;
+    // Which way the posts come in from: the side of the button just pressed, or
+    // from below for a category.
+    const order = [null, ...types];
+    setMove(next.type === shown.type ? "up" : order.indexOf(next.type) > order.indexOf(shown.type) ? "right" : "left");
     setShown(next);
     onShow?.(next.type);
     // Not in the Storyblok editor, which has an address of its own.
     if (/^\/(news|projects)/.test(window.location.pathname)) window.history.replaceState(null, "", addressOf(next));
   };
   const filtered = shown.type || shown.category;
+  const heading = `${shown.type ? NAMES[shown.type] : types.length > 1 ? "News & projects" : NAMES[types[0]] || "News"}.`;
 
   const find = (id) => posts.find((post) => post.id === id);
   const lead = find(config?.lead) || items[0];
@@ -193,16 +221,19 @@ export default function NewsView({ config, items, posts, type: first = null, onS
     <main className="safe-x pb-20 sm:pb-28">
       <div className={`${WIDE_PAGE} pt-10 sm:pt-14`}>
         <h1 className="text-[50px] sm:text-[clamp(4rem,6.4vw,6.5rem)] leading-[0.95] font-semibold tracking-[-0.05em]">
-          {shown.type ? NAMES[shown.type] : types.length > 1 ? "News & projects" : NAMES[types[0]] || "News"}.
+          <span className="block overflow-hidden -mb-[0.2em] pb-[0.2em]">
+            <span key={heading} className={`block ${move ? "news-heading" : ""}`}>{heading}</span>
+          </span>
         </h1>
         {canFilter && (
           <div className="news-tabs mt-7 sm:mt-9 -mx-4 px-4 sm:mx-0 sm:px-0 flex items-stretch justify-between gap-x-7 overflow-x-auto whitespace-nowrap shadow-[inset_0_-1px_0_rgb(var(--border))]">
-            <div role="group" aria-label="Show" className="flex gap-x-7 sm:gap-x-9 text-[17px]">
+            <div role="group" aria-label="Show" className="relative flex gap-x-7 sm:gap-x-9 text-[17px]">
               {(types.length > 1 ? [null, ...types] : [shown.type]).map((type) => (
-                <button key={type || "all"} onClick={() => choose({ type, ...(types.length > 1 ? {} : { category: null }) })} aria-pressed={types.length > 1 ? shown.type === type : !shown.category} className={`flex-none min-h-[52px] border-b-2 transition-colors ${(types.length > 1 ? shown.type === type : !shown.category) ? "font-semibold border-current" : "text-apple-subtext border-transparent hover:text-apple-text"}`}>
+                <button key={type || "all"} onClick={() => choose({ type, ...(types.length > 1 ? {} : { category: null }) })} aria-pressed={types.length > 1 ? shown.type === type : !shown.category} className={`flex-none min-h-[52px] transition-colors ${(types.length > 1 ? shown.type === type : !shown.category) ? "font-semibold" : "text-apple-subtext hover:text-apple-text"}`}>
                   {types.length > 1 && type ? NAMES[type] : "All"}
                 </button>
               ))}
+              <Underline on={`${shown.type} ${shown.category}`} />
             </div>
             {byCategory && (
               <div role="group" aria-label="About" className="flex items-center gap-x-2 text-[15px]">
@@ -220,9 +251,10 @@ export default function NewsView({ config, items, posts, type: first = null, onS
         )}
       </div>
 
+      <div key={addressOf(shown)} className={move ? `news-swap from-${move}` : undefined}>
       {filtered ? (
         <div className={`${WIDE_PAGE} mt-8 sm:mt-12`}>
-          <PostCards key={addressOf(shown)} posts={inType.filter((post) => !shown.category || post.category?.value === shown.category)} as="h2" />
+          <PostCards posts={inType.filter((post) => !shown.category || post.category?.value === shown.category)} as="h2" />
         </div>
       ) : (
         <>
@@ -247,6 +279,7 @@ export default function NewsView({ config, items, posts, type: first = null, onS
           {config?.pictures?.length > 0 && <Pictures config={config} />}
         </>
       )}
+      </div>
     </main>
   );
 }
