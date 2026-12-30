@@ -10,6 +10,10 @@ const sectionTitle = "text-[32px] sm:text-[clamp(2.25rem,3.6vw,3.5rem)] leading-
 const linkTo = (post) => ({ href: post.href, ...(!post.href.startsWith("/") && { target: "_blank", rel: "noreferrer" }) });
 const kindOf = (post) => post.category?.name || typeNames[post.type] || "News";
 
+// Whether a post is a project, or news in any of its forms.
+const kind = (post) => (post.type === "project" ? "project" : "news");
+const ofType = (items, type) => (type ? items.filter((post) => kind(post) === type) : items);
+
 /** A story over its picture: the main one, or a `small` one beside it. */
 function Lead({ post, alone, small, above }) {
   const sizes = alone ? "100vw" : small ? "(min-width: 1024px) 33vw, 100vw" : "(min-width: 1024px) 66vw, 100vw";
@@ -133,55 +137,92 @@ function Pictures({ config }) {
   );
 }
 
+const NAMES = { news: "News", project: "Projects" };
+
+/** What is being shown, as an address: /projects has one of its own. */
+function addressOf({ type, category }) {
+  const params = new URLSearchParams({ ...(type === "news" && { show: "news" }), ...(category && { category }) }).toString();
+  return `${type === "project" ? "/projects" : "/news"}${params && `?${params}`}`;
+}
+
 /**
- * The News page. It arranges itself from the newest posts; the "News page" in
- * Storyblok (`config`) can choose the main story, add sections and pictures.
+ * The page for news and projects together, which can be filtered. It arranges
+ * itself from the newest posts; the "News page" in Storyblok (`config`) can
+ * choose the main story, add sections and pictures. `items` are the posts to
+ * list, and `posts` all those that can be chosen. It opens on one `type` of
+ * post if given, and `onShow` hears when that changes.
  */
-export default function NewsView({ config, news, posts }) {
+export default function NewsView({ config, items, posts, type: first = null, onShow }) {
+  const types = Object.keys(NAMES).filter((type) => items.some((post) => kind(post) === type));
+  const [shown, setShown] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    const type = first || (params.get("show") === "news" && types.length > 1 ? "news" : null);
+    const category = params.get("category");
+    return { type, category: ofType(items, type).some((post) => post.category?.value === category) ? category : null };
+  });
+  const inType = ofType(items, shown.type);
   const categories = [
-    ...new Map(news.filter((post) => post.category).map(({ category }) => [category.value, category])).values(),
+    ...new Map(inType.filter((post) => post.category).map(({ category }) => [category.value, category])).values(),
   ].sort((a, b) => a.name.localeCompare(b.name));
   // With one category covering everything there is nothing to choose between.
-  const canFilter = categories.length > 1 || (categories.length === 1 && news.some((post) => !post.category));
-  const [chosen, setChosen] = useState(() => {
-    const asked = new URLSearchParams(window.location.search).get("category");
-    return canFilter && categories.some(({ value }) => value === asked) ? asked : null;
-  });
-  const choose = (value) => {
-    setChosen(value);
-    window.history.replaceState(null, "", value ? `/news?category=${encodeURIComponent(value)}` : "/news");
+  const byCategory = categories.length > 1 || (categories.length === 1 && inType.some((post) => !post.category));
+  const canFilter = types.length > 1 || byCategory;
+  const choose = (change) => {
+    const next = { ...shown, ...change };
+    if (!ofType(items, next.type).some((post) => post.category?.value === next.category)) next.category = null;
+    setShown(next);
+    onShow?.(next.type);
+    // Not in the Storyblok editor, which has an address of its own.
+    if (/^\/(news|projects)/.test(window.location.pathname)) window.history.replaceState(null, "", addressOf(next));
   };
+  const filtered = shown.type || shown.category;
 
   const find = (id) => posts.find((post) => post.id === id);
-  const lead = find(config?.lead) || news[0];
+  const lead = find(config?.lead) || items[0];
   const sections = (config?.sections || [])
     .map((blok) => ({ blok, posts: (blok.posts || []).map(find).filter(Boolean) }))
     .filter((section) => section.posts.length);
   const placed = new Set([lead?.id, ...sections.flatMap((section) => section.posts.map(({ id }) => id))]);
-  const latest = news.filter(({ id }) => id !== lead?.id).slice(0, 4);
+  const latest = items.filter(({ id }) => id !== lead?.id).slice(0, 4);
   latest.forEach(({ id }) => placed.add(id));
   // One or two would leave a list looking bare, so they are shown as pictures.
   const few = latest.length === 1 || latest.length === 2;
-  const rest = news.filter(({ id }) => !placed.has(id));
+  const rest = items.filter(({ id }) => !placed.has(id));
 
   return (
     <main className="safe-x pb-20 sm:pb-28">
       <div className={`${WIDE_PAGE} pt-10 sm:pt-14`}>
-        <h1 className="text-[56px] sm:text-[clamp(4rem,6.4vw,6.5rem)] leading-[0.95] font-semibold tracking-[-0.05em]">News.</h1>
+        <h1 className="text-[50px] sm:text-[clamp(4rem,6.4vw,6.5rem)] leading-[0.95] font-semibold tracking-[-0.05em]">
+          {shown.type ? NAMES[shown.type] : types.length > 1 ? "News & projects" : NAMES[types[0]] || "News"}.
+        </h1>
         {canFilter && (
-          <div role="group" aria-label="Show news about" className="news-tabs mt-7 sm:mt-9 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-x-7 sm:gap-x-9 overflow-x-auto whitespace-nowrap text-[17px] shadow-[inset_0_-1px_0_rgb(var(--border))]">
-            {[{ value: null, name: "All" }, ...categories].map(({ value, name }) => (
-              <button key={name} onClick={() => choose(value)} aria-pressed={chosen === value} className={`flex-none min-h-[52px] border-b-2 transition-colors ${chosen === value ? "font-semibold border-current" : "text-apple-subtext border-transparent hover:text-apple-text"}`}>
-                {name}
-              </button>
-            ))}
+          <div className="news-tabs mt-7 sm:mt-9 -mx-4 px-4 sm:mx-0 sm:px-0 flex items-stretch justify-between gap-x-7 overflow-x-auto whitespace-nowrap shadow-[inset_0_-1px_0_rgb(var(--border))]">
+            <div role="group" aria-label="Show" className="flex gap-x-7 sm:gap-x-9 text-[17px]">
+              {(types.length > 1 ? [null, ...types] : [shown.type]).map((type) => (
+                <button key={type || "all"} onClick={() => choose({ type, ...(types.length > 1 ? {} : { category: null }) })} aria-pressed={types.length > 1 ? shown.type === type : !shown.category} className={`flex-none min-h-[52px] border-b-2 transition-colors ${(types.length > 1 ? shown.type === type : !shown.category) ? "font-semibold border-current" : "text-apple-subtext border-transparent hover:text-apple-text"}`}>
+                  {types.length > 1 && type ? NAMES[type] : "All"}
+                </button>
+              ))}
+            </div>
+            {byCategory && (
+              <div role="group" aria-label="About" className="flex items-center gap-x-2 text-[15px]">
+                {categories.map(({ value, name }) => {
+                  const on = shown.category === value;
+                  return (
+                    <button key={value} onClick={() => choose({ category: on ? null : value })} aria-pressed={on} className={`flex-none px-4 min-h-[36px] rounded-full border transition-colors ${on ? "bg-apple-text text-apple-page border-apple-text" : "border-apple-border text-apple-subtext hover:text-apple-text hover:border-apple-text"}`}>
+                      {name}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      {chosen ? (
+      {filtered ? (
         <div className={`${WIDE_PAGE} mt-8 sm:mt-12`}>
-          <PostCards key={chosen} posts={news.filter((post) => post.category?.value === chosen)} as="h2" />
+          <PostCards key={addressOf(shown)} posts={inType.filter((post) => !shown.category || post.category?.value === shown.category)} as="h2" />
         </div>
       ) : (
         <>
@@ -197,12 +238,12 @@ export default function NewsView({ config, news, posts }) {
               {latest.length > 2 && <LatestList posts={latest} />}
             </div>
           ) : (
-            <p className={`${WIDE_PAGE} mt-10 text-[21px] text-apple-subtext`}>There is no news yet.</p>
+            <p className={`${WIDE_PAGE} mt-10 text-[21px] text-apple-subtext`}>There is nothing here yet.</p>
           )}
           {sections.map(({ blok, posts: picks }) => (
             <Section key={blok._uid} blok={blok} title={blok.heading || "More news."} posts={picks} small={blok.style === "small"} />
           ))}
-          {rest.length > 0 && <Section title="More news." posts={rest} />}
+          {rest.length > 0 && <Section title={types.length > 1 ? "More to read." : "More news."} posts={rest} />}
           {config?.pictures?.length > 0 && <Pictures config={config} />}
         </>
       )}

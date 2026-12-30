@@ -110,7 +110,7 @@ export default function Preview() {
     return (
       <Layout page="news">
         <div {...editable(content)}>
-          <NewsView config={content} news={posts.filter(({ type }) => type !== "project")} posts={all} />
+          <NewsView config={content} items={posts} posts={all} />
         </div>
       </Layout>
     );

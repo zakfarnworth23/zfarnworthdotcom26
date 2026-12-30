@@ -13,8 +13,8 @@ export default function Latest() {
           <h2 className="text-[clamp(2.75rem,6vw,6rem)] leading-none font-semibold tracking-[-0.04em]">
             The latest.
           </h2>
-          <a href={projects.length ? "/projects" : "/news"} className="inline-flex items-center min-h-[44px] text-[17px] text-apple-blue hover:underline underline-offset-4">
-            {projects.length ? "See all projects" : "See all news"}
+          <a href="/news" className="inline-flex items-center min-h-[44px] text-[17px] text-apple-blue hover:underline underline-offset-4">
+            {projects.length ? "See all news and projects" : "See all news"}
             <ChevronRight className="w-4 h-4 ml-0.5" />
           </a>
         </div>

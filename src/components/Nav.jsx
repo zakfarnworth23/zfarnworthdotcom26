@@ -93,7 +93,7 @@ export default function Nav({ items, contacts = [], activeId, clear = false, onC
     onClick: (event) => {
       closeAll();
       // Already on this page: glide to the top rather than reloading it.
-      if (href === window.location.pathname && !event.metaKey && !event.ctrlKey) {
+      if (href === window.location.pathname && !window.location.search && !event.metaKey && !event.ctrlKey) {
         event.preventDefault();
         window.history.replaceState(null, "", href);
         scrollToTop();
