@@ -2,9 +2,9 @@
 // so the Storyblok token never reaches the browser. Only answers requests that
 // carry the signature Storyblok adds when it opens the page in its editor.
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { askStoryblok } from '../build/storyblok-api.js';
 import { cardPictures, goLiveAt, isVideoPost, postType } from '../src/storyblok.js';
 
-const API = process.env.STORYBLOK_API_URL || 'https://api.storyblok.com/v2/cdn';
 const reply = (status, body) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
@@ -29,10 +29,7 @@ export async function GET(request) {
   if (params.has('posts')) {
     const ids = params.get('posts').split(',').filter((id) => /^[\da-f-]{36}$/i.test(id)).slice(0, 20);
     if (!ids.length) return reply(200, { posts: [] });
-    const query = new URLSearchParams({
-      token, version: 'draft', by_uuids: ids.join(','), per_page: '20', cv: String(Date.now()),
-    });
-    const response = await fetch(`${API}/stories?${query}`);
+    const response = await askStoryblok('stories', { token, version: 'draft', by_uuids: ids.join(','), per_page: '20' });
     if (!response.ok) return reply(response.status, { error: 'Storyblok could not find these posts' });
     const { stories } = await response.json();
     return reply(200, {
@@ -53,8 +50,7 @@ export async function GET(request) {
   const slug = (params.get('slug') || '').replace(/^\/|\/$/g, '');
   if (!/^[\w-]+(\/[\w-]+)*$/.test(slug)) return reply(400, { error: 'Unknown post' });
 
-  const query = new URLSearchParams({ token, version: 'draft', cv: String(Date.now()) });
-  const response = await fetch(`${API}/stories/${slug}?${query}`);
+  const response = await askStoryblok(`stories/${slug}`, { token, version: 'draft' });
   if (!response.ok) return reply(response.status, { error: 'Storyblok could not find this post' });
   const { story } = await response.json();
   return reply(200, { story });
