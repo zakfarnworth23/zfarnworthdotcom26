@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { WIDE_PAGE } from "../layout.js";
 import { ukTime } from "./Countdown.jsx";
+import { usePhotoViewer } from "./PhotoViewer.jsx";
 import PostCards from "./PostCards.jsx";
 import { comingSoon, editable, formatDate, imageProps, linkUrl, typeNames } from "../storyblok.js";
 
@@ -89,7 +90,9 @@ const Section = ({ title, posts, small, blok = {} }) => (
 
 // One large picture, with up to four small ones beside it.
 function Pictures({ config }) {
-  const pictures = (config.pictures || []).slice(0, 5);
+  const all = config.pictures || [];
+  const pictures = all.slice(0, 5);
+  const { openAt, viewer } = usePhotoViewer(all);
   // Storyblok sends an empty link as one with no address.
   const { cached_url: page, url } = config.pictures_link || {};
   const link = (page || url) && linkUrl(config.pictures_link);
@@ -99,6 +102,11 @@ function Pictures({ config }) {
         <div>
           <h2 className={sectionTitle}>{config.pictures_heading || "In pictures."}</h2>
           {config.pictures_text && <p className="mt-5 text-[19px] leading-[1.5] text-white/75">{config.pictures_text}</p>}
+          {!link && all.length > 1 && (
+            <button onClick={() => openAt(0)} className="mt-4 inline-flex items-center min-h-[44px] text-[19px] text-[#2997ff] hover:underline underline-offset-4">
+              See the photos <ChevronRight className="w-5 h-5" />
+            </button>
+          )}
           {link && (
             <a href={link} className="mt-4 inline-flex items-center min-h-[44px] text-[19px] text-[#2997ff] hover:underline underline-offset-4">
               See the photos <ChevronRight className="w-5 h-5" />
@@ -109,12 +117,14 @@ function Pictures({ config }) {
           {pictures.map((asset, i) => {
             const big = !i && pictures.length !== 2;
             return (
-              <img key={asset.id || i} {...imageProps(asset, i ? "(min-width: 640px) 20vw, 50vw" : "(min-width: 640px) 40vw, 100vw")} loading="lazy"
-                className={`w-full h-full object-cover ${big && pictures.length > 1 ? "col-span-2" : ""} ${big && pictures.length > 3 ? "sm:col-span-1 sm:row-span-2" : ""} ${big && pictures.length < 4 ? "sm:row-span-2" : ""} ${i === 3 && pictures.length === 4 ? "col-span-2" : ""}`} />
+              <button key={asset.id || i} onClick={() => openAt(i)} aria-label={`View photo ${i + 1} of ${all.length} full screen`} className={`cursor-zoom-in ${big && pictures.length > 1 ? "col-span-2" : ""} ${big && pictures.length > 3 ? "sm:col-span-1 sm:row-span-2" : ""} ${big && pictures.length < 4 ? "sm:row-span-2" : ""} ${i === 3 && pictures.length === 4 ? "col-span-2" : ""}`}>
+                <img {...imageProps(asset, i ? "(min-width: 640px) 20vw, 50vw" : "(min-width: 640px) 40vw, 100vw")} loading="lazy" className="w-full h-full object-cover" />
+              </button>
             );
           })}
         </div>
       </div>
+      {viewer}
     </section>
   );
 }

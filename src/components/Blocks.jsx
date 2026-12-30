@@ -3,6 +3,7 @@ import { ArrowUpRight, ChevronRight } from "lucide-react";
 import Code from "./Code.jsx";
 import Countdown, { useArrived } from "./Countdown.jsx";
 import Embed from "./Embed.jsx";
+import { usePhotoViewer } from "./PhotoViewer.jsx";
 import RichText from "./RichText.jsx";
 import { editable, imageProps, linkUrl, readLink, safeUrl, unlocksAt } from "../storyblok.js";
 
@@ -61,12 +62,22 @@ const Quote = ({ blok }) => (
   </figure>
 );
 
-const Image = ({ blok }) => (
-  <figure className={blok.wide ? WIDE : COLUMN}>
-    <Picture blok={blok} sizes={blok.wide ? "100vw" : "(min-width: 800px) 760px, 100vw"} />
-    {blok.caption && <figcaption className="mt-3 text-sm text-apple-subtext">{blok.caption}</figcaption>}
-  </figure>
-);
+// Opens a picture full screen. In the Storyblok editor a click picks the block
+// instead, so it stays a plain picture there.
+const Enlarge = ({ blok, onOpen, label = "View photo full screen", children }) =>
+  blok._editable ? children : <button onClick={onOpen} aria-label={label} className="block w-full cursor-zoom-in">{children}</button>;
+
+const Image = ({ blok }) => {
+  const { openAt, viewer } = usePhotoViewer([blok.image]);
+  const picture = <Picture blok={blok} sizes={blok.wide ? "100vw" : "(min-width: 800px) 760px, 100vw"} />;
+  return (
+    <figure className={blok.wide ? WIDE : COLUMN}>
+      {blok.image?.filename ? <Enlarge blok={blok} onOpen={() => openAt(0)} label={blok.image.alt ? `View full screen: ${blok.image.alt}` : undefined}>{picture}</Enlarge> : picture}
+      {blok.caption && <figcaption className="mt-3 text-sm text-apple-subtext">{blok.caption}</figcaption>}
+      {viewer}
+    </figure>
+  );
+};
 
 /**
  * The post's cover picture as a wide banner. Phones show the one made for them
@@ -92,19 +103,28 @@ export function Cover({ blok }) {
   ) : null;
 }
 
-const Gallery = ({ blok }) => (
+function Gallery({ blok }) {
+  const photos = (blok.images || []).filter(({ filename }) => filename);
+  const { openAt, viewer } = usePhotoViewer(photos);
+  return (
+  <>
   <ul
     tabIndex={0}
     aria-label="Photo gallery"
     className="gallery flex gap-4 sm:gap-5 overflow-x-auto pb-3"
   >
-    {(blok.images || []).map((asset, i) => (
+    {photos.map((asset, i) => (
       <li key={asset.id || i} className="flex-none w-[84%] sm:w-[62%] lg:w-[46%]">
-        <Picture blok={blok} asset={asset} sizes="(min-width: 1024px) 46vw, 84vw" className="aspect-[3/2] object-cover" />
+        <Enlarge blok={blok} onOpen={() => openAt(i)} label={`View photo ${i + 1} of ${photos.length} full screen${asset.alt ? `: ${asset.alt}` : ""}`}>
+          <Picture blok={blok} asset={asset} sizes="(min-width: 1024px) 46vw, 84vw" className="aspect-[3/2] object-cover" />
+        </Enlarge>
       </li>
     ))}
   </ul>
-);
+  {viewer}
+  </>
+  );
+}
 
 function embedUrl(url = "") {
   const youtube = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?.*?v=|embed\/|shorts\/))([\w-]{6,})/);

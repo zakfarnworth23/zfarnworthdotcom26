@@ -3,6 +3,7 @@
 // address, title and link preview.
 import { expandLink, linkPreview } from './link-preview.js';
 import { askStoryblok } from './storyblok-api.js';
+import { SITE } from './site.js';
 import { heroSlides } from '../src/hero.js';
 import { cardPictures, expiresAt, goLiveAt, isVideoPost, opensAt, postType, readLink } from '../src/storyblok.js';
 
@@ -181,6 +182,18 @@ const escapeHtml = (text) =>
 const wordsIn = (node) =>
   node?.type === 'hard_break' ? ' ' : node?.text ?? (node?.content || []).map(wordsIn).join(node?.type === 'paragraph' ? '' : ' ');
 
+// All the words of a post, for the Search page. A post still counting down
+// keeps its own to itself.
+const searchWords = ({ content }) =>
+  opensAt(content) > Date.now()
+    ? ''
+    : (content.body || [])
+        .flatMap(({ text, content: rich, heading, caption, title, items, by }) => [text, rich, heading, caption, title, items, by])
+        .map((part) => (typeof part === 'string' ? part : part?.type ? wordsIn(part) : ''))
+        .join(' ').replace(/\s+/g, ' ').trim();
+
+const wordsByPage = (posts) => Object.fromEntries(posts.map((story) => [summarise(story).href, searchWords(story)]));
+
 function describe({ content }, summary) {
   const words = content.body?.filter(({ component }) => component === 'text').map((block) => wordsIn(block.content));
   const text = (summary || words?.join(' ') || '').replace(/\s+/g, ' ').trim();
@@ -203,6 +216,7 @@ function postHtml(template, story) {
   const meta = [
     `<title>${escapeHtml(title)} - Zak Farnworth</title>`,
     `<meta name="description" content="${description}" />`,
+    `<link rel="canonical" href="${SITE}/${story.full_slug}" />`,
     `<meta name="author" content="Office of Zak Farnworth" />`,
     `<meta property="og:site_name" content="Zak Farnworth" />`,
     `<meta property="og:type" content="article" />`,
@@ -235,6 +249,7 @@ export function siteContent({ posts, categories, hero, about, newsPage }) {
     hero,
     about,
     newsPage,
+    words: wordsByPage(posts),
     stories: Object.fromEntries(
       posts.map((story) => {
         const { title, summary, status } = summarise(story);
@@ -303,6 +318,19 @@ export default ${JSON.stringify(posts.map(summarise))};` : null,
           // src/components/Layout.jsx puts these back once past the picture.
           .replace(/(name="theme-color" content=")([^"]+)"/g, '$1#000000" data-usual="$2"');
       }
+      this.emitFile({ type: 'asset', fileName: 'search.json', source: JSON.stringify(wordsByPage(posts)) });
+      // The addresses for search engines to look at.
+      const addresses = [
+        ...['index', 'about', 'projects', 'news', 'cookies'].filter((page) => bundle[`${page}.html`]).map((page) => ({ at: page === 'index' ? '' : page })),
+        ...posts.filter((post) => !linksAway(post)).map(({ full_slug, published_at }) => ({ at: full_slug, changed: published_at })),
+      ];
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sitemap.xml',
+        source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${addresses
+          .map(({ at, changed }) => `  <url><loc>${SITE}/${at}</loc>${changed ? `<lastmod>${changed}</lastmod>` : ''}</url>`)
+          .join('\n')}\n</urlset>\n`,
+      });
       // Only the time, so nothing about the post itself is given away.
       this.emitFile({ type: 'asset', fileName: 'schedule.json', source: JSON.stringify({ next }) });
     },

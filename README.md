@@ -20,6 +20,7 @@ whatever is about to go live.
 | --- | --- | --- |
 | `STORYBLOK_TOKEN` | Everywhere | The Storyblok preview token |
 | `PREVIEW_PASSWORD` | `preview` branch only | Its password. Changing it signs everyone out |
+| `M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET`, `M365_MAILBOX` | Everywhere | The contact form. See below |
 
 The site knows it is the preview site from the branch name.
 
@@ -46,6 +47,30 @@ late each evening, in case Vercel refused a build when something was published.
 Countdowns, on a post or a video, work in the visitor's browser and open on time
 without a rebuild. What they hold back is already in the page for anyone who looks
 at its code, so they aren't for secrets.
+
+## The contact form
+
+`api/contact.js` sends each message to `M365_MAILBOX`, and a thank-you to the
+person who wrote, through Microsoft Graph. The live site hides the form until all
+four `M365_` settings are there.
+
+1. In Microsoft Entra, register an app and create a client secret. Don't give it
+   any Graph permission there: `Mail.Send` granted in Entra covers every mailbox.
+2. In Exchange Online PowerShell, let it send from the one mailbox. `$app` is the
+   app's client ID and `$object` its object ID under Enterprise applications:
+
+   ```powershell
+   New-ServicePrincipal -AppId $app -ObjectId $object -DisplayName "Website contact form"
+   New-ManagementScope -Name "Website mailbox" -RecipientRestrictionFilter "PrimarySmtpAddress -eq 'name@example.org'"
+   New-ManagementRoleAssignment -App $object -Role "Application Mail.Send" -CustomResourceScope "Website mailbox"
+   Test-ServicePrincipalAuthorization -Identity $object -Resource name@example.org
+   ```
+
+3. Save the settings in Vercel and rebuild. The change in Exchange can take up to
+   two hours to work.
+
+The secret runs out on the date chosen in step 1, and the form stops until a new
+one is saved. The words of both emails are in `build/email.js`.
 
 ## Running it locally
 

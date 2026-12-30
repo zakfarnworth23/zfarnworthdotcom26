@@ -39,6 +39,12 @@ export default function Cookies() {
                 Change my choice
               </button>
             </p>
+            <h2 id="contact-form">The contact form</h2>
+            <p>
+              If you send me a message, your name, email address and words come to my own mailbox, which is run by
+              Microsoft 365. I only use them to reply. They aren&apos;t kept on this website or passed to anyone else,
+              and you can ask me to delete them at any time.
+            </p>
             <p>
               Questions? Email <a href="mailto:mailer@farnworth.org.uk">mailer@farnworth.org.uk</a>.
             </p>

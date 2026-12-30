@@ -593,6 +593,22 @@ body.menu-edges {
   scroll-snap-align: start;
 }
 
+/* Photos shown full screen (src/components/PhotoViewer.jsx) */
+.viewer::backdrop {
+  background: #000;
+}
+.viewer-strip {
+  scrollbar-width: none;
+}
+.viewer-strip::-webkit-scrollbar {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .viewer[open] {
+    animation: nav-glass-in 220ms ease;
+  }
+}
+
 /* Lenis (src/smooth.js) does the easing itself while it is on. */
 html.lenis {
   scroll-behavior: auto;

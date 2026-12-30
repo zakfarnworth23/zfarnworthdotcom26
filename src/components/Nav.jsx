@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { holdScroll, scrollToTop } from "../smooth.js";
 
 /**
@@ -168,14 +168,23 @@ export default function Nav({ items, contacts = [], activeId, clear = false, onC
                 </li>
               );
             })}
+            <li className="flex items-center" onPointerEnter={(event) => hoverPanel(event, null)}>
+              <a {...linkProps({ href: "/search" })} aria-label="Search" className="h-11 px-3 flex items-center text-apple-text/70 hover:text-apple-text transition-colors">
+                <Search className="w-[15px] h-[15px]" strokeWidth={1.8} />
+              </a>
+            </li>
           </ul>
 
+          <div className="md:hidden flex items-center -mr-3">
+          <a {...linkProps({ href: "/search" })} aria-label="Search" className="w-11 h-11 grid place-items-center">
+            <Search className="w-[18px] h-[18px]" strokeWidth={1.7} />
+          </a>
           <button
             onClick={() => setMenuOpen((open) => !open)}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
-            className="md:hidden w-11 h-11 -mr-3 relative grid place-items-center"
+            className="w-11 h-11 relative grid place-items-center"
           >
             {["rotate-45", "-rotate-45"].map((open, i) => (
               <span
@@ -186,6 +195,7 @@ export default function Nav({ items, contacts = [], activeId, clear = false, onC
               />
             ))}
           </button>
+          </div>
         </nav>
         </div>
 

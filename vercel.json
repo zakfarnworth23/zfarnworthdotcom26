@@ -5,5 +5,12 @@
       "source": "/:folder(projects|news)/:slug+",
       "destination": "/post"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/news/end-of-year-highlights-2026",
+      "destination": "/news/the-highlights-end-of-year-film-2026",
+      "permanent": false
+    }
   ]
 }
