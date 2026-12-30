@@ -211,7 +211,9 @@ export default function NewsView({ config, items, posts, type: first = null, onS
     .map((blok) => ({ blok, posts: (blok.posts || []).map(find).filter(Boolean) }))
     .filter((section) => section.posts.length);
   const placed = new Set([lead?.id, ...sections.flatMap((section) => section.posts.map(({ id }) => id))]);
-  const latest = items.filter(({ id }) => id !== lead?.id).slice(0, 4);
+  // Beside the main story go the newest posts that aren't in a section, unless
+  // it has been given the full width. Then they go underneath, with the rest.
+  const latest = config?.layout === "wide" ? [] : items.filter(({ id }) => !placed.has(id)).slice(0, 4);
   latest.forEach(({ id }) => placed.add(id));
   // One or two would leave a list looking bare, so they are shown as pictures.
   const few = latest.length === 1 || latest.length === 2;

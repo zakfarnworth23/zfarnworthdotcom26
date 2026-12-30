@@ -312,12 +312,22 @@ const newsPage = {
       display_name: 'Main story',
       description: 'Optional. Left empty, it is the newest one',
     },
+    layout: {
+      type: 'option',
+      display_name: 'Main story layout',
+      default_value: 'beside',
+      exclude_empty_option: true,
+      options: [
+        { name: 'With the latest posts beside it', value: 'beside' },
+        { name: 'Full width, with other posts underneath', value: 'wide' },
+      ],
+    },
     sections: {
       type: 'bloks',
       restrict_components: true,
       component_whitelist: ['news_section'],
       maximum: 6,
-      description: 'Optional. Groups of posts under a heading. News that is not in one shows under "More news."',
+      description: 'Optional. Groups of posts under a heading, below the main story. Posts in one are not shown beside it',
     },
     pictures: { type: 'multiasset', filetypes: ['images'], display_name: 'Pictures', description: 'Optional. Five look best: the first is the large one' },
     pictures_heading: { type: 'text', display_name: 'Pictures heading', description: 'Left empty, it says "In pictures."' },
