@@ -10,28 +10,29 @@ const sectionTitle = "text-[32px] sm:text-[clamp(2.25rem,3.6vw,3.5rem)] leading-
 const linkTo = (post) => ({ href: post.href, ...(!post.href.startsWith("/") && { target: "_blank", rel: "noreferrer" }) });
 const kindOf = (post) => post.category?.name || typeNames[post.type] || "News";
 
-function Lead({ post, alone }) {
-  const sizes = alone ? "100vw" : "(min-width: 1024px) 66vw, 100vw";
+/** A story over its picture: the main one, or a `small` one beside it. */
+function Lead({ post, alone, small, above }) {
+  const sizes = alone ? "100vw" : small ? "(min-width: 1024px) 33vw, 100vw" : "(min-width: 1024px) 66vw, 100vw";
   const picture = imageProps(post.cover, sizes) || imageProps(post.coverPhone, sizes);
   const phone = imageProps(post.coverPhone, sizes);
   const soon = comingSoon(post.opens);
   return (
-    <article className="group relative isolate overflow-hidden -mx-4 sm:mx-0 min-h-[118vw] sm:min-h-[560px] lg:min-h-[640px] flex flex-col justify-end text-white bg-[#0a3d8f]">
+    <article style={{ "--above": above }} className={`group relative isolate overflow-hidden ${small ? "min-h-[86vw] sm:min-h-[380px] lg:min-h-[200px]" : "-mx-4 sm:mx-0 min-h-[118vw] sm:min-h-[560px] lg:min-h-[clamp(400px,calc(100svh-var(--above)),760px)]"} flex flex-col justify-end text-white bg-[#0a3d8f]`}>
       {picture && (
         <picture>
           {phone && <source media="(max-width: 639.98px)" srcSet={phone.srcSet || phone.src} sizes={sizes} />}
-          <img {...picture} fetchpriority="high" className="absolute inset-0 -z-10 w-full h-full object-cover motion-safe:group-hover:scale-[1.02] transition-transform duration-700" />
+          <img {...picture} {...(small ? { loading: "lazy" } : { fetchpriority: "high" })} className="absolute inset-0 -z-10 w-full h-full object-cover motion-safe:group-hover:scale-[1.02] transition-transform duration-700" />
         </picture>
       )}
-      <div className="flex flex-col pt-28 bg-gradient-to-t from-black/80 via-black/55 via-55% to-transparent">
-        <p className="self-start pl-5 sm:pl-9 pb-3 border-b border-white/90 text-[13px] leading-tight font-medium uppercase tracking-[0.2em]">
+      <div className={`flex flex-col ${small ? "pt-16" : "pt-28"} bg-gradient-to-t from-black/80 via-black/55 via-55% to-transparent`}>
+        <p className={`self-start pl-5 ${small ? "sm:pl-7" : "sm:pl-9"} pb-3 border-b border-white/90 text-[13px] leading-tight font-medium uppercase tracking-[0.2em]`}>
           {[post.status || soon, kindOf(post)].filter(Boolean).join(" · ")}
         </p>
-        <div className="px-5 sm:px-9 pt-6 pb-8 sm:pb-10">
-          <h2 className="max-w-[24ch] text-[34px] sm:text-[clamp(2.5rem,3.7vw,3.5rem)] leading-[1.07] font-semibold tracking-[-0.035em] text-balance break-words group-hover:underline decoration-2 underline-offset-4">
+        <div className={`px-5 pt-6 ${small ? "sm:px-7 pb-7" : "sm:px-9 pb-8 sm:pb-10"}`}>
+          <h2 className={`max-w-[24ch] ${small ? "text-[28px] sm:text-[clamp(1.6rem,2.1vw,2.25rem)]" : "text-[34px] sm:text-[clamp(2.5rem,3.7vw,3.5rem)]"} leading-[1.07] font-semibold tracking-[-0.035em] text-balance break-words group-hover:underline decoration-2 underline-offset-4`}>
             <a {...linkTo(post)} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:-outline-offset-[6px]">{post.title}</a>
           </h2>
-          {post.summary && <p className="mt-4 max-w-[600px] text-[17px] sm:text-[19px] leading-[1.5] text-white/90 line-clamp-3">{post.summary}</p>}
+          {post.summary && !small && <p className="mt-4 max-w-[600px] text-[17px] sm:text-[19px] leading-[1.5] text-white/90 line-clamp-3">{post.summary}</p>}
           <p className="mt-5 text-[15px]">
             {soon ? `Opens ${ukTime(new Date(post.opens))}` : <time dateTime={post.date}>{formatDate(post.date)}</time>}
           </p>
@@ -52,11 +53,14 @@ const LatestList = ({ posts }) => (
     <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.03em]">Latest.</h2>
     <ul className="mt-2">
       {posts.map((post) => (
-        <li key={post.id} className="py-5 border-b border-apple-border last:border-0">
+        <li key={post.id} className="group relative py-5 border-b border-apple-border last:border-0 flex items-start justify-between gap-5">
+          <div className="min-w-0">
           <h3 className="text-[21px] sm:text-[23px] leading-[1.22] font-semibold tracking-[-0.02em] text-balance break-words">
-            <a {...linkTo(post)} className="hover:underline decoration-2 underline-offset-4">{post.title}</a>
+            <a {...linkTo(post)} className="after:absolute after:inset-0 group-hover:underline decoration-2 underline-offset-4">{post.title}</a>
           </h3>
           <About post={post} />
+          </div>
+          {(post.cover || post.coverPhone) && <img {...imageProps(post.cover || post.coverPhone, "110px")} alt="" loading="lazy" className="flex-none w-[96px] sm:w-[110px] aspect-square object-cover" />}
         </li>
       ))}
     </ul>
@@ -156,14 +160,16 @@ export default function NewsView({ config, news, posts }) {
   const placed = new Set([lead?.id, ...sections.flatMap((section) => section.posts.map(({ id }) => id))]);
   const latest = news.filter(({ id }) => id !== lead?.id).slice(0, 4);
   latest.forEach(({ id }) => placed.add(id));
+  // One or two would leave a list looking bare, so they are shown as pictures.
+  const few = latest.length === 1 || latest.length === 2;
   const rest = news.filter(({ id }) => !placed.has(id));
 
   return (
     <main className="safe-x pb-20 sm:pb-28">
-      <div className={`${WIDE_PAGE} pt-12 sm:pt-20`}>
-        <h1 className="text-[56px] sm:text-[clamp(5rem,9vw,9rem)] leading-[0.95] font-semibold tracking-[-0.05em]">News.</h1>
+      <div className={`${WIDE_PAGE} pt-10 sm:pt-14`}>
+        <h1 className="text-[56px] sm:text-[clamp(4rem,6.4vw,6.5rem)] leading-[0.95] font-semibold tracking-[-0.05em]">News.</h1>
         {canFilter && (
-          <div role="group" aria-label="Show news about" className="news-tabs mt-8 sm:mt-12 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-x-7 sm:gap-x-9 overflow-x-auto whitespace-nowrap text-[17px] shadow-[inset_0_-1px_0_rgb(var(--border))]">
+          <div role="group" aria-label="Show news about" className="news-tabs mt-7 sm:mt-9 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-x-7 sm:gap-x-9 overflow-x-auto whitespace-nowrap text-[17px] shadow-[inset_0_-1px_0_rgb(var(--border))]">
             {[{ value: null, name: "All" }, ...categories].map(({ value, name }) => (
               <button key={name} onClick={() => choose(value)} aria-pressed={chosen === value} className={`flex-none min-h-[52px] border-b-2 transition-colors ${chosen === value ? "font-semibold border-current" : "text-apple-subtext border-transparent hover:text-apple-text"}`}>
                 {name}
@@ -180,9 +186,15 @@ export default function NewsView({ config, news, posts }) {
       ) : (
         <>
           {lead ? (
-            <div className={`${WIDE_PAGE} mt-6 sm:mt-10 grid gap-10 lg:gap-14 ${latest.length ? "lg:grid-cols-[2fr_1fr]" : ""}`}>
-              <Lead post={lead} alone={!latest.length} />
-              {latest.length > 0 && <LatestList posts={latest} />}
+            <div className={`${WIDE_PAGE} mt-7 sm:mt-10 grid ${few ? "gap-1.5" : "gap-10 lg:gap-14"} ${latest.length ? "lg:grid-cols-[2fr_1fr]" : ""}`}>
+              {/* What is above it on the page, so that its headline shows without scrolling. */}
+              <Lead post={lead} alone={!latest.length} above={canFilter ? "20.5rem" : "15rem"} />
+              {few && (
+                <div className={`grid gap-1.5 ${latest.length > 1 ? "sm:grid-cols-2 lg:grid-cols-1" : ""}`}>
+                  {latest.map((post) => <Lead key={post.id} post={post} small />)}
+                </div>
+              )}
+              {latest.length > 2 && <LatestList posts={latest} />}
             </div>
           ) : (
             <p className={`${WIDE_PAGE} mt-10 text-[21px] text-apple-subtext`}>There is no news yet.</p>

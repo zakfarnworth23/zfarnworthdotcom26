@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ChevronDown, Search } from "lucide-react";
+import SearchOverlay from "./SearchOverlay.jsx";
 import { holdScroll, scrollToTop } from "../smooth.js";
 
 /**
@@ -38,7 +40,10 @@ export default function Nav({ items, contacts = [], activeId, clear = false, onC
     const timer = setTimeout(() => setCovered(menuOpen), menuOpen ? 430 : 140);
     return () => clearTimeout(timer);
   }, [menuOpen, covered]);
-  useEffect(() => onCover?.(covered), [covered]);
+  // Where the search icon that was pressed is, while the search is open.
+  const [searchFrom, setSearchFrom] = useState(null);
+  const over = covered || Boolean(searchFrom);
+  useEffect(() => onCover?.(over), [over]);
 
   const showPanel = (id) => {
     if (id) setShownPanel(id);
@@ -96,6 +101,21 @@ export default function Nav({ items, contacts = [], activeId, clear = false, onC
     },
     ...(href.startsWith("http") && { target: "_blank", rel: "noreferrer" }),
   });
+
+  // Still a link to the Search page, for opening it in a new tab.
+  const searchProps = {
+    href: "/search",
+    "aria-label": "Search",
+    onClick: (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || activeId === "search") return;
+      event.preventDefault();
+      const icon = event.currentTarget.getBoundingClientRect();
+      flushSync(() => {
+        closeAll();
+        setSearchFrom({ x: icon.x + icon.width / 2, y: icon.y + icon.height / 2 });
+      });
+    },
+  };
 
   return (
     <>
@@ -169,14 +189,14 @@ export default function Nav({ items, contacts = [], activeId, clear = false, onC
               );
             })}
             <li className="flex items-center" onPointerEnter={(event) => hoverPanel(event, null)}>
-              <a {...linkProps({ href: "/search" })} aria-label="Search" className="h-11 px-3 flex items-center text-apple-text/70 hover:text-apple-text transition-colors">
+              <a {...searchProps} className="h-11 px-3 flex items-center text-apple-text/70 hover:text-apple-text transition-colors">
                 <Search className="w-[15px] h-[15px]" strokeWidth={1.8} />
               </a>
             </li>
           </ul>
 
           <div className="md:hidden flex items-center -mr-3">
-          <a {...linkProps({ href: "/search" })} aria-label="Search" className="w-11 h-11 grid place-items-center">
+          <a {...searchProps} className="w-11 h-11 grid place-items-center">
             <Search className="w-[18px] h-[18px]" strokeWidth={1.7} />
           </a>
           <button
@@ -254,6 +274,8 @@ export default function Nav({ items, contacts = [], activeId, clear = false, onC
           panelOpen ? "opacity-100 visible" : "opacity-0 invisible"
         }`}
       />
+
+      {searchFrom && <SearchOverlay from={searchFrom} onClose={() => setSearchFrom(null)} />}
 
       {/* MOBILE MENU */}
       <div
