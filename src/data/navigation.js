@@ -24,7 +24,7 @@ const postsItem = (id, label, href, posts) =>
     : [];
 
 export const navItems = [
-  { id: "overview", label: "Overview", href: "/" },
+  { id: "overview", label: "Home", href: "/" },
   {
     id: "experience",
     label: "Experience",
