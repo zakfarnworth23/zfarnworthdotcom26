@@ -1,14 +1,17 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useContext, useLayoutEffect, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { WIDE_PAGE } from "../layout.js";
 import { ukTime } from "./Countdown.jsx";
 import { usePhotoViewer } from "./PhotoViewer.jsx";
-import PostCards from "./PostCards.jsx";
+import PostCards, { PageType } from "./PostCards.jsx";
 import { comingSoon, editable, formatDate, imageProps, linkUrl, typeNames } from "../storyblok.js";
 
 const sectionTitle = "text-[32px] sm:text-[clamp(2.25rem,3.6vw,3.5rem)] leading-[1.05] font-semibold tracking-[-0.04em]";
 const linkTo = (post) => ({ href: post.href, ...(!post.href.startsWith("/") && { target: "_blank", rel: "noreferrer" }) });
-const kindOf = (post) => post.category?.name || typeNames[post.type] || "News";
+const useKind = (post) => {
+  const said = useContext(PageType);
+  return post.category?.name || (post.type !== said && (typeNames[post.type] || "News"));
+};
 
 // Whether a post is a project, or news in any of its forms.
 const kind = (post) => (post.type === "project" ? "project" : "news");
@@ -20,6 +23,7 @@ function Lead({ post, alone, small, above }) {
   const picture = imageProps(post.cover, sizes) || imageProps(post.coverPhone, sizes);
   const phone = imageProps(post.coverPhone, sizes);
   const soon = comingSoon(post.opens);
+  const label = [post.status || soon, useKind(post)].filter(Boolean).join(" · ");
   return (
     <article style={{ "--above": above }} className={`group relative isolate overflow-hidden ${small ? "min-h-[86vw] sm:min-h-[380px] lg:min-h-[200px]" : "-mx-4 sm:mx-0 min-h-[118vw] sm:min-h-[560px] lg:min-h-[clamp(400px,calc(100svh-var(--above)),760px)]"} flex flex-col justify-end text-white bg-[#0a3d8f]`}>
       {picture && (
@@ -29,9 +33,9 @@ function Lead({ post, alone, small, above }) {
         </picture>
       )}
       <div className={`flex flex-col ${small ? "pt-16" : "pt-28"} bg-gradient-to-t from-black/80 via-black/55 via-55% to-transparent`}>
-        <p className={`self-start pl-5 ${small ? "sm:pl-7" : "sm:pl-9"} pb-3 border-b border-white/90 text-[13px] leading-tight font-medium uppercase tracking-[0.2em]`}>
-          {[post.status || soon, kindOf(post)].filter(Boolean).join(" · ")}
-        </p>
+        {label && <p className={`self-start pl-5 ${small ? "sm:pl-7" : "sm:pl-9"} pb-3 border-b border-white/90 text-[13px] leading-tight font-medium uppercase tracking-[0.2em]`}>
+          {label}
+        </p>}
         <div className={`px-5 pt-6 ${small ? "sm:px-7 pb-7" : "sm:px-9 pb-8 sm:pb-10"}`}>
           <h2 className={`max-w-[24ch] ${small ? "text-[28px] sm:text-[clamp(1.6rem,2.1vw,2.25rem)]" : "text-[34px] sm:text-[clamp(2.5rem,3.7vw,3.5rem)]"} leading-[1.07] font-semibold tracking-[-0.035em] text-balance break-words group-hover:underline decoration-2 underline-offset-4`}>
             <a {...linkTo(post)} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:-outline-offset-[6px]">{post.title}</a>
@@ -46,11 +50,14 @@ function Lead({ post, alone, small, above }) {
   );
 }
 
-const About = ({ post }) => (
-  <p className="mt-2 text-[15px] text-apple-subtext">
-    <span className="text-apple-blue">{[post.status || comingSoon(post.opens), kindOf(post)].filter(Boolean).join(" · ")}</span> · <time dateTime={post.date}>{formatDate(post.date)}</time>
-  </p>
-);
+function About({ post }) {
+  const label = [post.status || comingSoon(post.opens), useKind(post)].filter(Boolean).join(" · ");
+  return (
+    <p className="mt-2 text-[15px] text-apple-subtext">
+      {label && <><span className="text-apple-blue">{label}</span> · </>}<time dateTime={post.date}>{formatDate(post.date)}</time>
+    </p>
+  );
+}
 
 const LatestList = ({ posts }) => (
   <section>
@@ -89,9 +96,10 @@ const SmallStories = ({ posts }) => (
   </div>
 );
 
-const Section = ({ title, posts, small, blok = {} }) => (
-  <section {...editable(blok)} className={`${WIDE_PAGE} mt-16 sm:mt-24`}>
-    <h2 className={`${sectionTitle} mb-6 sm:mb-10`}>{title}</h2>
+// Without a title, `close` puts the posts right under the ones above.
+const Section = ({ title, posts, small, close, blok = {} }) => (
+  <section {...editable(blok)} className={`${WIDE_PAGE} ${title || !close ? "mt-16 sm:mt-24" : "mt-1.5"}`}>
+    <h2 className={title ? `${sectionTitle} mb-6 sm:mb-10` : "sr-only"}>{title || "More"}</h2>
     {small ? <SmallStories posts={posts} /> : <PostCards posts={posts} reveal={!blok._editable} />}
   </section>
 );
@@ -253,6 +261,8 @@ export default function NewsView({ config, items, posts, type: first = null, onS
         )}
       </div>
 
+      {/* The heading already says which it is, so only the others are labelled. */}
+      <PageType.Provider value={shown.type || "news"}>
       <div key={addressOf(shown)} className={move ? `news-swap from-${move}` : undefined}>
       {filtered ? (
         <div className={`${WIDE_PAGE} mt-8 sm:mt-12`}>
@@ -275,13 +285,14 @@ export default function NewsView({ config, items, posts, type: first = null, onS
             <p className={`${WIDE_PAGE} mt-10 text-[21px] text-apple-subtext`}>There is nothing here yet.</p>
           )}
           {sections.map(({ blok, posts: picks }) => (
-            <Section key={blok._uid} blok={blok} title={blok.heading || "More news."} posts={picks} small={blok.style === "small"} />
+            <Section key={blok._uid} blok={blok} title={blok.heading} posts={picks} small={blok.style === "small"} />
           ))}
-          {rest.length > 0 && <Section title={types.length > 1 ? "More to read." : "More news."} posts={rest} />}
+          {rest.length > 0 && <Section posts={rest} close={!sections.length && !(latest.length > 2)} />}
           {config?.pictures?.length > 0 && <Pictures config={config} />}
         </>
       )}
       </div>
+      </PageType.Provider>
     </main>
   );
 }
