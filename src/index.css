@@ -400,12 +400,12 @@ html {
   transition: opacity 700ms ease 350ms, transform 900ms cubic-bezier(0.16, 1, 0.3, 1) 350ms;
 }
 .hero-progress {
-  transform-origin: left;
+  transform-origin: top;
   animation: hero-progress linear both;
 }
 @keyframes hero-progress {
   from {
-    transform: scaleX(0);
+    transform: scaleY(0);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -440,13 +440,13 @@ html {
 [data-intro] .hero-words.is-current > h2 ~ * {
   animation-delay: 1000ms;
 }
-[data-intro] :is(.hero-controls, .cookie-notice) {
+[data-intro] :is(.hero-controls, .hero-line, .cookie-notice) {
   animation: intro-fade 700ms ease-out 1300ms both;
 }
 [data-intro] .site-nav {
   animation: intro-fade 900ms ease-out 850ms both;
 }
-[data-intro="waiting"] :is(.hero-slide, .hero-picture, .hero-words > *, .intro-word > *, .hero-controls, .cookie-notice, .site-nav) {
+[data-intro="waiting"] :is(.hero-slide, .hero-picture, .hero-words > *, .intro-word > *, .hero-controls, .hero-line, .cookie-notice, .site-nav) {
   animation-play-state: paused !important;
 }
 .intro-word {

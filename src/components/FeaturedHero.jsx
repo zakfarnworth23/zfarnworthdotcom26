@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useConsent } from "../consent.js";
 import { editable, formatDate, imageProps } from "../storyblok.js";
 
@@ -25,21 +25,19 @@ function Background({ slide, first }) {
   );
 }
 
-// One line per slide. The current one fills up, and its end moves the slides on.
-const Progress = ({ count, at, live, running, onDone }) => (
-  <div aria-hidden="true" className="flex gap-2.5 mb-6 sm:mb-8 short:mb-3">
-    {Array.from({ length: count }, (_, i) => (
-      <span key={i} className={`h-0.5 bg-white/40 ${i === at ? "w-[88px] sm:w-[110px]" : "w-9 sm:w-14"}`}>
-        {i === at && live && (
-          <span
-            onAnimationEnd={onDone}
-            className="hero-progress block h-full bg-white"
-            style={{ animationDuration: `${SECONDS}s`, animationPlayState: running ? "running" : "paused" }}
-          />
-        )}
-      </span>
-    ))}
-  </div>
+// The upright line beside the headline. It fills from top to bottom, and its end
+// moves the slides on. Pressing it does too.
+const Line = ({ at, running, onNext }) => (
+  <button onClick={onNext} aria-label="Next slide" className="hero-line group/line absolute z-10 inset-y-1 left-0 w-11 -ml-5 grid justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+    <span className="block w-1 h-full bg-white/30 group-hover/line:bg-white/50 transition-colors">
+      <span
+        key={at}
+        onAnimationEnd={onNext}
+        className="hero-progress block w-full h-full bg-[#2997ff]"
+        style={{ animationDuration: `${SECONDS}s`, animationPlayState: running ? "running" : "paused" }}
+      />
+    </span>
+  </button>
 );
 
 // The opening plays whenever the home page is opened, from this site or another.
@@ -152,6 +150,18 @@ export default function FeaturedHero({ slides, startPaused = false }) {
     };
   }, []);
 
+  // The arrow keys change the slide while it can be seen.
+  useEffect(() => {
+    if (!many || away) return;
+    const onKeyDown = (event) => {
+      const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+      const typing = event.target.closest?.("input, textarea, select, dialog, [contenteditable]");
+      if (step && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) go(step);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [many, away]);
+
   const swipe = {
     onTouchStart: ({ touches }) => {
       touch.current = touches.length === 1 ? { x: touches[0].clientX, y: touches[0].clientY } : null;
@@ -164,7 +174,6 @@ export default function FeaturedHero({ slides, startPaused = false }) {
     },
   };
 
-  const box = "w-12 h-12 grid place-items-center text-white hover:bg-white/15 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white";
   return (
     <section
       ref={section}
@@ -193,7 +202,8 @@ export default function FeaturedHero({ slides, startPaused = false }) {
         <div className={`max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16 pb-8 short:pb-5 ${choice && !asking ? "sm:pb-14 lg:pb-[92px]" : "sm:pb-7"} lg:flex lg:items-end lg:justify-between lg:gap-12`}>
           <div className="min-w-0 lg:max-w-[62%]">
             {/* All headlines share one space, so the layout never jumps. */}
-            <div className="grid" aria-live={playing ? "off" : "polite"}>
+            <div className={`relative grid ${many ? "pl-6 sm:pl-[34px]" : ""}`} aria-live={playing ? "off" : "polite"}>
+              {many && <Line at={current} running={playing && !away && !intro} onNext={() => go(1)} />}
               {slides.map((slide, i) => {
                 const external = !slide.href.startsWith("/") && { target: "_blank", rel: "noreferrer" };
                 return (
@@ -205,9 +215,6 @@ export default function FeaturedHero({ slides, startPaused = false }) {
                     aria-label={many ? `${i + 1} of ${slides.length}` : undefined}
                     className={`hero-words col-start-1 row-start-1 self-end ${i === current ? "is-current" : ""}`}
                   >
-                    {many && (
-                      <Progress count={slides.length} at={i} running={playing && !away && !intro} live={i === current} onDone={() => go(1)} />
-                    )}
                     <p className="mb-3 sm:mb-4 short:mb-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                       <span className="text-[13px] font-medium uppercase tracking-[0.2em]">{slide.kind}</span>
                       {slide.date && <time dateTime={slide.date.slice(0, 10)} className="text-white/85">{formatDate(slide.date)}</time>}
@@ -236,17 +243,9 @@ export default function FeaturedHero({ slides, startPaused = false }) {
           </div>
 
           {many && (
-            <div className="hero-controls mt-5 sm:mt-6 short:mt-0 lg:mt-0 flex items-center gap-4 sm:gap-6 -ml-3 lg:ml-0 short:absolute short:right-6 short:bottom-5">
-              <button onClick={() => setPlaying((on) => !on)} aria-label={playing ? "Pause slides" : "Play slides"} className={box}>
-                <svg viewBox="0 0 20 22" className="h-[22px]" fill="none" stroke="currentColor" strokeWidth="1.3">
-                  {playing ? <path d="M2.5 1h5v20h-5zM12.5 1h5v20h-5z" /> : <path d="M3 1.5v19L18 11z" strokeLinejoin="round" />}
-                </svg>
-              </button>
-              <div className="flex border border-white/45 divide-x divide-white/45">
-                <button onClick={() => go(-1)} aria-label="Previous slide" className={box}><ChevronLeft strokeWidth={1.25} /></button>
-                <button onClick={() => go(1)} aria-label="Next slide" className={box}><ChevronRight strokeWidth={1.25} /></button>
-              </div>
-            </div>
+            <button onClick={() => setPlaying((on) => !on)} aria-label={playing ? "Pause slides" : "Play slides"} className="hero-controls mt-3 sm:mt-4 short:mt-0 lg:mt-0 -ml-3 lg:ml-0 lg:-mr-3 short:absolute short:right-4 short:bottom-4 px-3 min-h-[44px] flex-none text-[15px] font-medium text-white/85 hover:text-white hover:underline underline-offset-8">
+              {playing ? "Pause" : "Play"}
+            </button>
           )}
         </div>
       </div>
