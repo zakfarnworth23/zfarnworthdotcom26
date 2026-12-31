@@ -21,6 +21,7 @@ whatever is about to go live.
 | `STORYBLOK_TOKEN` | Everywhere | The Storyblok preview token |
 | `PREVIEW_PASSWORD` | `preview` branch only | Its password. Changing it signs everyone out |
 | `M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET`, `M365_MAILBOX` | Everywhere | The contact form. See below |
+| `LETTER_USER` | Everywhere | The Microsoft account that may write letters, such as `name@example.org` |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Everywhere | Keeps bots off the contact form. See below |
 
 The site knows it is the preview site from the branch name.
@@ -77,7 +78,10 @@ one is saved. The words of both emails are in `build/email.js`.
 
 The email about each message has a "Reply with a letter" button. It opens
 `/letter`, which sends the reply as a PDF on headed paper (`build/letter.js`) and
-can only write to that person. The link holds their details, sealed with the
+can only write to that person. Whoever opens it has to sign in with
+Microsoft as `LETTER_USER`, using the same app: in Entra, under Authentication, it
+needs `https://www.farnworth.org.uk/api/signin` and the same for `stage` as Web
+redirect addresses. The link holds their details, sealed with the
 client secret, for 30 days; changing the secret ends every link early. Nothing is
 stored on the site.
 

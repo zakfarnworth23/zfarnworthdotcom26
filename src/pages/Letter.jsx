@@ -46,6 +46,7 @@ export default function Letter() {
   useEffect(() => {
     ask("open")
       .then((answer) => {
+        if (answer.signIn) return setState({ signIn: true });
         if (!answer.ok) return setState({ closed: answer.error });
         setPerson(answer);
         setText(draft.get() || blank(answer.name));
@@ -62,6 +63,8 @@ export default function Letter() {
       const answer = await ask(action, { text, signature: signature.current });
       if (!answer.ok) {
         tab?.close();
+        // The draft is kept, so it is still here afterwards.
+        if (answer.signIn) return setState({ signIn: true });
         return setState({ error: answer.error });
       }
       if (action === "send") {
@@ -84,7 +87,15 @@ export default function Letter() {
       <main className="safe-x">
         <div className="max-w-[860px] mx-auto px-4 sm:px-10 pt-9 sm:pt-16 pb-20 sm:pb-28 min-h-[70vh]">
           <h1 className="text-[50px] sm:text-[72px] leading-none font-semibold tracking-[-0.05em]">{state.sent ? "On its way." : "Letter."}</h1>
-          {message ? (
+          {state.signIn ? (
+            <>
+              <p role="status" className="mt-6 max-w-[30em] text-[21px] leading-[1.45] text-apple-subtext">Sign in to write a letter. Only Zak&apos;s account can.</p>
+              <a href={`/api/signin?to=${encodeURIComponent(to)}`} className="mt-8 inline-flex items-center gap-3 px-7 min-h-[52px] rounded-full text-[17px] font-medium text-white bg-apple-button hover:bg-apple-buttonHover transition-colors">
+                <svg aria-hidden="true" viewBox="0 0 21 21" className="w-5 h-5"><path fill="#f25022" d="M0 0h10v10H0z" /><path fill="#7fba00" d="M11 0h10v10H11z" /><path fill="#00a4ef" d="M0 11h10v10H0z" /><path fill="#ffb900" d="M11 11h10v10H11z" /></svg>
+                Sign in with Microsoft
+              </a>
+            </>
+          ) : message ? (
             <p role="status" className="mt-6 text-[21px] leading-[1.45] text-apple-subtext">{message}</p>
           ) : (
             <>
@@ -104,7 +115,9 @@ export default function Letter() {
                 </button>
               </div>
               <p role="alert" className="mt-5 text-[17px] font-medium">{state.error}</p>
-              <p className="mt-2 text-[15px] text-apple-subtext">Your name goes under the signature, and today&apos;s date at the top.</p>
+              <p className="mt-2 text-[15px] text-apple-subtext">Your name goes under the signature, and today&apos;s date at the top. Signed in as {person.user}.{" "}
+                <button onClick={() => ask("leave").finally(() => setState({ signIn: true }))} className="text-apple-blue hover:underline underline-offset-4">Sign out</button>
+              </p>
             </>
           )}
         </div>

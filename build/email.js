@@ -117,7 +117,7 @@ export function notice({ name, email, message, letter }) {
         ...(letter
           ? [
               row(
-                `${pill(letter, 'Reply with a letter')}<div style="padding-top:16px;font-size:14px;line-height:1.5;color:#6e6e73;">This button works for 30 days. Don’t forward this email: anyone who has it could write to ${escape(name)} as you.</div>`,
+                `${pill(letter, 'Reply with a letter')}<div style="padding-top:16px;font-size:14px;line-height:1.5;color:#6e6e73;">This button works for 30 days, and asks you to sign in with Microsoft.</div>`,
                 'padding-bottom:42px;'
               ),
             ]

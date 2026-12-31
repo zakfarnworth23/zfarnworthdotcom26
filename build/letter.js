@@ -1,39 +1,22 @@
 // Letters sent in reply to the contact form (api/letter.js): the private links
 // in the emails Zak gets, and the PDF itself.
-import { createCipheriv, createDecipheriv, createHmac, randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import fontkit from '@pdf-lib/fontkit';
 import { PDFDocument, rgb } from 'pdf-lib';
 import { logo } from './logo.js';
+import { seal, unseal } from './seal.js';
 
 const DAYS = 30;
 export const ADDRESS = 'contact@farnworth.org.uk';
 
 // The person's details travel inside the link, sealed so that they can be
 // neither read nor changed. Nothing is stored.
-const keyFrom = (secret) => createHmac('sha256', secret).update('letter link').digest();
-
-export function sealLink({ name, email }, secret, now = Date.now()) {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', keyFrom(secret), iv);
-  const text = JSON.stringify({ name, email, until: now + DAYS * 86400000 });
-  const sealed = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]);
-  return Buffer.concat([iv, cipher.getAuthTag(), sealed]).toString('base64url');
-}
+const purpose = 'letter link';
+export const sealLink = ({ name, email }, secret, now = Date.now()) =>
+  seal({ name, email }, { secret, purpose, until: now + DAYS * 86400000 });
 
 /** Who a link is for, or null if it isn't one of ours or has run out. */
-export function openLink(link, secret, now = Date.now()) {
-  try {
-    const bytes = Buffer.from(String(link), 'base64url');
-    const cipher = createDecipheriv('aes-256-gcm', keyFrom(secret), bytes.subarray(0, 12), { authTagLength: 16 });
-    cipher.setAuthTag(bytes.subarray(12, 28));
-    const text = Buffer.concat([cipher.update(bytes.subarray(28)), cipher.final()]).toString('utf8');
-    const { name, email, until } = JSON.parse(text);
-    return until > now ? { name, email } : null;
-  } catch {
-    return null;
-  }
-}
+export const openLink = (link, secret) => unseal(link, { secret, purpose });
 
 const colour = (hex) => rgb(...[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255));
 const INK = colour('#1d1d1f');
