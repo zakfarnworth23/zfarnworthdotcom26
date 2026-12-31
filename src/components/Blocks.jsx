@@ -3,6 +3,7 @@ import { ArrowUpRight, ChevronRight } from "lucide-react";
 import Code from "./Code.jsx";
 import Countdown, { useArrived } from "./Countdown.jsx";
 import Embed from "./Embed.jsx";
+import { seeOn } from "../storyblok.js";
 import { usePhotoViewer } from "./PhotoViewer.jsx";
 import RichText from "./RichText.jsx";
 import { editable, imageProps, linkUrl, readLink, safeUrl, unlocksAt } from "../storyblok.js";
@@ -218,7 +219,7 @@ export const LinkedPost = ({ link }) => (
       />
     )}
     <a href={link.url} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] text-[17px] text-apple-blue hover:underline underline-offset-4">
-      {link.site === "LinkedIn" ? "View on LinkedIn" : `Read on ${link.site}`}
+      {seeOn(link.site)}
       <ArrowUpRight className="w-4 h-4 ml-1" />
     </a>
   </div>
