@@ -124,7 +124,7 @@ const RisingWords = ({ text }) => {
 };
 
 /** Featured posts, filling the screen one at a time. */
-export default function FeaturedHero({ slides, startPaused = false }) {
+export default function FeaturedHero({ slides, startPaused = false, covered = false }) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(() => !startPaused && !calm());
   const [away, setAway] = useState(false);
@@ -133,7 +133,7 @@ export default function FeaturedHero({ slides, startPaused = false }) {
   const section = useRef(null);
   const touch = useRef(null);
   const { choice, asking } = useConsent();
-  const intro = useIntro(!startPaused, section);
+  const intro = useIntro(!startPaused && !covered, section);
 
   const many = slides.length > 1;
   const current = index % slides.length;
@@ -233,7 +233,7 @@ export default function FeaturedHero({ slides, startPaused = false }) {
                     className={`hero-words col-start-1 row-start-1 self-end ${i === current ? "is-current" : ""}`}
                   >
                     {many && (
-                      <Progress count={slides.length} at={i} running={playing && !away && !intro && !held} live={i === current} onDone={() => go(1)} onPick={pick} />
+                      <Progress count={slides.length} at={i} running={playing && !away && !intro && !held && !covered} live={i === current} onDone={() => go(1)} onPick={pick} />
                     )}
                     <p className="mb-3 sm:mb-4 short:mb-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                       <span className="text-[13px] font-medium uppercase tracking-[0.2em]">{slide.kind}</span>

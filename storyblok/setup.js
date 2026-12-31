@@ -73,3 +73,15 @@ if (!(await call('GET', 'stories/?with_slug=news-page')).stories.length) {
   });
   console.log('Created the News page settings');
 }
+
+// The welcome screen on the home page. Starts switched off.
+if (!(await call('GET', 'stories/?with_slug=welcome-screen')).stories.length) {
+  await call('POST', 'stories/', {
+    story: {
+      name: 'Welcome screen',
+      slug: 'welcome-screen',
+      content: { component: 'welcome_screen', enabled: false, heading: 'Welcome', text: 'to the digital home of Zak Farnworth', repeat: 'visit' },
+    },
+  });
+  console.log('Created the Welcome screen');
+}

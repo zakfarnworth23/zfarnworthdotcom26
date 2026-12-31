@@ -3,6 +3,9 @@ const { VERCEL_GIT_COMMIT_REF: branch = '' } = process.env;
 
 export const SITE = 'https://www.farnworth.org.uk';
 
+/** The live site itself, rather than a test site or someone's computer. */
+export const isLive = branch === 'main';
+
 /** A test site, such as stage. Search engines are asked to leave those out. */
 export const isTestSite = Boolean(branch) && branch !== 'main';
 

@@ -278,6 +278,40 @@ const aboutPage = {
   }),
 };
 
+const welcomeScreen = {
+  name: 'welcome_screen',
+  display_name: 'Welcome screen',
+  is_root: true,
+  is_nestable: false,
+  schema: fields({
+    enabled: {
+      type: 'boolean',
+      display_name: 'Show the welcome screen',
+      description: 'On: it covers the home page until people press Explore. Press Publish after changing it',
+    },
+    heading: { type: 'text', required: true, description: 'Big, so keep it short, such as "Welcome."' },
+    text: { type: 'textarea', description: 'Optional. A line or two under the heading' },
+    label: { type: 'text', description: 'Optional. Small capitals above the heading, such as "New"' },
+    image: { ...image, display_name: 'Picture', description: 'Fills the screen. Left empty, the background is blue' },
+    image_phone: { ...image, display_name: 'Picture for phones', description: 'Optional, and best upright' },
+    button: { type: 'text', display_name: 'Button', description: 'Optional, such as "Watch the film". Explore is always there' },
+    link: { type: 'multilink', display_name: 'Button link', description: 'Where the button goes', allow_target_blank: false },
+    starts: { type: 'datetime', display_name: 'Show from', description: 'Optional. It appears by itself at this time' },
+    ends: { type: 'datetime', display_name: 'Show until', description: 'Optional. It goes by itself at this time' },
+    repeat: {
+      type: 'option',
+      display_name: 'How often',
+      default_value: 'visit',
+      exclude_empty_option: true,
+      options: [
+        { name: 'Once each visit', value: 'visit' },
+        { name: 'Only once for each person', value: 'once' },
+        { name: 'Every time the home page opens', value: 'always' },
+      ],
+    },
+  }),
+};
+
 const newsSection = block('news_section', 'Section', {
   heading: { type: 'text', required: true, description: 'Such as "Out and about."' },
   posts: {
@@ -338,4 +372,4 @@ const newsPage = {
   }),
 };
 
-export const components = [button, ...postBlocks, post, heroSlide, homeHero, aboutPage, newsSection, newsPage];
+export const components = [button, ...postBlocks, post, heroSlide, homeHero, aboutPage, newsSection, newsPage, welcomeScreen];

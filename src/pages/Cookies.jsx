@@ -12,7 +12,7 @@ export default function Cookies() {
           <div className="prose mt-8 sm:mt-10">
             <p>
               Cookies are small files a website keeps on your device. This site sets none of its own, and has no
-              advertising or visitor tracking.
+              advertising.
             </p>
             <h2>Content from other sites</h2>
             <p>
@@ -38,6 +38,12 @@ export default function Cookies() {
               <button onClick={askAgain} className="px-6 min-h-[48px] rounded-full text-[17px] text-white bg-apple-button hover:bg-apple-buttonHover transition-colors">
                 Change my choice
               </button>
+            </p>
+            <h2>Counting visits</h2>
+            <p>
+              I count how many people visit and which pages they read, using Vercel Web Analytics. It uses no cookies,
+              doesn&apos;t follow you to other sites, and only shows me totals, such as pages, countries and types of
+              device. If you close the welcome screen, your browser remembers that so it doesn&apos;t keep appearing.
             </p>
             <h2 id="contact-form">The contact form</h2>
             <p>

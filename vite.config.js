@@ -2,13 +2,14 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { loadPosts, postPages, previewPages } from './build/posts.js';
 import { isPreview } from './build/preview.js';
-import { seo } from './build/seo.js';
+import { seo, visits } from './build/seo.js';
 import { canSendMail, isTestSite } from './build/site.js';
 
 export default defineConfig(async () => ({
   plugins: [
     react(),
     seo(),
+    visits(),
     // The preview site loads its content as each page opens. See api/content.js.
     isPreview ? previewPages() : postPages(await loadPosts()),
   ],

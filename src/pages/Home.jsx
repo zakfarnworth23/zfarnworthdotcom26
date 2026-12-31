@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import { ChevronRight } from "lucide-react";
-import posts, { hero } from "virtual:posts";
+import posts, { hero, welcome } from "virtual:posts";
 import Contact from "../components/Contact.jsx";
 import HomeHero from "../components/HomeHero.jsx";
 import Layout from "../components/Layout.jsx";
@@ -8,15 +8,20 @@ import Latest from "../components/Latest.jsx";
 import Reveal, { RevealWords } from "../components/Reveal.jsx";
 import RoleRow from "../components/RoleRow.jsx";
 import { workExperience } from "../data/experience.js";
+import Welcome from "../components/Welcome.jsx";
 import { heroSlides } from "../hero.js";
+import { welcomeWanted } from "../welcome.js";
 
 const slides = heroSlides(hero, posts);
 
 export default function Home() {
+  // "up" while the welcome screen covers the page, then "leaving".
+  const [greeting, setGreeting] = useState(() => (welcomeWanted(welcome) ? "up" : null));
   return (
-    <Layout page="overview" overPicture={slides.length > 0}>
+    <Layout page="overview" overPicture={slides.length > 0 || greeting === "up"}>
+      {greeting && <Welcome welcome={welcome} onLeave={() => setGreeting("leaving")} onDone={() => setGreeting(null)} />}
       <main>
-        <HomeHero slides={slides} />
+        <HomeHero slides={slides} covered={greeting === "up"} />
 
         {/* WELCOME */}
         <section className="safe-x bg-apple-bg overflow-hidden">
