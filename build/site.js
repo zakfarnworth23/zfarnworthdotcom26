@@ -17,3 +17,12 @@ export const canSendMail = [
   'M365_TENANT_ID', 'M365_CLIENT_ID', 'M365_CLIENT_SECRET', 'M365_MAILBOX',
   'TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY',
 ].every((name) => process.env[name]);
+
+/**
+ * Whether the newsletter is on. It has a switch of its own, as it also needs a
+ * list to be allowed in the mailbox. See README.md.
+ */
+export const canSendNews = canSendMail && (process.env.NEWSLETTER || '').trim().toLowerCase() === 'on';
+
+/** The site that links in emails go to. */
+export const HOME = process.env.HOME_URL || (isTestSite ? 'https://stage.farnworth.org.uk' : SITE);

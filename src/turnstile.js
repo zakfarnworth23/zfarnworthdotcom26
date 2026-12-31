@@ -18,10 +18,10 @@ function load() {
 
 /**
  * Starts Cloudflare Turnstile inside `box`. It stays out of sight unless it
- * needs the visitor to do something. `result()` waits for it to finish, and
+ * needs the visitor to do something. `form` names the form it is for. `result()` waits for it to finish, and
  * gives "" if it can't.
  */
-export async function startCheck(box, siteKey) {
+export async function startCheck(box, siteKey, form = "contact") {
   const turnstile = await load();
   let waiting = [];
   let done = "";
@@ -32,7 +32,7 @@ export async function startCheck(box, siteKey) {
   };
   const id = turnstile.render(box, {
     sitekey: siteKey,
-    action: "contact",
+    action: form,
     theme: "dark",
     appearance: "interaction-only",
     callback: finish,

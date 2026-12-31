@@ -16,7 +16,15 @@ const columns = [
     ],
   },
   { name: "Connect", links: contacts },
-  { name: "This site", links: [{ name: "Cookies", href: "/cookies" }] },
+  {
+    name: "This site",
+    links: [
+      // Set in vite.config.js.
+      ...(__NEWSLETTER__ ? [{ name: "Newsletter", href: "/newsletter" }] : []),
+      { name: "Privacy", href: "/privacy" },
+      { name: "Cookies", href: "/cookies" },
+    ],
+  },
 ];
 
 export default function Footer() {

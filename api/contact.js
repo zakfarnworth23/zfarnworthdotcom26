@@ -1,64 +1,20 @@
 // The contact form. Sends the message to Zak and a thank-you to the person who
 // wrote, both through Microsoft 365 with Microsoft Graph. README.md says how to
 // set up its settings.
-import { createHmac, timingSafeEqual } from 'node:crypto';
 import { notice, thanks } from '../build/email.js';
+import { addressOf, fromHere, isEmail, isPerson, passFor, passProblem, refuse, reply, returnPass, tooMany, usePass } from '../build/guard.js';
 import { sealLink } from '../build/letter.js';
 import { send } from '../build/mail.js';
-import { canSendMail, isTestSite, SITE } from '../build/site.js';
+import { canSendMail, HOME } from '../build/site.js';
 
 const {
   M365_CLIENT_SECRET: secret = '',
   M365_MAILBOX: mailbox,
   TURNSTILE_SITE_KEY: siteKey,
-  TURNSTILE_SECRET_KEY: turnstileSecret,
-  TURNSTILE_URL: turnstile = 'https://challenges.cloudflare.com/turnstile/v0/siteverify',
 } = process.env;
-
-const MINUTE = 60_000;
-const reply = (status, body) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
-const refuse = (status, error) => reply(status, { ok: false, error });
-
-// A signed note of when the form was opened. Without a recent one, or if it is
-// filled in faster than a person could, the message is turned away.
-const sign = (time) => createHmac('sha256', secret).update(`contact ${time}`).digest('hex');
-const passFor = (time) => `${time}.${sign(time)}`;
-function ageOf(pass) {
-  const [, time, mark] = /^(\d{13})\.([\da-f]{64})$/.exec(pass) || [];
-  if (!time || !timingSafeEqual(Buffer.from(mark), Buffer.from(sign(time)))) return NaN;
-  return Date.now() - Number(time);
-}
-
-// Remembered only while this copy of the function stays awake, so it slows
-// down a burst rather than stopping a determined sender.
-const used = new Map();
-const recent = new Map();
-function tooMany(key, limit) {
-  const times = (recent.get(key) || []).filter((time) => Date.now() - time < 60 * MINUTE);
-  if (times.length >= limit) return true;
-  recent.set(key, [...times, Date.now()]);
-  if (recent.size > 5000) recent.clear();
-  return false;
-}
-
-// Asks Cloudflare whether its check in the visitor's browser was passed. Each
-// result works once, for five minutes. Throws if Cloudflare can't be asked.
-async function isPerson(result, address) {
-  if (!result || result.length > 2048) return false;
-  const response = await fetch(turnstile, {
-    method: 'POST',
-    body: new URLSearchParams({ secret: turnstileSecret, response: result, ...(address && { remoteip: address }) }),
-    signal: AbortSignal.timeout(6000),
-  });
-  if (!response.ok) throw new Error(`Turnstile: ${response.status}`);
-  const { success, action, 'error-codes': codes = [] } = await response.json();
-  if (codes.some((code) => code.includes('secret'))) throw new Error(`Turnstile: ${codes}`);
-  return success === true && (!action || action === 'contact');
-}
 
 // The newest posts, for the thank-you, from a list each build of the site makes.
 // The address is fixed rather than taken from the request, which can be faked.
-const HOME = isTestSite ? 'https://stage.farnworth.org.uk' : SITE;
 const NEWEST = `${process.env.LATEST_URL || HOME}/latest.json`;
 async function newest() {
   try {
@@ -75,9 +31,7 @@ export function GET() {
 
 export async function POST(request) {
   if (!canSendMail) return refuse(503, "The form isn't set up yet. Please email me instead.");
-  const origin = request.headers.get('origin');
-  const host = request.headers.get('x-forwarded-host') || request.headers.get('host');
-  if (!origin || new URL(origin).host !== host) return refuse(403, 'Please use the form on the website.');
+  if (!fromHere(request)) return refuse(403, 'Please use the form on the website.');
 
   const text = await request.text();
   if (text.length > 20_000) return refuse(413, 'That message is too long.');
@@ -94,24 +48,20 @@ export async function POST(request) {
   if (field('website')) return reply(200, { ok: true });
 
   const pass = field('pass');
-  const age = ageOf(pass);
-  if (!(age < 180 * MINUTE)) return refuse(400, 'The form was open for a long time. Please press Send again.');
-  if (age < 2500) return refuse(400, 'That was very quick. Please press Send again.');
-  if (used.has(pass)) return refuse(400, 'That message has already been sent.');
+  const problem = passProblem(pass);
+  if (problem) return refuse(400, problem);
 
   const name = field('name').replace(/[\r\n\t<>]+/g, ' ').slice(0, 80);
   const email = field('email');
   const message = field('message');
   if (!name) return refuse(400, 'Please tell me your name.');
-  if (email.length > 254 || !/^[^\s@<>()[\]\\,;:"]+@[a-z\d-]+(\.[a-z\d-]+)+$/i.test(email)) {
-    return refuse(400, "That email address doesn't look right.");
-  }
+  if (!isEmail(email)) return refuse(400, "That email address doesn't look right.");
   if (message.length < 10) return refuse(400, 'Please write a little more.');
   if (message.length > 5000) return refuse(400, 'Please keep it under 5,000 characters.');
 
-  const address = request.headers.get('x-real-ip') || request.headers.get('x-forwarded-for')?.split(',')[0];
+  const address = addressOf(request);
   try {
-    if (!(await isPerson(field('check'), address))) {
+    if (!(await isPerson(field('check'), address, 'contact'))) {
       return refuse(403, "The check that you're not a robot didn't pass. Please try again.");
     }
   } catch (error) {
@@ -122,14 +72,13 @@ export async function POST(request) {
     return refuse(429, "You've sent a few already. Please try again later, or email me.");
   }
 
-  used.set(pass, true);
-  if (used.size > 5000) used.clear();
+  usePass(pass);
   const sender = { name, email };
   try {
     await send({ to: { email: mailbox }, replyTo: sender, ...notice({ name, email, message, letter: `${HOME}/letter?to=${sealLink(sender, secret)}` }), keep: false });
   } catch (error) {
     console.error(error.message);
-    used.delete(pass);
+    returnPass(pass);
     return refuse(502, "It couldn't be sent just now. Please try again, or email me.");
   }
   // The message has arrived, so a failure here isn't one worth worrying anyone with.

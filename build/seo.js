@@ -1,7 +1,7 @@
 import { isLive, isTestSite, SITE } from './site.js';
 
 // Pages with no address of their own for search engines to list.
-const UNLISTED = ['post', 'preview', '404', 'search', 'letter'];
+const UNLISTED = ['post', 'preview', '404', 'search', 'letter', 'office', 'newsletter'];
 
 // Counts visits with Vercel Web Analytics, which uses no cookies. Only the page
 // is sent, without what follows the "?", such as words typed in a search.
@@ -15,7 +15,7 @@ export function visits() {
   return {
     name: 'visits',
     transformIndexHtml: (_, { path }) =>
-      isLive && !/preview|letter/.test(path)
+      isLive && !/preview|letter|office/.test(path)
         ? [
             { tag: 'script', children: COUNT, injectTo: 'head' },
             { tag: 'script', attrs: { defer: true, src: '/_vercel/insights/script.js' }, injectTo: 'head' },
@@ -31,7 +31,7 @@ export function seo() {
     transformIndexHtml(_, { path }) {
       const page = path.replace(/^\/|\.html$/g, '');
       const tags = [];
-      if (isTestSite || ['preview', '404', 'search', 'letter'].includes(page)) {
+      if (isTestSite || ['preview', '404', 'search', 'letter', 'office', 'newsletter'].includes(page)) {
         tags.push({ tag: 'meta', attrs: { name: 'robots', content: 'noindex' }, injectTo: 'head' });
       }
       if (!UNLISTED.includes(page)) {

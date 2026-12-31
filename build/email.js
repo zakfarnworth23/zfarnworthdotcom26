@@ -15,6 +15,13 @@ const row = (html, style = '') => `<tr><td class="pad" style="padding:0 44px;${F
 const pill = (href, words) =>
   `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:#0066cc;border-radius:99px;padding:14px 28px;${FONT};font-size:16px;font-weight:500;">${link(href, words, 'color:#ffffff;')}</td></tr></table>`;
 
+// The name at the top, as on the letters.
+const office = (aside = '') =>
+  row(
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="border-left:4px solid #2f89c3;padding-left:9px;font-family:Montserrat,${FONT.slice(12)};font-size:18px;line-height:1.3;font-weight:700;letter-spacing:0.03em;color:#000000;">Office of Zak Farnworth</td><td align="right" style="${FONT};font-size:14px;color:#6e6e73;">${aside}</td></tr></table>`,
+    'padding-top:28px;'
+  );
+
 const layout = ({ preview, title, rows }) => `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -147,4 +154,54 @@ export function covering({ name }) {
       ],
     }),
   };
+}
+
+/** Asks someone to confirm that they want the newsletter. */
+export function confirmation({ link: href }) {
+  return {
+    subject: 'Please confirm: Zak Farnworth’s newsletter',
+    html: layout({
+      preview: 'Press the button to say yes.',
+      title: 'Is this you?',
+      rows: [
+        office(),
+        row('<h1 class="big" style="margin:0;font-size:46px;line-height:1.05;font-weight:600;letter-spacing:-0.045em;">Is this you?</h1>', 'padding-top:44px;'),
+        row('Someone asked for my newsletter to be sent to this address. Press the button to say yes.', 'padding-top:20px;padding-bottom:28px;font-size:18px;line-height:1.55;'),
+        row(pill(href, 'Yes, subscribe me'), 'padding-bottom:26px;'),
+        row('If it wasn’t you, do nothing. Your address isn’t kept, and the button stops working in 48 hours.', 'padding-bottom:44px;font-size:14px;line-height:1.55;color:#6e6e73;'),
+        row(`${link(`${SITE}/privacy`, 'Privacy', 'color:#ffffff;')}`, 'background:#000000;padding-top:28px;padding-bottom:22px;font-size:14px;'),
+      ],
+    }),
+  };
+}
+
+const paragraphs = (text, style) =>
+  text.trim().split(/\n{2,}/).map((part) => `<p style="margin:0 0 16px;${style}">${escape(part).replace(/\n/g, '<br>')}</p>`).join('');
+
+/**
+ * The newsletter. `posts` come from the site's own list, the first one large.
+ * `leave` is the reader's own link for unsubscribing.
+ */
+export function newsletter({ heading, intro, posts = [], confirmed, leave, date = new Date() }) {
+  const on = (time) => new Date(time).toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'Europe/London' });
+  const month = date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'Europe/London' });
+  const [lead, ...others] = posts;
+  const rows = [
+    office(month),
+    row(`<h1 class="big" style="margin:0;font-size:56px;line-height:1.03;font-weight:600;letter-spacing:-0.045em;word-break:break-word;">${escape(heading)}</h1>`, 'padding-top:48px;'),
+    row(paragraphs(intro, 'font-size:18px;line-height:1.6;'), 'padding-top:22px;padding-bottom:22px;'),
+  ];
+  if (lead) rows.push(row(story(lead, { width: 552, size: 28, summary: true }), 'padding-bottom:38px;'));
+  for (let i = 0; i < others.length; i += 2) {
+    const pair = others.slice(i, i + 2);
+    const cells = pair.map((post, at) => `<td class="half" width="50%" valign="top" style="padding:0 ${at ? '0 0 12px' : '12px 0 0'};">${story(post, { width: 264, size: 20 })}</td>`);
+    rows.push(row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${cells.join('')}${pair.length === 1 ? '<td class="half" width="50%"></td>' : ''}</tr></table>`, 'padding-bottom:34px;'));
+  }
+  rows.push(
+    row(
+      `${confirmed ? `You asked for this newsletter on ${on(confirmed)}.<br>` : ''}${link(leave, 'Unsubscribe', 'color:#ffffff;text-decoration:underline;')} &nbsp;&nbsp; ${link(`${SITE}/privacy`, 'Privacy', 'color:#ffffff;text-decoration:underline;')}<br>From Zak Farnworth, contact@farnworth.org.uk`,
+      'background:#000000;color:#a1a1a6;padding-top:32px;padding-bottom:24px;font-size:14px;line-height:1.75;'
+    )
+  );
+  return { subject: heading, html: layout({ preview: escape(intro.slice(0, 120)), title: escape(heading), rows }) };
 }

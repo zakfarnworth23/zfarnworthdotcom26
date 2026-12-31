@@ -1,8 +1,9 @@
-// Signs Zak in with Microsoft before a letter can be written (api/letter.js).
+// Signs Zak in with Microsoft, for letters and the newsletter (build/session.js).
 // It only asks Microsoft who is there; it is given no access to anything.
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { plainPage } from '../build/page.js';
 import { cookieIn, seal, unseal } from '../build/seal.js';
+import { startSession } from '../build/session.js';
 import { SITE } from '../build/site.js';
 
 const {
@@ -40,7 +41,7 @@ export async function GET(request) {
   const { searchParams: query } = new URL(request.url);
   const host = request.headers.get('x-forwarded-host') || request.headers.get('host');
   const origin = ORIGINS.find((known) => new URL(known).host === host);
-  if (!origin) return page(400, 'Please open this from the link in your email.');
+  if (!origin) return page(400, 'Please open this from the website.');
   const back = `${origin}/api/signin`;
 
   // Off to Microsoft.
@@ -66,11 +67,11 @@ export async function GET(request) {
   // Back again. It has to be the same browser that set off.
   const started = unseal(cookieIn(request, 'letter-flow'), flow);
   if (!started || !same(query.get('state') || '', started.state)) {
-    return page(400, 'That sign-in ran out. Please open the link in your email and try again.');
+    return page(400, 'That sign-in ran out. Please go back and try again.');
   }
   if (query.has('error')) {
     console.error(`Sign-in: ${query.get('error').slice(0, 60)}`);
-    return page(403, 'Microsoft did not sign you in. Please open the link in your email and try again.');
+    return page(403, 'Microsoft did not sign you in. Please go back and try again.');
   }
 
   let who;
@@ -97,16 +98,15 @@ export async function GET(request) {
     if (!(who.exp > now) || !who.nonce || !same(who.nonce, started.nonce)) throw new Error('out of date');
   } catch (error) {
     console.error(`Sign-in: ${error.message}`);
-    return page(502, "That sign-in didn't work. Please open the link in your email and try again.");
+    return page(502, "That sign-in didn't work. Please go back and try again.");
   }
   if (String(who.preferred_username || '').toLowerCase() !== allowed.trim().toLowerCase()) {
     console.error('Sign-in: a different account');
-    return page(403, 'That account can’t write letters from this site.');
+    return page(403, 'That account can’t use this page.');
   }
 
-  const session = seal({ user: allowed }, { secret, purpose: 'letter session', until: Date.now() + 8 * 60 * MINUTE });
-  return go(`${origin}/letter${started.to ? `?to=${started.to}` : ''}`, [
-    cookie('letter-session', session, '/api/letter', 8 * 3600, 'Strict'),
+  return go(origin + (started.to ? `/letter?to=${started.to}` : '/office'), [
+    startSession(),
     cookie('letter-flow', '', '/api/signin', 0, 'Lax'),
   ]);
 }

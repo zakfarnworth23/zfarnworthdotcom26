@@ -39,25 +39,17 @@ export default function Cookies() {
                 Change my choice
               </button>
             </p>
-            <h2>Counting visits</h2>
+            <h2>Remembering things for you</h2>
             <p>
-              I count how many people visit and which pages they read, using Vercel Web Analytics. It uses no cookies,
-              doesn&apos;t follow you to other sites, and only shows me totals, such as pages, countries and types of
-              device. If you close the welcome screen, your browser remembers that so it doesn&apos;t keep appearing.
-            </p>
-            <h2 id="contact-form">The contact form</h2>
-            <p>
-              If you send me a message, your name, email address and words come to my own mailbox, which is run by
-              Microsoft 365. I only use them to reply. They aren&apos;t kept on this website or passed to anyone else,
-              and you can ask me to delete them at any time.
+              Your browser remembers a few things so that you aren&apos;t asked twice, such as your choice above, and that
+              you have closed the welcome screen. They stay on your device and aren&apos;t sent anywhere.
             </p>
             <p>
-              To keep robots out, the form uses Cloudflare Turnstile. It loads when you start to fill in the form, and
-              looks at technical details of your browser and connection to tell that you&apos;re a person.{" "}
-              <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noreferrer">Cloudflare explains what it uses</a>.
+              Visits are counted without cookies. The <a href="/privacy">privacy page</a> explains that, and what happens
+              when you send a message{__NEWSLETTER__ && " or sign up for the newsletter"}.
             </p>
             <p>
-              Questions? Email <a href="mailto:mailer@farnworth.org.uk">mailer@farnworth.org.uk</a>.
+              Questions? Email <a href="mailto:contact@farnworth.org.uk">contact@farnworth.org.uk</a>.
             </p>
           </div>
         </div>
