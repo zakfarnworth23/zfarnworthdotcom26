@@ -20,7 +20,7 @@ export default defineConfig(async () => ({
     rollupOptions: {
       // One HTML file per page. Add new pages here. post.html is the template
       // for every post, and preview.html is what the Storyblok editor shows.
-      input: ['index.html', 'about.html', 'projects.html', 'news.html', 'cookies.html', 'search.html', '404.html', 'post.html', 'preview.html'],
+      input: ['index.html', 'about.html', 'projects.html', 'news.html', 'cookies.html', 'search.html', 'letter.html', '404.html', 'post.html', 'preview.html'],
     },
   },
 }));

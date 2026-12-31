@@ -75,6 +75,12 @@ six settings are all there, so it never runs without bot protection.
 The secret runs out on the date chosen in step 1, and the form stops until a new
 one is saved. The words of both emails are in `build/email.js`.
 
+The email about each message has a "Reply with a letter" button. It opens
+`/letter`, which sends the reply as a PDF on headed paper (`build/letter.js`) and
+can only write to that person. The link holds their details, sealed with the
+client secret, for 30 days; changing the secret ends every link early. Nothing is
+stored on the site.
+
 ## Visitor numbers
 
 The live site counts visits with Vercel Web Analytics, which has to be switched on

@@ -11,6 +11,10 @@ const link = (href, text, style = '') => `<a href="${escape(href)}" style="color
 // A row across the card, with the same margins as the others.
 const row = (html, style = '') => `<tr><td class="pad" style="padding:0 44px;${FONT};color:#1d1d1f;${style}">${html}</td></tr>`;
 
+// A rounded button.
+const pill = (href, words) =>
+  `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:#0066cc;border-radius:99px;padding:14px 28px;${FONT};font-size:16px;font-weight:500;">${link(href, words, 'color:#ffffff;')}</td></tr></table>`;
+
 const layout = ({ preview, title, rows }) => `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -83,7 +87,7 @@ export function thanks({ name }, posts = []) {
     }
     rows.push(
       row(
-        `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:#0066cc;border-radius:99px;padding:14px 28px;${FONT};font-size:16px;font-weight:500;">${link(`${SITE}/news`, 'See all news', 'color:#ffffff;')}</td></tr></table>`,
+        pill(`${SITE}/news`, 'See all news'),
         'background:#f5f5f7;padding-top:6px;padding-bottom:46px;'
       )
     );
@@ -101,7 +105,7 @@ export function thanks({ name }, posts = []) {
 }
 
 /** Tells Zak about a new message. */
-export function notice({ name, email, message }) {
+export function notice({ name, email, message, letter }) {
   return {
     subject: `Website message from ${name}`,
     html: layout({
@@ -109,8 +113,37 @@ export function notice({ name, email, message }) {
       title: 'New message',
       rows: [
         row(`<h1 class="big" style="margin:0;font-size:40px;line-height:1.06;font-weight:600;letter-spacing:-0.04em;color:#ffffff;word-break:break-word;">${escape(name)}</h1><div style="padding-top:12px;font-size:17px;">${link(`mailto:${email}`, escape(email), 'color:#dbe6fb;')}</div>`, 'background:#0a3d8f;padding-top:44px;padding-bottom:36px;'),
-        row(`<div style="font-size:18px;line-height:1.6;white-space:pre-wrap;word-break:break-word;">${escape(message)}</div>`, 'padding-top:38px;padding-bottom:42px;'),
-        row(`Press Reply to answer ${escape(name)} directly.`, 'background:#000000;color:#a1a1a6;padding-top:28px;padding-bottom:22px;font-size:14px;'),
+        row(`<div style="font-size:18px;line-height:1.6;white-space:pre-wrap;word-break:break-word;">${escape(message)}</div>`, `padding-top:38px;padding-bottom:${letter ? 30 : 42}px;`),
+        ...(letter
+          ? [
+              row(
+                `${pill(letter, 'Reply with a letter')}<div style="padding-top:16px;font-size:14px;line-height:1.5;color:#6e6e73;">This button works for 30 days. Don’t forward this email: anyone who has it could write to ${escape(name)} as you.</div>`,
+                'padding-bottom:42px;'
+              ),
+            ]
+          : []),
+        row(`${letter ? 'Or press' : 'Press'} Reply to answer ${escape(name)} by email.`, 'background:#000000;color:#a1a1a6;padding-top:28px;padding-bottom:22px;font-size:14px;'),
+      ],
+    }),
+  };
+}
+
+/** Goes with a letter, which is attached as a PDF. */
+export function covering({ name }) {
+  return {
+    subject: 'A letter from Zak Farnworth',
+    html: layout({
+      preview: 'Your letter is attached as a PDF.',
+      title: 'A letter from Zak Farnworth',
+      rows: [
+        row(link(SITE, 'Office of Zak Farnworth', 'color:#1d1d1f;'), 'border-left:5px solid #2f89c3;padding-top:26px;padding-bottom:26px;font-size:19px;font-weight:700;letter-spacing:0.02em;'),
+        row(
+          `<p style="margin:0 0 18px;">Dear ${escape(name)},</p>
+<p style="margin:0 0 18px;">Thank you for your message. My reply is attached as a letter, which opens as a PDF.</p>
+<p style="margin:0;">Kind regards,<br><strong>Zak Farnworth</strong></p>`,
+          'padding-top:20px;padding-bottom:44px;font-size:17px;line-height:1.6;'
+        ),
+        row('You can answer by replying to this email.', 'background:#000000;color:#a1a1a6;padding-top:28px;padding-bottom:22px;font-size:14px;'),
       ],
     }),
   };
