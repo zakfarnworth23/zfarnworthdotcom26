@@ -4,17 +4,22 @@
 import { covering } from '../build/email.js';
 import { makeLetter, openLink, unprintable } from '../build/letter.js';
 import { send } from '../build/mail.js';
+import { plainPage } from '../build/page.js';
 import { cookieIn, unseal } from '../build/seal.js';
 import { canSendMail } from '../build/site.js';
 
 const { M365_CLIENT_SECRET: secret = '', LETTER_USER: allowed = '' } = process.env;
 const reply = (status, body) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
-const refuse = (status, error) => reply(status, { ok: false, error });
 
 // Slows down a burst while this copy of the function stays awake.
 let sent = [];
 
 export async function POST(request) {
+  // "See the PDF" is an ordinary form that opens in a new tab, as browsers differ
+  // over showing a PDF any other way. What goes wrong there is shown as a page.
+  const isForm = (request.headers.get('content-type') || '').startsWith('application/x-www-form-urlencoded');
+  const refuse = (status, error, more) => (isForm ? plainPage(status, error) : reply(status, { ok: false, error, ...more }));
+
   if (!canSendMail || !allowed) return refuse(503, "Email isn't set up for this site yet.");
   const origin = request.headers.get('origin');
   const host = request.headers.get('x-forwarded-host') || request.headers.get('host');
@@ -22,13 +27,13 @@ export async function POST(request) {
 
   // Checked against the setting each time, so that changing it takes effect at once.
   const session = unseal(cookieIn(request, 'letter-session'), { secret, purpose: 'letter session' });
-  if (!session || session.user !== allowed) return reply(401, { ok: false, signIn: true, error: 'Please sign in first.' });
+  if (!session || session.user !== allowed) return refuse(401, 'Please sign in first. Close this tab and refresh the letter.', { signIn: true });
 
   const body = await request.text();
-  if (body.length > 1_500_000) return refuse(413, 'That signature is too large. Please draw it, or use a smaller photo.');
+  if (body.length > 2_000_000) return refuse(413, 'That signature is too large. Please draw it, or use a smaller photo.');
   let data;
   try {
-    data = JSON.parse(body) || {};
+    data = (isForm ? { ...Object.fromEntries(new URLSearchParams(body)), action: 'preview' } : JSON.parse(body)) || {};
   } catch {
     return refuse(400, "That didn't arrive properly. Please try again.");
   }
@@ -63,7 +68,7 @@ export async function POST(request) {
     return refuse(500, "The letter couldn't be made. Try it without the signature.");
   }
   if (data.action === 'preview') {
-    return new Response(pdf, { headers: { 'Content-Type': 'application/pdf', 'Cache-Control': 'no-store' } });
+    return new Response(pdf, { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': 'inline; filename="Letter.pdf"', 'Cache-Control': 'no-store' } });
   }
   if (data.action !== 'send') return refuse(400, 'Unknown action.');
 

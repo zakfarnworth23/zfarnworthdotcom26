@@ -1,6 +1,7 @@
 // Signs Zak in with Microsoft before a letter can be written (api/letter.js).
 // It only asks Microsoft who is there; it is given no access to anything.
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { plainPage } from '../build/page.js';
 import { cookieIn, seal, unseal } from '../build/seal.js';
 import { SITE } from '../build/site.js';
 
@@ -21,12 +22,7 @@ const flow = { secret, purpose: 'sign-in flow' };
 const cookie = (name, value, path, seconds, site) =>
   `${name}=${value}; Path=${path}; Max-Age=${seconds}; HttpOnly; Secure; SameSite=${site}`;
 
-function page(status, words) {
-  return new Response(
-    `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>Sign in - Zak Farnworth</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;font:500 21px/1.5 -apple-system,'Segoe UI',sans-serif;background:#050b18;color:#fff"><p style="max-width:26em;padding:24px;text-align:center">${words}</p></body></html>`,
-    { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Set-Cookie': cookie('letter-flow', '', '/api/signin', 0, 'Lax') } }
-  );
-}
+const page = (status, words) => plainPage(status, words, { 'Set-Cookie': cookie('letter-flow', '', '/api/signin', 0, 'Lax') });
 
 const go = (location, cookies = []) => {
   const headers = new Headers({ Location: location, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });

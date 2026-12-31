@@ -10,7 +10,6 @@ async function ask(action, extra) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ to, action, ...extra }),
   });
-  if (response.ok && response.headers.get("content-type")?.includes("pdf")) return { ok: true, pdf: await response.blob() };
   return response.json();
 }
 
@@ -34,6 +33,20 @@ const draft = {
   },
 };
 
+// Opens the PDF in a new tab, straight from the site. See api/letter.js.
+function showPdf(fields) {
+  const form = document.createElement("form");
+  Object.assign(form, { method: "post", action: "/api/letter", target: "_blank", hidden: true });
+  Object.entries(fields).forEach(([name, value]) => {
+    const field = document.createElement("textarea");
+    Object.assign(field, { name, value: value || "" });
+    form.append(field);
+  });
+  document.body.append(form);
+  form.submit();
+  form.remove();
+}
+
 const blank = (name) => `Dear ${name.split(/\s+/)[0]},\n\nThank you for getting in touch.\n\n\n\nYours sincerely,`;
 
 /** Where Zak writes a letter back, from the button in a contact form email. */
@@ -54,29 +67,17 @@ export default function Letter() {
       .catch(() => setState({ closed: "This page couldn't load. Check your connection and refresh." }));
   }, []);
 
-  const run = async (action) => {
-    if (action === "send" && !window.confirm(`Send this letter to ${person.name} at ${person.email}?`)) return;
-    // Opened straight away, as browsers block a tab that opens later.
-    const tab = action === "preview" ? window.open("", "_blank") : null;
-    setState({ busy: action });
+  const sendLetter = async () => {
+    if (!window.confirm(`Send this letter to ${person.name} at ${person.email}?`)) return;
+    setState({ busy: true });
     try {
-      const answer = await ask(action, { text, signature: signature.current });
-      if (!answer.ok) {
-        tab?.close();
-        // The draft is kept, so it is still here afterwards.
-        if (answer.signIn) return setState({ signIn: true });
-        return setState({ error: answer.error });
-      }
-      if (action === "send") {
-        draft.set("");
-        return setState({ sent: true });
-      }
-      const address = URL.createObjectURL(answer.pdf);
-      if (tab) tab.location = address;
-      else window.location = address;
-      setState({});
+      const answer = await ask("send", { text, signature: signature.current });
+      // The draft is kept, so it is still here after signing in.
+      if (answer.signIn) return setState({ signIn: true });
+      if (!answer.ok) return setState({ error: answer.error });
+      draft.set("");
+      setState({ sent: true });
     } catch {
-      tab?.close();
       setState({ error: "That didn't work. Check your connection and try again." });
     }
   };
@@ -107,11 +108,11 @@ export default function Letter() {
               }} maxLength={12000} rows={16} className="mt-7 w-full px-5 py-4 text-[17px] leading-[1.6] bg-apple-bg border border-apple-border focus:border-apple-blue outline-none resize-y" />
               <div className="mt-8"><SignatureBox onChange={(png) => (signature.current = png)} /></div>
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <button onClick={() => run("send")} disabled={Boolean(state.busy)} className="px-7 min-h-[52px] rounded-full text-[17px] font-medium text-white bg-apple-button hover:bg-apple-buttonHover disabled:opacity-60 transition-colors">
-                  {state.busy === "send" ? "Sending…" : "Send letter"}
+                <button onClick={sendLetter} disabled={state.busy} className="px-7 min-h-[52px] rounded-full text-[17px] font-medium text-white bg-apple-button hover:bg-apple-buttonHover disabled:opacity-60 transition-colors">
+                  {state.busy ? "Sending…" : "Send letter"}
                 </button>
-                <button onClick={() => run("preview")} disabled={Boolean(state.busy)} className="px-7 min-h-[52px] rounded-full text-[17px] font-medium border border-apple-border hover:border-apple-text disabled:opacity-60 transition-colors">
-                  {state.busy === "preview" ? "Making it…" : "See the PDF"}
+                <button onClick={() => showPdf({ to, text, signature: signature.current })} disabled={state.busy} className="px-7 min-h-[52px] rounded-full text-[17px] font-medium border border-apple-border hover:border-apple-text disabled:opacity-60 transition-colors">
+                  See the PDF
                 </button>
               </div>
               <p role="alert" className="mt-5 text-[17px] font-medium">{state.error}</p>
