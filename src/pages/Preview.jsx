@@ -6,7 +6,10 @@ import Layout from "../components/Layout.jsx";
 import NewsView from "../components/NewsView.jsx";
 import PostView from "../components/PostView.jsx";
 import { heroSlides } from "../hero.js";
-import { editable } from "../storyblok.js";
+import { WelcomeView } from "../components/Welcome.jsx";
+import { editable, readTime } from "../storyblok.js";
+import { welcomeStatus } from "../welcome.js";
+import { ukTime } from "../components/Countdown.jsx";
 
 // What to know about the home hero that the picture alone doesn't tell you.
 function heroNote(hero, slides) {
@@ -23,6 +26,13 @@ function aboutNote(about, picks) {
   const hidden = picks.filter(({ id }) => !posts.some((post) => post.id === id)).map(({ title }) => `“${title}”`);
   return hidden.length ? `Only you can see ${hidden.join(" and ")} here until it's live.` : null;
 }
+
+const welcomeNote = (welcome) =>
+  ({
+    off: welcome.enabled ? "Add a heading. Until then, visitors don't see this." : "This is switched off, so visitors don't see it.",
+    waiting: `Visitors will see this from ${ukTime(readTime(welcome.starts) || new Date())}.`,
+    ended: "Its time has passed, so visitors don't see it now.",
+  })[welcomeStatus(welcome)];
 
 /** The page the Storyblok editor shows. It redraws as you edit. */
 export default function Preview() {
@@ -102,6 +112,16 @@ export default function Preview() {
           {note && <p className="px-6 py-5 text-center text-[17px] text-white bg-apple-button">{note}</p>}
         </main>
       </Layout>
+    );
+  }
+
+  if (content?.component === "welcome_screen") {
+    const note = welcomeNote(content);
+    return (
+      <div className="h-[100dvh] flex flex-col bg-black">
+        <div className="flex-1 min-h-0 overflow-y-auto"><WelcomeView welcome={content} onFollow={(event) => event.preventDefault()} /></div>
+        {note && <p className="flex-none px-6 py-4 text-center text-[17px] text-white bg-apple-button">{note}</p>}
+      </div>
     );
   }
 

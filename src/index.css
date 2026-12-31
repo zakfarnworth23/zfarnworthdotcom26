@@ -601,6 +601,39 @@ body.menu-edges {
   scroll-snap-align: start;
 }
 
+/* The welcome screen (src/components/Welcome.jsx) */
+.welcome {
+  background: #000;
+  transition: transform 950ms cubic-bezier(0.7, 0, 0.15, 1);
+}
+.welcome.is-leaving {
+  transform: translateY(-100%);
+}
+.welcome-shade {
+  background:
+    radial-gradient(ellipse at 50% 48%, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.28) 70%),
+    linear-gradient(to top, rgb(0 0 0 / 0.65), transparent 38%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-in {
+    animation: search-rise 1000ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .welcome-picture {
+    animation: welcome-picture 2600ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome {
+    transition: none;
+  }
+}
+@keyframes welcome-picture {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
 /* Choosing what to see on the News page (src/components/NewsView.jsx) */
 .news-swap {
   overflow-x: clip;

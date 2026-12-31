@@ -75,6 +75,13 @@ six settings are all there, so it never runs without bot protection.
 The secret runs out on the date chosen in step 1, and the form stops until a new
 one is saved. The words of both emails are in `build/email.js`.
 
+## Visitor numbers
+
+The live site counts visits with Vercel Web Analytics, which has to be switched on
+for the project under Analytics in Vercel, followed by a new build. Open
+`www.farnworth.org.uk/?uncounted` once in a browser to leave its visits out, and
+`/?counted` to put them back.
+
 ## Running it locally
 
 ```bash
