@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import Tabs from "./Tabs.jsx";
 
 const KEPT = "letter-signature";
 const INK = [20, 33, 61];
@@ -189,23 +190,17 @@ export default function SignatureBox({ onChange }) {
 
   return (
     <section>
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-        <h2 className="text-[21px] font-semibold tracking-[-0.02em]">Signature</h2>
-        <div role="group" aria-label="How to sign" className="flex gap-6 text-[17px]">
-          {Object.entries(WAYS).map(([key, name]) => (
-            <button key={key} type="button" onClick={() => choose(key)} aria-pressed={way === key} className={`min-h-[44px] border-b-2 ${way === key ? "font-semibold border-current" : "text-apple-subtext border-transparent"}`}>
-              {name}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5">
+        <h2 className="text-[17px] font-semibold tracking-[-0.015em]">Signature</h2>
+        <Tabs label="How to sign" options={WAYS} value={way} onChange={choose} />
       </div>
       {way !== "none" && (
         // Always white, as the paper is.
-        <div className="relative mt-3 h-[190px] grid place-items-center overflow-hidden bg-white border border-apple-border">
+        <div className="relative mt-3 h-[150px] grid place-items-center overflow-hidden rounded-xl bg-white border border-apple-border">
           {way === "draw" && drawing ? (
             <Pad key={round} onChange={use} />
           ) : way === "photo" && !image ? (
-            <label className="px-6 py-3 rounded-full text-[17px] font-medium text-white bg-apple-button cursor-pointer focus-within:outline focus-within:outline-2">
+            <label className="px-6 py-3 rounded-full text-[15px] font-medium text-white bg-apple-button cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#0066cc]">
               Choose or take a photo
               <input
                 type="file"
@@ -219,15 +214,15 @@ export default function SignatureBox({ onChange }) {
               />
             </label>
           ) : (
-            image && <img src={image} alt="Your signature" className="max-w-[80%] max-h-[130px]" />
+            image && <img src={image} alt="Your signature" className="max-w-[76%] max-h-[104px]" />
           )}
           {way !== "type" && image && (
-            <button type="button" onClick={clear} className="absolute top-1 right-2 px-3 min-h-[44px] text-[15px] text-[#0066cc] hover:underline">Clear</button>
+            <button type="button" onClick={clear} className="absolute top-0.5 right-1.5 px-3 min-h-[44px] text-[14px] font-medium text-[#0066cc] hover:underline">Clear</button>
           )}
         </div>
       )}
-      <p role="status" className="mt-3 text-[15px] text-apple-subtext">
-        {problem || (way === "draw" || way === "photo" ? "Kept in this browser only, ready for next time. Clear removes it." : "")}
+      <p role="status" className="mt-2.5 text-[13.5px] text-apple-subtext">
+        {problem || (way === "draw" || way === "photo" ? "Kept in this browser only. Clear removes it." : "")}
       </p>
     </section>
   );

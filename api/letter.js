@@ -7,6 +7,7 @@ import { send } from '../build/mail.js';
 import { plainPage } from '../build/page.js';
 import { cookieIn, unseal } from '../build/seal.js';
 import { canSendMail } from '../build/site.js';
+import { tidy } from '../src/letter/layout.js';
 
 const { M365_CLIENT_SECRET: secret = '', LETTER_USER: allowed = '' } = process.env;
 const reply = (status, body) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -44,7 +45,7 @@ export async function POST(request) {
   if (!person) return refuse(403, 'This link has run out, or is incomplete. Open it again from the email, or reply by email instead.');
   if (data.action === 'open') return reply(200, { ok: true, ...person, user: session.user });
 
-  const text = typeof data.text === 'string' ? data.text.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').replace(/[\u0000-\u0009\u000b-\u001f\u200b-\u200d\ufe0f]/g, '').trim() : '';
+  const text = typeof data.text === 'string' ? tidy(data.text) : '';
   if (text.length < 10) return refuse(400, 'Please write a little more.');
   if (text.length > 12_000) return refuse(400, 'Please keep it under 12,000 characters.');
   const odd = await unprintable(text);
