@@ -60,7 +60,7 @@ export default function TheOffice({ saved = office }) {
       <main>
         <section className="safe-x relative -mt-11 h-[100svh] min-h-[620px] overflow-hidden text-white bg-[#1a0d09]">
           <OfficeScene scene={scene} hour={hour} photos={photos} onPhoto={openAt} />
-          <div aria-hidden="true" className={`absolute inset-0 pointer-events-none ${scene === "desk" ? "bg-gradient-to-t lg:bg-gradient-to-tr from-[#1a0d09] from-[26%] to-transparent to-[52%] lg:from-black/75 lg:from-0% lg:to-[48%]" : "bg-gradient-to-t from-black/75 via-black/25 via-45% to-transparent to-75%"}`} />
+          <div aria-hidden="true" className={`absolute inset-0 pointer-events-none ${scene === "desk" ? "desk-shade" : "bg-gradient-to-t from-black/75 via-black/25 via-45% to-transparent to-75%"}`} />
           <div aria-hidden="true" className="absolute inset-x-0 top-0 h-32 pointer-events-none bg-gradient-to-b from-black/80 to-transparent" />
           <div className={`relative h-full flex flex-col justify-end pb-9 sm:pb-12 pointer-events-none ${wide}`}>
             <h1 className={`flex items-stretch gap-[0.16em] font-semibold tracking-[-0.055em] ${scene === "desk" ? "text-[clamp(3.1rem,min(6vw,11svh),7rem)] leading-[0.96]" : "text-[clamp(3.1rem,10.4vw,11.5rem)] leading-[0.94]"}`}>

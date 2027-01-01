@@ -879,6 +879,20 @@ html.lenis {
     top: 0;
   }
 }
+/* Behind the words: underneath on narrow screens, and on wide ones from the
+   bottom left corner, dark enough for the pale rail on the wall. */
+.desk-shade {
+  background: linear-gradient(to top, #1a0d09 28%, transparent 54%);
+}
+@media (min-width: 1024px) {
+  .desk-shade {
+    background:
+      linear-gradient(to right, rgb(12 6 4 / 0.72), rgb(12 6 4 / 0.6) 26%, transparent 46%) bottom / 100% 62% no-repeat,
+      linear-gradient(to top, rgb(12 6 4 / 0.6), transparent 45%);
+    -webkit-mask-image: linear-gradient(to top, #000 46%, transparent 62%);
+    mask-image: linear-gradient(to top, #000 46%, transparent 62%);
+  }
+}
 .desk .hour-hand,
 .desk .minute-hand {
   transform-origin: inherit;
