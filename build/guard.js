@@ -25,6 +25,12 @@ export function fromHere(request) {
 export const addressOf = (request) =>
   request.headers.get('x-real-ip') || request.headers.get('x-forwarded-for')?.split(',')[0];
 
+/** A first name, tidied, or '' if it is anything else. It is put in emails. */
+export const firstName = (typed) => {
+  const name = String(typed || '').replace(/\s+/g, ' ').trim();
+  return /^\p{L}[\p{L}\p{M}'’. -]{0,29}$/u.test(name) ? name : '';
+};
+
 export const isEmail = (email) =>
   email.length <= 254 && /^[^\s@<>()[\]\\,;:"]+@[a-z\d-]+(\.[a-z\d-]+)+$/i.test(email);
 

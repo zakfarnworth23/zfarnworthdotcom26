@@ -1,20 +1,20 @@
 // Writing and sending the newsletter, and looking after its list. Only for Zak,
 // signed in with Microsoft (api/signin.js).
-import { createHash } from 'node:crypto';
 import { fromHere, isEmail, refuse, reply } from '../build/guard.js';
 import { invitation } from '../build/email.js';
-import { checkIssue, newsletter } from '../build/issue.js';
+import { checkIssue } from '../build/issue.js';
+import { forgetIssue, isThisMonth, keepIssue, keptIssue, markOf } from '../build/latest-issue.js';
 import { send } from '../build/mail.js';
 import { seal } from '../build/seal.js';
 import { endSession, signedIn } from '../build/session.js';
 import { canSendNews, hasOffice, HOME, SITE } from '../build/site.js';
 import { markSent, subscribers, unsubscribe } from '../build/subscribers.js';
+import { toReader } from '../build/to-reader.js';
 
 const { M365_CLIENT_SECRET: secret = '', LIVE_URL = SITE } = process.env;
 // Microsoft lets a mailbox send 30 messages a minute, so they go ten at a time,
 // and the page asks for the next ten.
 const BATCH = 10;
-const YEARS = 5;
 
 // This runs on stage, but readers should only ever see the live site. Until the
 // newsletter is open there, such as while testing, their links come here.
@@ -32,19 +32,6 @@ async function latest(site) {
   const response = await fetch(`${process.env.LATEST_URL || site}/latest.json`, { signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw new Error(`Posts: ${response.status}`);
   return response.json();
-}
-
-function toReader(site, issue, { email, confirmed }) {
-  const mine = seal({ email }, { secret, purpose: 'newsletter leave', until: Date.now() + YEARS * 365 * 86_400_000 });
-  return {
-    to: { email },
-    ...newsletter({ ...issue, confirmed, leave: `${site}/newsletter?leave=${mine}` }),
-    automatic: true,
-    headers: {
-      'List-Unsubscribe': `<${site}/api/newsletter?leave=${mine}>`,
-      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-    },
-  };
 }
 
 export async function POST(request) {
@@ -67,10 +54,14 @@ export async function POST(request) {
   }
 
   try {
-    const site = ['open', 'test', 'send', 'invite'].includes(data.action) ? await readersSite() : null;
+    const site = ['open', 'test', 'send', 'invite', 'keep'].includes(data.action) ? await readersSite() : null;
     if (data.action === 'open') {
-      const [people, posts] = await Promise.all([subscribers(), latest(site)]);
-      return reply(200, { ok: true, user, posts, join: `${site}/newsletter`, people: people.map(({ email, confirmed }) => ({ email, confirmed })) });
+      const [people, posts, kept] = await Promise.all([
+        subscribers(),
+        latest(site),
+        keptIssue().catch((error) => console.error(error.message)),
+      ]);
+      return reply(200, { ok: true, user, posts, join: `${site}/newsletter`, joiners: kept && isThisMonth(kept.time) ? kept : null, people: people.map(({ email, name, confirmed }) => ({ email, name, confirmed })) });
     }
     if (data.action === 'remove') {
       if (typeof data.email !== 'string') return refuse(400, 'Whose?');
@@ -78,6 +69,10 @@ export async function POST(request) {
       return reply(200, { ok: true });
     }
 
+    if (data.action === 'forget') {
+      await forgetIssue();
+      return reply(200, { ok: true });
+    }
     // Only for people who have said they'd like one. They aren't added until they
     // press the button themselves (api/newsletter.js), and nothing is kept here.
     if (data.action === 'invite') {
@@ -113,15 +108,21 @@ export async function POST(request) {
     const issue = { ...clean, posts };
 
     if (data.action === 'test') {
-      const message = toReader(site, issue, { email: user, confirmed: new Date().toISOString() });
+      const message = toReader(site, issue, { email: user, name: 'Zak', confirmed: new Date().toISOString() });
       await send({ ...message, subject: `Test: ${message.subject}` });
       return reply(200, { ok: true });
+    }
+    // For people who join later this month (api/newsletter.js).
+    if (data.action === 'keep') {
+      const used = new Set(clean.blocks.flatMap(({ url, urls }) => urls || url || []));
+      const joiners = await keepIssue({ ...clean, posts: posts.filter(({ url }) => used.has(url)) }, markOf(clean));
+      return reply(200, { ok: true, joiners });
     }
     if (data.action !== 'send') return refuse(400, 'Unknown action.');
 
     // The same newsletter never goes to anyone twice, even if sending it was
     // interrupted: each person's entry says which they were last sent.
-    const mark = createHash('sha256').update(JSON.stringify(clean)).digest('hex').slice(0, 20);
+    const mark = markOf(clean);
     const people = await subscribers();
     const waiting = people.filter(({ last }) => last !== mark);
     let gone = 0;

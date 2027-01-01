@@ -3,6 +3,8 @@ import { startCheck } from "../turnstile.js";
 
 const askForPass = () => fetch("/api/newsletter").then((response) => response.json());
 
+const box = "w-full min-w-0 h-[56px] px-5 text-[17px] text-white bg-white/10 border border-white/45 placeholder:text-white/65 focus:border-white focus:bg-white/15 outline-none transition-colors";
+
 /** The box for joining the newsletter (api/newsletter.js), for a dark background. */
 export default function SignUp() {
   const [state, setState] = useState({});
@@ -58,9 +60,10 @@ export default function SignUp() {
   }
   return (
     <form onSubmit={submit} onFocus={open} className="relative">
-      <div className="flex flex-col sm:flex-row gap-3">
-        <input name="email" type="email" aria-label="Your email address" placeholder="Your email address" autoComplete="email" required maxLength={254} className="w-full sm:w-auto sm:flex-1 min-w-0 h-[56px] px-5 text-[17px] text-white bg-white/10 border border-white/45 placeholder:text-white/65 focus:border-white focus:bg-white/15 outline-none transition-colors" />
-        <button disabled={state.busy} className="flex-none px-8 h-[56px] rounded-full text-[17px] font-medium bg-white text-[#0a3d8f] hover:bg-[#dbe6fb] disabled:opacity-60 transition-colors">
+      <div className="grid sm:grid-cols-[2fr_3fr] gap-3">
+        <input name="name" aria-label="Your first name, if you like" placeholder="First name (optional)" autoComplete="given-name" maxLength={30} className={box} />
+        <input name="email" type="email" aria-label="Your email address" placeholder="Your email address" autoComplete="email" required maxLength={254} className={box} />
+        <button disabled={state.busy} className="sm:justify-self-start sm:mt-1 px-8 h-[56px] rounded-full text-[17px] font-medium bg-white text-[#0a3d8f] hover:bg-[#dbe6fb] disabled:opacity-60 transition-colors">
           {state.busy ? "Sending…" : "Subscribe"}
         </button>
       </div>
@@ -73,7 +76,7 @@ export default function SignUp() {
         {state.error ? (
           <strong className="font-semibold text-white">{state.error}</strong>
         ) : (
-          <>I&apos;ll only use your address to send this newsletter. Unsubscribe in one click, at any time. <a href="/privacy" className="underline underline-offset-4">Privacy</a></>
+          <>I&apos;ll only use your details to send this newsletter. Unsubscribe in one click, at any time. <a href="/privacy" className="underline underline-offset-4">Privacy</a></>
         )}
       </p>
     </form>

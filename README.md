@@ -89,7 +89,7 @@ stored on the site.
 ## The newsletter
 
 Off until `NEWSLETTER` is `on` in Vercel. People sign up on the News page, under
-each post and at `/newsletter`, and are added once they press the button in an
+each post and at `/newsletter`, with a first name if they like, and are added once they press the button in an
 email (`api/newsletter.js`). The list is a contacts folder called "Newsletter" in
 the site's own mailbox (`build/subscribers.js`), holding an address, the date it
 was confirmed and which newsletter it was last sent. Leaving deletes the entry.
@@ -100,9 +100,14 @@ The designer there (`src/office/`) and the email are drawn by the same code,
 has been sent are kept in that browser only, and uploaded pictures travel inside
 the email.
 
+`[name]` in a newsletter becomes each reader's first name, or nothing for anyone who
+didn't give one.
+
 Each month has a template (`src/office/months.js`), with its colours in `THEMES` in
-`build/issue.js`. Its picture travels inside the email too. Invitations can also be
-sent from there, only to people who have said they'd like one: nothing is kept
+`build/issue.js`. Its picture travels inside the email too. The latest one
+is also kept in the mailbox (`build/latest-issue.js`), in a folder called
+"Newsletter - latest", and anyone who joins later that month is sent it as soon as
+they confirm. Invitations can also be sent from there, only to people who have said they'd like one: nothing is kept
 about them unless they press the button in it.
 
 It goes out ten at a time with the page open, as Microsoft allows 30 messages a

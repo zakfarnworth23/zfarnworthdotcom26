@@ -1,12 +1,14 @@
 // Signing up for the newsletter, confirming it, and leaving. Nothing is kept
 // about anyone until they have pressed the button in the email they are sent.
 import { confirmation } from '../build/email.js';
-import { addressOf, fromHere, isEmail, isPerson, passFor, passProblem, refuse, reply, returnPass, tooMany, usePass } from '../build/guard.js';
+import { addressOf, firstName, fromHere, isEmail, isPerson, passFor, passProblem, refuse, reply, returnPass, tooMany, usePass } from '../build/guard.js';
+import { issueForNow } from '../build/latest-issue.js';
 import { send } from '../build/mail.js';
 import { plainPage } from '../build/page.js';
 import { seal, unseal } from '../build/seal.js';
 import { canSendNews, HOME } from '../build/site.js';
-import { subscribe, unsubscribe } from '../build/subscribers.js';
+import { markSent, subscribe, unsubscribe } from '../build/subscribers.js';
+import { toReader } from '../build/to-reader.js';
 
 const { M365_CLIENT_SECRET: secret = '', TURNSTILE_SITE_KEY: siteKey } = process.env;
 const HOURS = 48;
@@ -16,6 +18,26 @@ const TROUBLE = "That didn't work just now. Please try again in a few minutes.";
 
 export function GET() {
   return reply(200, canSendNews ? { ready: true, pass: passFor(Date.now()), siteKey } : { ready: false });
+}
+
+// Somebody who has just joined gets this month's newsletter, if it has gone out.
+// They have joined either way, so a problem here is only written in the log.
+async function sendThisMonths(person) {
+  try {
+    const now = await issueForNow();
+    if (!now || person.last === now.mark) return false;
+    await markSent(person, now.mark);
+    try {
+      await send(toReader(HOME, now.issue, person));
+    } catch (error) {
+      await markSent(person, person.last).catch(() => {});
+      throw error;
+    }
+    return true;
+  } catch (error) {
+    console.error(error.message);
+    return false;
+  }
 }
 
 export async function POST(request) {
@@ -51,13 +73,15 @@ export async function POST(request) {
     const confirming = field('action') === 'confirm';
     const reader = unseal(field('link'), confirming ? joining : leaving);
     if (!reader) return refuse(400, confirming ? 'That link has run out. Please sign up again.' : 'That link is incomplete. Please use the one in the email.');
+    let sent = false;
     try {
-      await (confirming ? subscribe : unsubscribe)(reader.email);
+      if (confirming) sent = await sendThisMonths(await subscribe(reader.email, firstName(reader.name)));
+      else await unsubscribe(reader.email);
     } catch (error) {
       console.error(error.message);
       return refuse(502, TROUBLE);
     }
-    return reply(200, { ok: true });
+    return reply(200, { ok: true, ...(sent && { sent }) });
   }
 
   // Only automatic form fillers write in the hidden box. They're told it worked.
@@ -67,6 +91,9 @@ export async function POST(request) {
   if (problem) return refuse(400, problem);
   const email = field('email').toLowerCase();
   if (!isEmail(email)) return refuse(400, "That email address doesn't look right.");
+
+  const name = firstName(field('name'));
+  if (field('name') && !name) return refuse(400, "That first name doesn't look right. Use letters only, or leave it blank.");
 
   const address = addressOf(request);
   try {
@@ -82,7 +109,7 @@ export async function POST(request) {
   }
 
   usePass(pass);
-  const link = `${HOME}/newsletter?confirm=${seal({ email }, { ...joining, until: Date.now() + HOURS * 3_600_000 })}`;
+  const link = `${HOME}/newsletter?confirm=${seal({ email, ...(name && { name }) }, { ...joining, until: Date.now() + HOURS * 3_600_000 })}`;
   try {
     await send({ to: { email }, ...confirmation({ link }), automatic: true });
   } catch (error) {

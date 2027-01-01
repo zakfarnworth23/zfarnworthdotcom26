@@ -1,7 +1,7 @@
 import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, GripVertical, Plus } from "lucide-react";
 import { PHONE } from "../../build/email.js";
-import { around, blockRow, endRow, safeLink, THEMES, topRow } from "../../build/issue.js";
+import { around, blockRow, endRow, NAME, safeLink, THEMES, topRow } from "../../build/issue.js";
 import { copyOf, KINDS, kindOf, newBlock, STARTS } from "./blocks.js";
 import Gallery from "./Gallery.jsx";
 import { months } from "./months.js";
@@ -94,6 +94,15 @@ function Tools({ block, onCopy, onDelete, onLinked }) {
     if (!words || place.collapsed) return setLink({ hint: "Choose the words first" });
     setLink({ place, words, href: inside ? inside.getAttribute("href") : "", had: Boolean(inside) });
   };
+  // Goes in where the cursor is, with a space before it if it needs one.
+  const addName = () => {
+    const now = window.getSelection();
+    const spot = now.rangeCount ? now.getRangeAt(0) : null;
+    const words = (spot?.startContainer.nodeType === 1 ? spot.startContainer : spot?.startContainer.parentElement)?.closest(`[data-block="${block.id}"] [data-edit]`);
+    if (!words) return;
+    const before = spot.startContainer.nodeType === 3 ? spot.startContainer.data.slice(0, spot.startOffset) : "";
+    document.execCommand("insertText", false, `${/\S$/.test(before) ? " " : ""}${NAME}`);
+  };
   const finish = (event) => {
     event.preventDefault();
     const href = link.href.trim() && safeLink(link.href);
@@ -121,6 +130,7 @@ function Tools({ block, onCopy, onDelete, onLinked }) {
           {FORMATS.formatBold.includes(block.type) && <button onMouseDown={stay} onClick={() => document.execCommand("bold")} aria-label="Bold" className={`${button} font-bold`}>B</button>}
           {FORMATS.formatItalic.includes(block.type) && <button onMouseDown={stay} onClick={() => document.execCommand("italic")} aria-label="Italic" className={`${button} italic font-serif`}>I</button>}
           {typing && block.type !== "button" && <button onMouseDown={stay} onClick={startLink} className={button}>{link?.hint || "Link"}</button>}
+          {typing && block.type !== "button" && <button onMouseDown={stay} onClick={addName} title="Each person's first name goes here. Anyone without one just isn't named." className={button}>Name</button>}
           <span className="hidden lg:flex items-center">
             {typing && block.type !== "button" && <span className="mx-1 w-px h-5 bg-white/30" />}
             <button onClick={onCopy} className={button}>Copy</button>
