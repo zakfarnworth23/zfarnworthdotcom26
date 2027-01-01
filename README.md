@@ -96,8 +96,8 @@ was confirmed and which newsletter it was last sent. Leaving deletes the entry.
 
 It is written at `stage.farnworth.org.uk/office`, after signing in as `LETTER_USER` (`api/office.js`).
 The designer there (`src/office/`) and the email are drawn by the same code,
-`build/issue.js`, which also checks what comes from the browser. The draft and what
-has been sent are kept in that browser only, and uploaded pictures travel inside
+`build/issue.js`, which also checks what comes from the browser. Newsletters that
+are saved or sent are kept in that browser only, and uploaded pictures travel inside
 the email.
 
 `[name]` in a newsletter becomes each reader's first name, or nothing for anyone who

@@ -125,9 +125,9 @@ export default function Style({ block, posts, theme, onChange }) {
 }
 
 /** What people see in their inbox. `usual` is the subject used if none is typed. */
-export const Inbox = ({ issue, usual, onChange }) => (
+export const Inbox = ({ issue, usual, first, onChange }) => (
   <div className="space-y-5">
     <Typed name="Subject of the email" value={issue.subject} onChange={(subject) => onChange({ subject })} maxLength={150} placeholder={usual} />
-    <Typed name="Line shown beside it" value={issue.preview} onChange={(preview) => onChange({ preview })} maxLength={150} hint="What people see in their inbox before they open it." />
+    <Typed name="Line shown beside it" value={issue.preview} onChange={(preview) => onChange({ preview })} maxLength={150} placeholder={first} hint="Leave either one empty to use the newsletter's own words." />
   </div>
 );

@@ -169,6 +169,7 @@ export function covering({ name }) {
 <p style="margin:0;">Kind regards,<br><strong>Zak Farnworth</strong></p>`,
           'padding-top:20px;padding-bottom:44px;font-size:17px;line-height:1.6;'
         ),
+        officeRow(),
         row('You can answer by replying to this email.', 'background:#000000;color:#a1a1a6;padding-top:28px;padding-bottom:22px;font-size:14px;'),
       ],
     }),

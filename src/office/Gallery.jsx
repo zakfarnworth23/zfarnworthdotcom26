@@ -50,7 +50,7 @@ export default forwardRef(function Gallery({ months, posts, onUse }, ref) {
         <div className="flex-none flex items-start justify-between gap-4 pl-5 sm:pl-8 pr-3 sm:pr-5 pt-5 sm:pt-7 pb-4">
           <div>
             <h2 id="months" className="text-[28px] sm:text-[36px] leading-none font-semibold tracking-[-0.045em]">Twelve months.</h2>
-            <p role="status" className="mt-2.5 text-[15px] text-apple-subtext">{problem ? "That one didn't load. Please try again." : "Your newest posts drop in. It replaces what you have, and Undo brings that back."}</p>
+            <p role="status" className="mt-2.5 text-[15px] text-apple-subtext">{problem ? "That one didn't load. Please try again." : "Your newest posts drop in. What you were working on is kept under Newsletters."}</p>
           </div>
           <button type="button" onClick={() => box.current.close()} aria-label="Close" className="flex-none w-11 h-11 grid place-items-center rounded-full hover:bg-black/[0.06] dark:hover:bg-white/10"><X className="w-6 h-6" /></button>
         </div>
