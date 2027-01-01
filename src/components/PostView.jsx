@@ -48,9 +48,10 @@ const ruled = "pb-4 border-b border-apple-text/40 font-semibold tracking-[-0.025
 
 /**
  * A whole post: title, date, summary, cover picture, design blocks, then share
- * links and related posts. The Storyblok editor shows it with `preview`.
+ * links and related posts. The Storyblok editor shows it with `preview`, and with
+ * `series` as { name, parts }, drafts included.
  */
-export default function PostView({ story, preview = false }) {
+export default function PostView({ story, preview = false, series = null }) {
   const { content } = story;
   const type = postType(story);
   const link = readLink(content.link);
@@ -74,9 +75,9 @@ export default function PostView({ story, preview = false }) {
   const category = categories[content.category];
   const title = content.title || story.name;
   const href = `/${story.full_slug}`;
-  const seriesName = seriesNames[content.series];
+  const seriesName = series?.name || seriesNames[content.series];
   // In the editor, this may not be among the posts on the site yet.
-  const parts = seriesName ? partsOf(posts, content.series, { href, title, series: { value: content.series, at: date || "9" } }) : [];
+  const parts = seriesName ? partsOf(series?.parts || posts, content.series, { href, title, series: { value: content.series, at: date || story.created_at || "9" } }) : [];
   const at = parts.findIndex((part) => part.href === href);
   const more = related(href, type, content.category, seriesName && content.series);
 

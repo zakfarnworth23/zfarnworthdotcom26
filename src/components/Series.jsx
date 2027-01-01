@@ -23,12 +23,12 @@ export function SeriesParts({ name, parts, at }) {
       <ol className="mt-5 sm:mt-7 border-b border-apple-border">
         {parts.map((part, i) => {
           const here = i === at;
-          const label = here ? "You’re here" : comingSoon(part.opens) || "Read";
+          const label = here ? "You’re here" : comingSoon(part.opens) || (part.draft ? "Draft" : "Read");
           const row = (
             <>
               <span className="tabular-nums text-apple-subtext">{i + 1}</span>
               <span className={`min-w-0 break-words ${here ? "font-semibold" : "group-hover:underline decoration-1 underline-offset-4"}`}>{part.title}</span>
-              <span className={`text-[14px] font-medium ${label === "Coming soon" ? "text-apple-subtext" : "text-apple-blue"}`}>{label}</span>
+              <span className={`text-[14px] font-medium ${["Coming soon", "Draft"].includes(label) ? "text-apple-subtext" : "text-apple-blue"}`}>{label}</span>
             </>
           );
           const look = "group grid grid-cols-[2rem_minmax(0,1fr)_auto] items-baseline gap-x-2 sm:gap-x-4 py-4 text-[17px] sm:text-[18px] leading-snug";
