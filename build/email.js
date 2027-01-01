@@ -22,6 +22,19 @@ export const office = (aside = '') =>
     'padding-top:28px;'
   );
 
+export const OFFICE_PICTURE = '/email/office.jpg';
+/**
+ * A quiet way into the Office page, above the end of an email. `from` is the
+ * site that has the picture.
+ */
+export const officeRow = (from = SITE) => {
+  const page = `${SITE}/office-of-zak-farnworth`;
+  return row(
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td class="half" width="40%" valign="middle" style="padding:0 26px 0 0;"><a href="${page}"><img src="${from}${OFFICE_PICTURE}" width="215" alt="A desk by a window, with Bolton outside" style="display:block;width:100%;height:auto;border:0;"></a></td><td class="half" valign="middle" style="padding:0;${FONT};color:#ffffff;"><div style="font-size:22px;line-height:1.15;font-weight:600;letter-spacing:-0.03em;">Step into the office.</div><div style="padding-top:8px;font-size:15px;line-height:1.5;color:#d6ccc7;">A home office in Bolton, and the name I put on my projects, films and writing.</div><div style="padding-top:10px;font-size:15px;">${link(page, 'Come in', 'color:#ffffff;text-decoration:underline;')}</div></td></tr></table>`,
+    'background:#1a0d09;padding-top:30px;padding-bottom:30px;'
+  );
+};
+
 // What changes on a phone. The newsletter designer uses these too.
 export const PHONE =
   '.pad{padding-left:24px!important;padding-right:24px!important}.big{font-size:42px!important}.half{display:block!important;width:100%!important;padding:0 0 26px!important}.hl{font-size:44px!important}.hm{font-size:37px!important}';
@@ -71,7 +84,7 @@ ${summary && post.summary ? `<div style="padding-top:10px;font-size:17px;line-he
  * nothing they typed except a plain first name, so the form can't be used to
  * send someone else's words to a stranger from this address.
  */
-export function thanks({ name }, posts = []) {
+export function thanks({ name }, posts = [], from) {
   const first = name.split(/\s+/)[0];
   const known = /^[\p{L}'’-]{2,20}$/u.test(first) ? escape(first) : '';
   const [lead, ...others] = posts.slice(0, 3);
@@ -105,6 +118,7 @@ export function thanks({ name }, posts = []) {
     );
   }
   rows.push(
+    officeRow(from),
     row(
       'You’re getting this because someone used your email address on my website’s contact form. If that wasn’t you, you can ignore it.',
       'background:#000000;color:#a1a1a6;padding-top:32px;padding-bottom:24px;font-size:14px;line-height:1.5;'
@@ -162,7 +176,7 @@ export function covering({ name }) {
 }
 
 /** Asks someone to confirm that they want the newsletter. */
-export function confirmation({ link: href }) {
+export function confirmation({ link: href, from }) {
   return {
     subject: 'Please confirm: Zak Farnworth’s newsletter',
     html: layout({
@@ -174,6 +188,7 @@ export function confirmation({ link: href }) {
         row('Someone asked for my newsletter to be sent to this address. Press the button to say yes.', 'padding-top:20px;padding-bottom:28px;font-size:18px;line-height:1.55;'),
         row(pill(href, 'Yes, subscribe me'), 'padding-bottom:26px;'),
         row('If it wasn’t you, do nothing. Your address isn’t kept, and the button stops working in 48 hours.', 'padding-bottom:44px;font-size:14px;line-height:1.55;color:#6e6e73;'),
+        officeRow(from),
         row(`${link(`${SITE}/privacy`, 'Privacy', 'color:#ffffff;')}`, 'background:#000000;padding-top:28px;padding-bottom:22px;font-size:14px;'),
       ],
     }),
@@ -181,7 +196,7 @@ export function confirmation({ link: href }) {
 }
 
 /** Asks someone Zak knows whether they'd like the newsletter. Sent once. */
-export function invitation({ link: href, line }) {
+export function invitation({ link: href, line, from }) {
   return {
     subject: 'An invitation from Zak Farnworth',
     html: layout({
@@ -194,6 +209,7 @@ export function invitation({ link: href, line }) {
         row('I send a newsletter with my latest projects and news, once a month at most. If you’d like it, press the button.', 'padding-top:20px;padding-bottom:28px;font-size:18px;line-height:1.55;'),
         row(pill(href, 'Yes, subscribe me'), 'padding-bottom:26px;'),
         row('You’re getting this because you told me you’d like to hear about it. If you’ve changed your mind, do nothing: you won’t be added, and your address isn’t kept. The button stops working in 14 days.', 'padding-bottom:44px;font-size:14px;line-height:1.55;color:#6e6e73;'),
+        officeRow(from),
         row(`${link(`${SITE}/privacy`, 'Privacy', 'color:#ffffff;')}<br>From the ${link(`${SITE}/office-of-zak-farnworth`, 'Office of Zak Farnworth', 'color:#ffffff;')}, contact@farnworth.org.uk`, 'background:#000000;color:#a1a1a6;padding-top:28px;padding-bottom:22px;font-size:14px;line-height:1.75;'),
       ],
     }),

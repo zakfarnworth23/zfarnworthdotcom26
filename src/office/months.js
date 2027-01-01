@@ -57,7 +57,7 @@ function make(key, posts, picture) {
   const add = (type, more) => blocks.push(newBlock(type, { blocks, posts }, more));
   add("picture", { src: picture, alt: name, wide: true, space: "none", ground });
   add("heading", { words: say(heading), ground: top, space: "none" });
-  add("text", { words: say("Here’s what I’ve been working on, and a few things worth a look."), ground: top });
+  add("text", { words: say("Hello [name],\n\nHere’s what I’ve been working on, and a few things worth a look."), ground: top });
   layouts[layout](add, { posts, ground });
   return { subject: "", preview: "", theme: key, blocks };
 }

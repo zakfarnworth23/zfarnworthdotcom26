@@ -1,13 +1,13 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { around, blockRow, topRow } from "../../build/issue.js";
+import { around, blockRow, personal, topRow } from "../../build/issue.js";
 
 const table = (rows) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tbody>${rows}</tbody></table>`;
 
 /** A small look at a month, drawn as the newsletter itself. */
 const Small = ({ month, posts }) => {
   const html = useMemo(() => {
-    const { theme, blocks } = month.show();
+    const { theme, blocks } = personal(month.show());
     return table(topRow(undefined, theme) + blocks.map((block, at) => blockRow(block, posts, { theme, ...around(blocks, at) })).join(""));
   }, [month, posts]);
   return (

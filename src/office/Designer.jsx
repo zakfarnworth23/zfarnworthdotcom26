@@ -1,7 +1,7 @@
 import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, GripVertical, Plus } from "lucide-react";
-import { PHONE } from "../../build/email.js";
-import { around, blockRow, endRow, safeLink, THEMES, topRow } from "../../build/issue.js";
+import { officeRow, PHONE } from "../../build/email.js";
+import { around, blockRow, endRow, NAME, safeLink, THEMES, topRow } from "../../build/issue.js";
 import { copyOf, KINDS, kindOf, newBlock, STARTS } from "./blocks.js";
 import Gallery from "./Gallery.jsx";
 import { months } from "./months.js";
@@ -13,7 +13,7 @@ import { readWords } from "./words.js";
 const scoped = (name) => PHONE.replace(/([^{}]+)\{/g, `${name} $1{`);
 const phoneRules = `${scoped(".as-phone")}@media (max-width:560px){${scoped(".newsletter-page")}}`;
 const table = (rows) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tbody>${rows}</tbody></table>`;
-const fixedEnd = table(endRow({ confirmed: Date.now() }));
+const fixedEnd = table(officeRow("") + endRow({ confirmed: Date.now() }));
 const DARK = Object.fromEntries(Object.entries(THEMES).map(([name, { dark }]) => [name, dark]));
 const FORMATS = { formatBold: ["text", "quote"], formatItalic: ["heading", "text", "quote"] };
 const canType = (type) => ["heading", "text", "quote", "button"].includes(type);
@@ -94,6 +94,15 @@ function Tools({ block, onCopy, onDelete, onLinked }) {
     if (!words || place.collapsed) return setLink({ hint: "Choose the words first" });
     setLink({ place, words, href: inside ? inside.getAttribute("href") : "", had: Boolean(inside) });
   };
+  // Goes in where the cursor is, with a space before it if it needs one.
+  const addName = () => {
+    const now = window.getSelection();
+    const spot = now.rangeCount ? now.getRangeAt(0) : null;
+    const words = (spot?.startContainer.nodeType === 1 ? spot.startContainer : spot?.startContainer.parentElement)?.closest(`[data-block="${block.id}"] [data-edit]`);
+    if (!words) return;
+    const before = spot.startContainer.nodeType === 3 ? spot.startContainer.data.slice(0, spot.startOffset) : "";
+    document.execCommand("insertText", false, `${/\S$/.test(before) ? " " : ""}${NAME}`);
+  };
   const finish = (event) => {
     event.preventDefault();
     const href = link.href.trim() && safeLink(link.href);
@@ -121,6 +130,7 @@ function Tools({ block, onCopy, onDelete, onLinked }) {
           {FORMATS.formatBold.includes(block.type) && <button onMouseDown={stay} onClick={() => document.execCommand("bold")} aria-label="Bold" className={`${button} font-bold`}>B</button>}
           {FORMATS.formatItalic.includes(block.type) && <button onMouseDown={stay} onClick={() => document.execCommand("italic")} aria-label="Italic" className={`${button} italic font-serif`}>I</button>}
           {typing && block.type !== "button" && <button onMouseDown={stay} onClick={startLink} className={button}>{link?.hint || "Link"}</button>}
+          {typing && block.type !== "button" && <button onMouseDown={stay} onClick={addName} title="Each person's first name goes here. Anyone without one just isn't named." className={button}>Name</button>}
           <span className="hidden lg:flex items-center">
             {typing && block.type !== "button" && <span className="mx-1 w-px h-5 bg-white/30" />}
             <button onClick={onCopy} className={button}>Copy</button>
@@ -348,7 +358,7 @@ export default function Designer({ issue, usual, posts, last, size, busy, onChan
             ))}
             {at === issue.blocks.length && <Landing />}
             {!issue.blocks.length && <p className="px-10 py-20 text-center text-[17px] text-[#6e6e73]">Add a block to begin.</p>}
-            <div title="Always here, as the law asks for it" dangerouslySetInnerHTML={{ __html: fixedEnd }} onClick={(event) => event.preventDefault()} />
+            <div title="Always at the end: the way to your office, and what the law asks for" dangerouslySetInnerHTML={{ __html: fixedEnd }} onClick={(event) => event.preventDefault()} />
           </div>
         </div>
       </div>

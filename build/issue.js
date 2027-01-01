@@ -1,7 +1,7 @@
 // A newsletter, as blocks. The designer (src/office/) and the email itself are
 // both drawn from here, so that they match. Nothing in a block is ever HTML:
 // words are kept as pieces, { text, bold, italic, href }, and written out safely.
-import { escape, FONT, layout, link, office, row, story } from './email.js';
+import { escape, FONT, layout, link, office, officeRow, row, story } from './email.js';
 
 const SITE = 'https://www.farnworth.org.uk';
 export const MOST_PICTURES = 1_600_000; // characters, for all of them together
@@ -144,8 +144,40 @@ export const endRow = ({ confirmed, leave = '#' }) =>
     'background:#000000;color:#a1a1a6;padding-top:32px;padding-bottom:24px;font-size:14px;line-height:1.75;'
   );
 
+/** Where a reader's first name goes, in the words of a newsletter. */
+export const NAME = '[name]';
+// Without a name, "Hello [name]," becomes "Hello," and "[name], hello" "Hello".
+function fillIn(pieces, name) {
+  if (!pieces.some(({ text }) => text.includes(NAME))) return pieces;
+  if (name) return pieces.map((piece) => ({ ...piece, text: piece.text.replaceAll(NAME, name) }));
+  const filled = pieces.map((piece) => ({ ...piece }));
+  filled.forEach((piece, at) => {
+    while (piece.text.includes(NAME)) {
+      const where = piece.text.indexOf(NAME);
+      const before = piece.text.slice(0, where);
+      let after = piece.text.slice(where + NAME.length);
+      const opens = /(^|\n)$/.test(before) && (before || at === 0);
+      if (opens) after = after.replace(/^[,\s]*(\p{L}?)/u, (_, letter) => letter.toUpperCase());
+      piece.text = before.replace(/ $/, '') + after;
+      // The space may belong to the piece before, such as when the name is bold.
+      if (!before && at) filled[at - 1].text = filled[at - 1].text.replace(/ $/, '');
+    }
+  });
+  return filled.filter(({ text }) => text);
+}
+const inWords = (text, name) => fillIn([{ text }], name).map((piece) => piece.text).join('');
+
+/** A newsletter for someone with this first name, or with none. */
+export const personal = (issue, name) => ({
+  ...issue,
+  subject: inWords(issue.subject || '', name) || 'News from Zak Farnworth',
+  preview: inWords(issue.preview || '', name),
+  blocks: issue.blocks.map((block) => (block.words ? { ...block, words: fillIn(block.words, name) } : block)),
+});
+
 /** The whole email. Uploaded pictures go along with it, as `attachments`. */
-export function newsletter({ subject, preview, theme, blocks, posts, confirmed, leave, date }) {
+export function newsletter({ posts, confirmed, leave, date, name, from, ...issue }) {
+  const { subject, preview, theme, blocks } = personal(issue, name);
   const attachments = [];
   const source = (src) => {
     const [, type, data] = /^data:(image\/(?:jpeg|png));base64,(.*)$/s.exec(src) || [];
@@ -156,7 +188,7 @@ export function newsletter({ subject, preview, theme, blocks, posts, confirmed, 
     attachments.push({ name: `picture-${attachments.length + 1}.${type === 'image/png' ? 'png' : 'jpg'}`, type, data, cid });
     return `cid:${cid}`;
   };
-  const rows = [topRow(date, theme), ...blocks.map((block, at) => blockRow(block, posts, { source, theme, ...around(blocks, at) })), endRow({ confirmed, leave })];
+  const rows = [topRow(date, theme), ...blocks.map((block, at) => blockRow(block, posts, { source, theme, ...around(blocks, at) })), officeRow(from), endRow({ confirmed, leave })];
   return { subject, html: layout({ preview: escape(preview || ''), title: escape(subject), rows }), attachments };
 }
 

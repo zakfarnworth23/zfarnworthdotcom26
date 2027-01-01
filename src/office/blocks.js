@@ -39,7 +39,7 @@ export const STARTS = {
     make: (posts) => {
       const blocks = [
         newBlock("heading", {}, { words: say(`My ${month()} news.`), size: "large" }),
-        newBlock("text", {}, { words: say("Hello, and here’s what I’ve been up to.") }),
+        newBlock("text", {}, { words: say("Hello [name],\n\nHere’s what I’ve been up to.") }),
       ];
       const add = (type) => blocks.push(newBlock(type, { blocks, posts }));
       if (posts.length) add("post");
@@ -53,7 +53,7 @@ export const STARTS = {
       subject: "",
       preview: "",
       blocks: [
-        newBlock("heading", {}, { words: say("Hello."), size: "large" }),
+        newBlock("heading", {}, { words: say("Hello [name]."), size: "large" }),
         newBlock("text", {}, { words: say("A few words from me.\n\nZak"), size: "large" }),
       ],
     }),

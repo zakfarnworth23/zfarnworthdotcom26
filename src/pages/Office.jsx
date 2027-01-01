@@ -67,21 +67,21 @@ function download(name, data) {
 
 function Subscribers({ list, onRemove }) {
   const [find, setFind] = useState("");
-  const shown = list.filter(({ email }) => email.includes(find.trim().toLowerCase()));
+  const shown = list.filter(({ email, name }) => `${name || ""} ${email}`.toLowerCase().includes(find.trim().toLowerCase()));
   return (
     <section>
       <div className="flex items-baseline justify-between gap-4">
         <h1 className="text-[36px] sm:text-[44px] font-semibold tracking-[-0.045em]">Subscribers.</h1>
         <span className="text-[15px] text-apple-subtext">{people(list.length)}</span>
       </div>
-      {list.length > 5 && <input value={find} onChange={(event) => setFind(event.target.value)} type="search" aria-label="Find a subscriber" placeholder="Find an address" className="mt-4 w-full h-11 px-4 rounded-full text-[15px] bg-apple-bg border border-apple-border outline-none focus:border-apple-blue" />}
+      {list.length > 5 && <input value={find} onChange={(event) => setFind(event.target.value)} type="search" aria-label="Find a subscriber" placeholder="Find someone" className="mt-4 w-full h-11 px-4 rounded-full text-[15px] bg-apple-bg border border-apple-border outline-none focus:border-apple-blue" />}
       {!list.length && <p className="mt-3 text-[15px] text-apple-subtext">Nobody yet. People appear here once they have confirmed.</p>}
       <ul className="mt-3">
         {shown.map((person) => (
           <li key={person.email} className="py-3 border-t border-apple-border first:border-0 flex items-center justify-between gap-4">
-            <span className="min-w-0 text-[15.5px] break-words">{person.email}<span className="block text-[13.5px] text-apple-subtext">Confirmed {day(person.confirmed)}</span></span>
+            <span className="min-w-0 text-[15.5px] break-words">{person.name && <strong className="font-semibold">{person.name}, </strong>}{person.email}<span className="block text-[13.5px] text-apple-subtext">Confirmed {day(person.confirmed)}</span></span>
             <span className="flex-none flex gap-4 text-[14.5px] font-medium">
-              <button onClick={() => download("newsletter-details.json", { email: person.email, confirmed: person.confirmed, agreedTo: "Zak Farnworth's newsletter: latest projects and news by email, once a month at most.", keptIn: "Microsoft 365 mailbox of contact@farnworth.org.uk" })} aria-label={`Download what is held about ${person.email}`} className="min-h-[44px] text-apple-blue hover:underline underline-offset-4">Copy</button>
+              <button onClick={() => download("newsletter-details.json", { email: person.email, ...(person.name && { firstName: person.name }), confirmed: person.confirmed, agreedTo: "Zak Farnworth's newsletter: latest projects and news by email, once a month at most.", keptIn: "Microsoft 365 mailbox of contact@farnworth.org.uk" })} aria-label={`Download what is held about ${person.email}`} className="min-h-[44px] text-apple-blue hover:underline underline-offset-4">Copy</button>
               <button onClick={() => onRemove(person.email)} aria-label={`Remove ${person.email}`} className="min-h-[44px] text-[#c5221f] dark:text-[#ff6b63] hover:underline underline-offset-4">Remove</button>
             </span>
           </li>
@@ -92,12 +92,29 @@ function Subscribers({ list, onRemove }) {
 }
 
 /** What has gone out, from this browser. */
-function Sent({ list, posts, onUse }) {
+function Sent({ list, posts, onUse, joiners, onJoiners }) {
   const [open, setOpen] = useState(null);
+  const [state, setState] = useState({});
+  const [newest] = list;
+  const sameMonth = newest && new Date(newest.date).toISOString().slice(0, 7) === new Date().toISOString().slice(0, 7);
+  const change = async (...what) => {
+    setState({ busy: true });
+    setState({ error: await onJoiners(...what) });
+  };
   return (
     <section>
       <h1 className="text-[36px] sm:text-[44px] font-semibold tracking-[-0.045em]">Sent.</h1>
       <p className="mt-2 text-[15px] text-apple-subtext">{list.length ? "Newsletters you've sent from this browser. Who they went to isn't kept here." : "Nothing yet. What you send from this browser is kept here, to read again or start from."}</p>
+      {(joiners || sameMonth) && (
+        <div className="mt-6 p-5 sm:p-6 rounded-2xl bg-apple-bg flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+          <p className="max-w-[32em] text-[15.5px] leading-normal text-apple-subtext">
+            <strong className="block font-semibold text-apple-text">People who join this month {joiners ? "get this straight away" : "don't get a newsletter until next month"}</strong>
+            {joiners ? `“${joiners.subject}” is sent as soon as they confirm.` : `Would you like them to get “${newest.issue.subject}” as soon as they confirm?`}
+            {state.error && <span role="alert" className="block mt-1 text-[#c5221f] dark:text-[#ff6b63]">{state.error}</span>}
+          </p>
+          <button onClick={() => (joiners ? change("forget") : change("keep", newest.issue))} disabled={state.busy} className={`${plain} h-11 px-5 text-[15px]`}>{state.busy ? "One moment…" : joiners ? "Stop sending it" : "Send it to them"}</button>
+        </div>
+      )}
       <ul className="mt-5">
         {list.map((one, at) => (
           <li key={one.date} className="py-4 border-t border-apple-border">
@@ -117,7 +134,7 @@ function Sent({ list, posts, onUse }) {
 }
 // Pictures that went inside the email are put back in place to read it here.
 function readable({ issue, date }, posts) {
-  const { html, attachments } = newsletter({ ...issue, posts, confirmed: date, date: new Date(date) });
+  const { html, attachments } = newsletter({ ...issue, posts, from: window.location.origin, confirmed: date, date: new Date(date) });
   return attachments.reduce((page, { cid, type, data }) => page.replaceAll(`cid:${cid}`, `data:${type};base64,${data}`), html).replace("<head>", '<head><base target="_blank">');
 }
 
@@ -191,6 +208,14 @@ export default function Office() {
     setState({ busy: "test" });
     if (await attempt(() => ask("test", { issue: ready }))) setState({ said: `A test is on its way to ${office.user}.` });
   };
+  // Returns what went wrong, if anything did.
+  const setJoiners = async (action, issue) => {
+    const answer = await ask(action, { issue }).catch(() => null);
+    if (answer?.signIn) setState({ signIn: true });
+    if (!answer?.ok) return answer?.error || "That didn't work. Check your connection and try again.";
+    setOffice((now) => ({ ...now, joiners: answer.joiners || null }));
+    return null;
+  };
   const sendAll = async () => {
     sure.current.close();
     sending.current = true;
@@ -205,7 +230,9 @@ export default function Office() {
         const next = [{ date: Date.now(), count: answer.total - missed, issue: ready }, ...past].slice(0, 12);
         setPast(next);
         keep("sent", next);
-        setState({ sent: answer.total - missed, missed });
+        // For anyone who joins later this month.
+        const problem = await setJoiners("keep", ready);
+        setState({ sent: answer.total - missed, missed, problem });
         break;
       }
       // Microsoft sends at most 30 a minute.
@@ -237,7 +264,7 @@ export default function Office() {
   if (state.sent !== undefined) {
     return (
       <Card title="On its way.">
-        <p role="status" className={note}>Your newsletter has gone to {people(state.sent)}.{state.missed ? ` Microsoft wouldn't take ${state.missed} of the addresses.` : ""}</p>
+        <p role="status" className={note}>Your newsletter has gone to {people(state.sent)}.{state.missed ? ` Microsoft wouldn't take ${state.missed} of the addresses.` : ""} {state.problem ? "It couldn't be kept for people who join later this month. You can try again under Sent." : "Anyone who joins later this month gets it as soon as they confirm."}</p>
         <button onClick={() => { start(STARTS.latest.make(office.posts)); setState({}); }} className={`${plain} mt-8 px-7 min-h-[52px] text-[17px]`}>Design another</button>
       </Card>
     );
@@ -279,7 +306,7 @@ export default function Office() {
       ) : (
         <main className="flex-1 min-h-0 overflow-y-auto">
           <div className="max-w-[820px] mx-auto px-4 sm:px-8 py-9 sm:py-14">
-            {view === "people" ? <><Subscribers list={office.people} onRemove={remove} /><div className="mt-14"><Invite join={office.join} onInvite={invite} /></div></> : <Sent list={past} posts={office.posts} onUse={useAgain} />}
+            {view === "people" ? <><Subscribers list={office.people} onRemove={remove} /><div className="mt-14"><Invite join={office.join} onInvite={invite} /></div></> : <Sent list={past} posts={office.posts} onUse={useAgain} joiners={office.joiners} onJoiners={setJoiners} />}
           </div>
         </main>
       )}

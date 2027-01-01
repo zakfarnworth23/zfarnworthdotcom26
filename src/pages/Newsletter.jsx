@@ -27,7 +27,7 @@ export default function Newsletter() {
     setError("");
     const answer = await act(action);
     setBusy(false);
-    if (answer.ok) setStep(next);
+    if (answer.ok) setStep(answer.sent ? "both" : next);
     else setError(answer.error || "That didn't work. Please try again.");
   };
   // One press in the email is enough to leave.
@@ -41,6 +41,7 @@ export default function Newsletter() {
     join: ["Keep in touch.", "My latest projects and news by email, once a month at most."],
     // A press here, as some email systems open every link by themselves.
     confirm: ["One last press.", "Press the button and the newsletter is yours."],
+    both: ["You're in.", "Thank you. This month's newsletter is on its way to you now, and you can leave at any time from the link at the bottom of it."],
     joined: ["You're in.", "Thank you. The next newsletter will come to your inbox, and you can leave at any time from the link at the bottom of it."],
     leaving: [error ? "Not yet." : "One moment.", error ? "" : "Taking you off the list."],
     left: ["You've left.", "Your address has been deleted, and you won't get any more. Thank you for reading."],
@@ -56,7 +57,7 @@ export default function Newsletter() {
           {step === "confirm" && <button onClick={() => run("confirm", "joined")} disabled={busy} className={button}>{busy ? "One moment…" : "Confirm"}</button>}
           {error && <p role="alert" className="mt-7 text-[18px] font-semibold">{error}</p>}
           {step === "leaving" && error && <button onClick={() => run("leave", "left")} disabled={busy} className={button}>Try again</button>}
-          {(step === "joined" || step === "left") && <a href="/news" className={button}>See the latest news</a>}
+          {(step === "joined" || step === "both" || step === "left") && <a href="/news" className={button}>See the latest news</a>}
         </div>
       </main>
     </Layout>

@@ -18,7 +18,7 @@ export default function Privacy() {
                 <h2>The newsletter</h2>
                 <p>
                   If you sign up, I send you an email first and only add you once you press the button in it. I then keep
-                  your email address, the date you confirmed, and which newsletter you were last sent. I use them to send
+                  your email address, your first name if you gave one, the date you confirmed, and which newsletter you were last sent. I use them to send
                   you the newsletter and nothing else, and I don&apos;t track whether you open it.
                 </p>
                 <p>
