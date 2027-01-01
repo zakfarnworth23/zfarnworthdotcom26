@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
-import { GROUNDS, seriesNames, THEMES } from "../../build/issue.js";
+import { buttonColours, GROUNDS, SAYINGS, SHOWN, seriesNames, shows, THEMES, usualShape, usualWords } from "../../build/issue.js";
+import { ChevronDown } from "lucide-react";
 import { plain } from "../letter/Shell.jsx";
 import { kindOf } from "./blocks.js";
 import { readPicture } from "./pictures.js";
@@ -80,6 +81,57 @@ function Picture({ block, posts, onChange }) {
   );
 }
 
+// Which parts of a post or series to show. Each one is on or off.
+const PARTS = { picture: "Picture", label: "Small heading", series: "Series label", summary: "Summary", date: "Date", list: "List of parts", numbers: "Numbers", button: "Button" };
+const Shown = ({ block, onChange }) => (
+  <div role="group" aria-label="What to show">
+    <span className={label}>What to show</span>
+    <div className="mt-2 flex flex-wrap gap-2">
+      {Object.keys(SHOWN[block.type]).map((part) => {
+        const on = shows(block, part);
+        return <button key={part} type="button" aria-pressed={on} onClick={() => onChange({ show: { ...block.show, [part]: !on } })} className={`min-h-[36px] px-3.5 rounded-full border text-[14px] font-medium transition-colors ${on ? "bg-[#0066cc] border-[#0066cc] text-white" : "border-apple-border text-apple-subtext hover:text-apple-text"}`}>{PARTS[part]}</button>;
+      })}
+    </div>
+  </div>
+);
+
+/** Settings that stay folded away until they are wanted. */
+const More = ({ name, children }) => (
+  <details className="group border-t border-apple-border pt-1">
+    <summary className="flex items-center justify-between min-h-[44px] cursor-pointer list-none [&::-webkit-details-marker]:hidden text-[15px] font-medium">{name}<ChevronDown aria-hidden="true" className="w-4 h-4 text-apple-subtext transition-transform group-open:rotate-180" /></summary>
+    <div className="pt-2 pb-3 space-y-5">{children}</div>
+  </details>
+);
+
+/** How a button looks, in any block that has one. */
+function Button({ block, posts, theme, onChange }) {
+  const { type, button = {} } = block;
+  const set = (part) => onChange({ button: { ...button, ...part } });
+  const look = button.look || "solid";
+  const colours = buttonColours(block, theme);
+  const colour = colours[button.colour] ? button.colour : "auto";
+  return (
+    <>
+      {type !== "button" && <Typed name="What it says" value={button.words} onChange={(words) => set({ words })} maxLength={60} placeholder={usualWords(block, posts)} />}
+      {type === "series" && <Choice name="Where it goes" options={{ first: "Part 1", newest: "Newest", link: "A link" }} value={block.to} onChange={(to) => onChange({ to })} />}
+      {(type === "post" || (type === "series" && block.to === "link")) && <Typed name={type === "post" ? "Where it goes" : "The link"} value={button.href} onChange={(href) => set({ href })} inputMode="url" placeholder={type === "post" ? "To the post" : "https://"} />}
+      <Choice name="Style" options={{ solid: "Solid", outline: "Outline", link: "Plain" }} value={look} onChange={(next) => set({ look: next })} />
+      {look !== "link" && <Choice name="Shape" options={{ square: "Square", soft: "Soft", round: "Round" }} value={button.shape || usualShape(type)} onChange={(shape) => set({ shape })} />}
+      <Choice name="Button size" options={{ small: "Small", normal: "Normal", large: "Large" }} value={button.size || "normal"} onChange={(size) => set({ size })} />
+      {look !== "link" && <Choice name="Button width" options={{ no: "Fits the words", yes: "Full width" }} value={button.wide ? "yes" : "no"} onChange={(value) => set({ wide: value === "yes" })} />}
+      <div role="group" aria-label="Button colour">
+        <span className={label}>Button colour</span>
+        <div className="mt-2.5 flex flex-wrap items-center gap-3">
+          <button type="button" onClick={() => set({ colour: "auto" })} aria-pressed={colour === "auto"} className="h-10 px-4 rounded-full border border-apple-border text-[14px] font-medium outline-offset-2 aria-pressed:outline aria-pressed:outline-2 aria-pressed:outline-apple-blue">Auto</button>
+          {Object.entries(colours).map(([name, face]) => (
+            <button key={name} type="button" onClick={() => set({ colour: name })} aria-label={`${name} button`} aria-pressed={colour === name} style={{ background: face }} className="w-10 h-10 rounded-full border border-black/15 dark:border-white/30 outline-offset-2 aria-pressed:outline aria-pressed:outline-2 aria-pressed:outline-apple-blue" />
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
 // More cards take the newest posts that aren't there already.
 const fill = (urls, count, posts) => {
   const spare = posts.filter(({ url, draft }) => !draft && !urls.includes(url)).map(({ url }) => url);
@@ -91,6 +143,8 @@ export default function Style({ block, posts, theme, onChange }) {
   const { type } = block;
   // A month has a colour of its own in place of the blue.
   const grounds = Object.entries({ ...GROUNDS, ...(theme && { blue: undefined, deep: THEMES[theme].deep }) }).filter(([, colour]) => colour);
+  const say = (name) => ({ value: block.say?.[name], onChange: (words) => onChange({ say: { ...block.say, [name]: words } }) });
+  const post = type === "post" && posts.find(({ url }) => url === block.url);
   const names = { deep: "this month's colour" };
   return (
     <div className="space-y-5">
@@ -98,36 +152,51 @@ export default function Style({ block, posts, theme, onChange }) {
       {type === "picture" && <Picture key={block.id} {...{ block, posts, onChange }} />}
       {type === "post" && (
         <>
-          <Pick name="Which post" posts={posts} value={block.url} onChange={(url) => onChange({ url })} />
-          <Choice name="Picture" options={{ large: "Large", side: "At the side" }} value={block.look} onChange={(look) => onChange({ look })} />
+          <Pick name="Which post" posts={posts} value={block.url} onChange={(url) => onChange({ url, say: {} })} />
+          <Shown {...{ block, onChange }} />
+          {shows(block, "picture") && <Choice name="Picture" options={{ large: "Large", side: "At the side" }} value={block.look} onChange={(look) => onChange({ look })} />}
+          <More key={`words ${block.id}`} name="Words">
+            <Typed name="Title" {...say("title")} maxLength={150} placeholder={post?.title} />
+            <Typed name="Summary" {...say("summary")} maxLength={400} placeholder={post?.summary} hint="Only changes this newsletter, not your website. Leave empty to use the post's own." />
+          </More>
         </>
       )}
       {type === "series" && (
         <>
           <label className={label}>
             Which series
-            <select value={block.series} onChange={(event) => onChange({ series: event.target.value })} className={field}>
+            <select value={block.series} onChange={(event) => onChange({ series: event.target.value, say: { ...block.say, title: "" } })} className={field}>
               {!seriesNames(posts)[block.series] && <option value="">Choose a series</option>}
               {Object.entries(seriesNames(posts)).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
             </select>
             {!Object.keys(seriesNames(posts)).length && <span className="mt-1.5 block text-[13px] font-normal">No post is in a series yet. Choose one on a post in Storyblok first.</span>}
           </label>
-          <Choice name="Parts that aren't out yet" options={{ none: "Hide", number: "No title", title: "Title" }} value={block.ahead} onChange={(ahead) => onChange({ ahead })} />
-          <Choice name="The button opens" options={{ first: "Part 1", newest: "Newest part" }} value={block.to} onChange={(to) => onChange({ to })} />
+          <Shown {...{ block, onChange }} />
+          {shows(block, "list") && <Choice name="Parts that aren't out yet" options={{ none: "Hide", number: "No title", title: "Title" }} value={block.ahead} onChange={(ahead) => onChange({ ahead })} />}
+          <More key={`words ${block.id}`} name="Words">
+            <Typed name="Title" {...say("title")} maxLength={150} placeholder={seriesNames(posts)[block.series]} />
+            <Typed name="Small heading" {...say("label")} maxLength={40} placeholder={SAYINGS.label} />
+            <Typed name="Beside parts that are out" {...say("read")} maxLength={30} placeholder={SAYINGS.read} />
+            <Typed name="Beside parts that aren't" {...say("soon")} maxLength={30} placeholder={SAYINGS.soon} />
+            <Typed name="In place of their titles" {...say("more")} maxLength={60} placeholder={SAYINGS.more} hint="Leave any of these empty to use the usual words." />
+          </More>
         </>
       )}
       {type === "posts" && (
         <>
           <Choice name="How many" options={{ 2: "Two", 4: "Four", 6: "Six" }} value={String(block.urls.length)} onChange={(count) => onChange({ urls: fill(block.urls, Number(count), posts) })} />
+          <Shown {...{ block, onChange }} />
           {block.urls.map((chosen, at) => (
             <Pick key={at} name={`Post ${at + 1}`} posts={posts} value={chosen} onChange={(url) => onChange({ urls: block.urls.map((one, index) => (index === at ? url : one)) })} />
           ))}
         </>
       )}
       {type === "button" && <Typed name="Where it goes" value={block.href} onChange={(href) => onChange({ href })} inputMode="url" placeholder="https://" />}
+      {type === "button" && <Button {...{ block, posts, theme, onChange }} />}
+      {type !== "button" && shows(block, "button") && <More key={`button ${block.id}`} name="Button"><Button {...{ block, posts, theme, onChange }} /></More>}
       {type === "quote" && <Typed name="Who said it" value={block.by} onChange={(by) => onChange({ by })} maxLength={120} />}
       {["heading", "text", "quote"].includes(type) && <Choice name="Size" options={{ small: "Small", normal: "Normal", large: "Large" }} value={block.size || "normal"} onChange={(size) => onChange({ size })} />}
-      {["heading", "text", "quote", "button"].includes(type) && <Choice name="Line up" options={{ left: "Left", center: "Centre" }} value={block.align} onChange={(align) => onChange({ align })} />}
+      {["heading", "text", "quote", "button", "post", "posts", "series"].includes(type) && <Choice name="Line up" options={{ left: "Left", center: "Centre" }} value={block.align} onChange={(align) => onChange({ align })} />}
       {!(type === "picture" && block.wide) && (
         <div role="group" aria-label="Background">
           <span className={label}>Background</span>

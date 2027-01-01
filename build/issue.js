@@ -48,6 +48,58 @@ export const piecesHtml = (pieces, linkColour = '#0066cc') =>
     })
     .join('');
 
+/** What a block of posts can show, and whether it does unless told otherwise. */
+export const SHOWN = {
+  post: { picture: true, series: true, summary: true, date: true, button: false },
+  posts: { picture: true, series: true, summary: false, date: true, button: false },
+  series: { picture: true, label: true, list: true, numbers: true, button: true },
+};
+export const shows = (block, part) => block.show?.[part] ?? SHOWN[block.type]?.[part];
+
+/** The words of a series that can be changed, and the usual ones. */
+export const SAYINGS = { label: 'Series', read: 'Read', soon: 'Coming soon', more: 'More to come' };
+
+/** How a button can look. The first of each is the usual one, except for its shape. */
+export const BUTTON = {
+  look: ['solid', 'outline', 'link'],
+  shape: ['square', 'soft', 'round'],
+  size: ['normal', 'small', 'large'],
+  colour: ['auto', 'blue', 'black', 'grey', 'white'],
+};
+export const usualShape = (type) => (type === 'button' ? 'round' : 'square');
+const BUTTON_COLOURS = { blue: ['#0066cc', '#ffffff'], black: ['#1d1d1f', '#ffffff'], grey: ['#e3e3e8', '#1d1d1f'], white: ['#ffffff', '#1d1d1f'] };
+const BUTTON_SIZES = { small: [10, 20, 15], normal: [14, 28, 16], large: [18, 36, 19] };
+const CORNERS = { square: 0, soft: 10, round: 99 };
+
+const fillOf = (ground, theme) => (ground === 'deep' ? theme?.deep || GROUNDS.blue : GROUNDS[ground || 'white']);
+const light = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255).map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => {
+  const [dim, bright] = [light(a), light(b)].sort((x, y) => x - y);
+  return (bright + 0.05) / (dim + 0.05);
+};
+
+/** The colours a block's button can be seen in on its background, as { name: colour }. */
+export const buttonColours = (block, month) =>
+  Object.fromEntries(
+    Object.entries(BUTTON_COLOURS)
+      .filter(([, [face]]) => contrast(face, fillOf(block.ground, THEMES[month])) >= ((block.button?.look || 'solid') === 'solid' ? 1.2 : 4.5))
+      .map(([name, [face]]) => [name, face])
+  );
+
+// `inner` is HTML. `usual` has the colours to use unless one was chosen.
+function buttonHtml(block, { inner, href, usual, month }) {
+  const { look = 'solid', shape = usualShape(block.type), size = 'normal', colour = 'auto', wide } = block.button || {};
+  const [face, ink] = (buttonColours(block, month)[colour] && BUTTON_COLOURS[colour]) || (look === 'solid' ? [usual.face, usual.ink] : [usual.link]);
+  const [tall, across, letters] = BUTTON_SIZES[size];
+  const box =
+    look === 'link' ? 'padding:4px 0;' : look === 'outline' ? `border:2px solid ${face};border-radius:${CORNERS[shape]}px;padding:${tall - 2}px ${across - 2}px;` : `background:${face};border-radius:${CORNERS[shape]}px;padding:${tall}px ${across}px;`;
+  const words = look === 'solid' ? `color:${ink};text-decoration:none;` : `color:${face};text-decoration:${look === 'link' ? 'underline' : 'none'};`;
+  return `<table role="presentation" cellpadding="0" cellspacing="0"${wide ? ' width="100%"' : ''}${block.align === 'center' ? ' align="center"' : ''}><tr><td${wide ? ' align="center"' : ''} style="${box}${FONT};font-size:${letters}px;font-weight:500;"><a href="${escape(href)}" style="${words}">${inner}</a></td></tr></table>`;
+}
+
 const columns = (cells) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${cells.join('')}</tr></table>`;
 const missing = '<div style="padding:34px 20px;background:#f5f5f7;border:1px dashed #c7c7cc;text-align:center;font-size:16px;color:#6e6e73;">Choose a post</div>';
@@ -73,7 +125,14 @@ export const seriesNames = (posts) => Object.fromEntries(posts.filter(({ series 
 /** What to say of parts that aren't out: nothing, that there are more, or their titles. */
 const AHEAD = ['none', 'number', 'title'];
 
-function seriesBlock(block, posts, { dark, button }) {
+/** What a series' button says unless told otherwise. */
+export function usualWords(block, posts) {
+  if (block.type !== 'series') return 'Read more';
+  const out = partsIn(posts, block.series).filter((part) => part.out);
+  return block.to === 'link' ? 'Read more' : block.to === 'newest' && out.length > 1 ? `Read part ${out.at(-1).number}` : 'Start with part 1';
+}
+
+function seriesBlock(block, posts, { dark, usual, month }) {
   const all = partsIn(posts, block.series);
   if (!all.length) return missing.replace('a post', 'a series');
   // It can't be sent before one part is out, so until then it is shown with the first.
@@ -81,19 +140,21 @@ function seriesBlock(block, posts, { dark, button }) {
   const out = parts.filter((part) => part.out);
   const shown = parts.filter((part) => part.out || (block.ahead || 'number') !== 'none');
   const go = (block.to === 'newest' ? out.at(-1) : out[0]) || parts[0];
-  const pictured = [go, ...out, ...parts].find(({ image }) => image);
+  const say = (name) => escape(block.say?.[name] || SAYINGS[name]);
+  const pictured = shows(block, 'picture') && [go, ...out, ...parts].find(({ image }) => image);
   const [strong, soft, faint, line] = dark ? ['#ffffff', '#dbe6fb', '#b9cdf3', 'rgba(255,255,255,0.35)'] : ['#1d1d1f', '#424245', '#6e6e73', '#d2d2d7'];
   const rows = shown.map((part) => {
-    const title = part.out || block.ahead === 'title' ? escape(part.title) : 'More to come';
-    const edge = `border-top:1px solid ${line};padding:13px 0;font-size:17px;line-height:1.35;`;
-    return `<tr><td width="30" valign="top" style="${edge}color:${faint};">${part.number}</td><td valign="top" style="${edge}color:${part.out ? strong : faint};">${part.out ? link(part.url, title, `color:${strong};`) : title}</td><td align="right" valign="top" style="${edge}padding-left:14px;font-size:14px;white-space:nowrap;color:${faint};">${part.out ? link(part.url, 'Read', button.link) : 'Coming soon'}</td></tr>`;
+    const title = part.out || block.ahead === 'title' ? escape(part.title) : say('more');
+    const edge = `border-top:1px solid ${line};padding:13px 0;font-size:17px;line-height:1.35;text-align:left;`;
+    return `<tr>${shows(block, 'numbers') ? `<td width="30" valign="top" style="${edge}color:${faint};">${part.number}</td>` : ''}<td valign="top" style="${edge}color:${part.out ? strong : faint};">${part.out ? link(part.url, title, `color:${strong};`) : title}</td><td align="right" valign="top" style="${edge}text-align:right;padding-left:14px;font-size:14px;white-space:nowrap;color:${faint};">${part.out ? link(part.url, say('read'), `color:${usual.link};`) : say('soon')}</td></tr>`;
   });
-  const words = block.to === 'newest' && out.length > 1 ? `Read part ${go.number}` : 'Start with part 1';
-  return `${pictured ? `<a href="${escape(go.url)}"><img src="${escape(pictured.image)}" width="552" alt="${escape(pictured.alt || '')}" style="display:block;width:100%;height:auto;border:0;"></a>` : ''}
-<div style="padding-top:20px;font-size:13px;font-weight:600;letter-spacing:0.14em;color:${faint};">SERIES</div>
-<div style="padding-top:8px;padding-bottom:18px;font-size:28px;line-height:1.16;font-weight:600;letter-spacing:-0.03em;">${link(go.url, escape(go.series.name), `color:${strong};`)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${FONT};color:${soft};">${rows.join('')}</table>
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:8px;"><tr><td style="background:${button.face};padding:14px 28px;${FONT};font-size:16px;font-weight:500;">${link(go.url, words, `color:${button.ink};`)}</td></tr></table>`;
+  const label = shows(block, 'label') ? `\n<div style="padding-top:20px;font-size:13px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:${faint};">${say('label')}</div>` : '';
+  const button = shows(block, 'button')
+    ? `<div style="padding-top:8px;">${buttonHtml(block, { inner: escape(block.button?.words || usualWords(block, posts)), href: (block.to === 'link' && safeLink(block.button?.href)) || go.url, usual, month })}</div>`
+    : '';
+  return `${pictured ? `<a href="${escape(go.url)}"><img src="${escape(pictured.image)}" width="552" alt="${escape(pictured.alt || '')}" style="display:block;width:100%;height:auto;border:0;"></a>` : ''}${label}
+<div style="padding-top:${label || !pictured ? 8 : 20}px;padding-bottom:18px;font-size:28px;line-height:1.16;font-weight:600;letter-spacing:-0.03em;">${link(go.url, escape(block.say?.title || go.series.name), `color:${strong};`)}</div>
+${shows(block, 'list') ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${FONT};color:${soft};">${rows.join('')}</table>` : ''}${button}`;
 }
 
 /**
@@ -107,7 +168,7 @@ export function blockRow(block, posts, { source = (src) => src, theme: month, ab
   const dark = isDark(ground);
   const colour = dark ? '#ffffff' : '#1d1d1f';
   const coloured = ground !== 'white';
-  const fill = ground === 'deep' ? theme?.deep || GROUNDS.blue : GROUNDS[ground];
+  const fill = fillOf(ground, theme);
   const pads = `padding-top:${(above ? above !== ground : coloured) ? 32 : 14}px;padding-bottom:${SPACES[space] + (coloured && below !== ground ? 16 : 0)}px;`;
   const style = `background:${fill};color:${colour};text-align:${align};${pads}`;
   const linkColour = dark ? (theme?.dark && ground === 'deep' ? theme.accent : '#ffffff') : theme && !theme.dark ? theme.accent : '#0066cc';
@@ -115,6 +176,7 @@ export function blockRow(block, posts, { source = (src) => src, theme: month, ab
     `<div data-edit${name && ` class="${name}"`} style="margin:0;word-break:break-word;${css}">${piecesHtml(block.words, linkColour)}</div>`;
 
   const [face, ink] = theme?.dark ? [theme.accent, '#111111'] : dark ? ['#ffffff', theme?.deep || '#0a3d8f'] : [theme?.accent || '#0066cc', '#ffffff'];
+  const usual = { face, ink, link: linkColour };
   if (type === 'heading') {
     const [size, name] = SIZES.heading[block.size || 'normal'];
     return row(words(`font-size:${size}px;line-height:1.05;font-weight:600;letter-spacing:-0.042em;`, name), style);
@@ -126,11 +188,8 @@ export function blockRow(block, posts, { source = (src) => src, theme: month, ab
     return row(`<div style="${bar}">${words(`font-size:${SIZES.quote[block.size || 'normal'][0]}px;line-height:1.3;font-weight:500;letter-spacing:-0.025em;`)}${by}</div>`, style);
   }
   if (type === 'button') {
-    const inner = `<span data-edit="plain" style="display:inline-block;min-width:20px;">${piecesHtml(block.words.map(({ text }) => ({ text })))}</span>`;
-    return row(
-      `<table role="presentation" cellpadding="0" cellspacing="0"${align === 'center' ? ' align="center"' : ''}><tr><td style="background:${face};border-radius:99px;padding:14px 28px;${FONT};font-size:16px;font-weight:500;"><a href="${escape(block.href || SITE)}" style="color:${ink};text-decoration:none;">${inner}</a></td></tr></table>`,
-      style
-    );
+    const inner = `<span data-edit="plain" style="display:inline-block;min-width:20px;${block.button?.look === 'link' ? 'text-decoration:underline;' : ''}">${piecesHtml(block.words.map(({ text }) => ({ text })))}</span>`;
+    return row(buttonHtml(block, { inner, href: block.href || SITE, usual, month }), style);
   }
   if (type === 'line') return row(`<div style="border-top:1px solid ${dark ? 'rgba(255,255,255,0.4)' : '#d2d2d7'};font-size:0;line-height:0;">&nbsp;</div>`, style);
   if (type === 'picture') {
@@ -143,21 +202,29 @@ export function blockRow(block, posts, { source = (src) => src, theme: month, ab
       : row(inner, style);
   }
   const find = (url) => posts.find((post) => post.url === url);
-  const card = (post, look, shown = post) => story(shown, { ...look, dark, part: partOf(post, posts) });
+  const card = (post, look, { image, ...rest } = post) => {
+    const own = type === 'post' ? block.say : undefined;
+    const href = (type === 'post' && safeLink(block.button?.href)) || post.url;
+    const button = shows(block, 'button') ? `<div style="padding-top:18px;">${buttonHtml(block, { inner: escape(block.button?.words || usualWords(block, posts)), href, usual, month })}</div>` : '';
+    return story(
+      { ...rest, ...(shows(block, 'picture') && { image }), ...(own?.title && { title: own.title }), ...(own?.summary && { summary: own.summary }) },
+      { ...look, dark, summary: shows(block, 'summary'), date: shows(block, 'date'), part: shows(block, 'series') ? partOf(post, posts) : undefined, button }
+    );
+  };
   if (type === 'post') {
     const post = find(block.url);
     if (!post) return row(missing, style);
-    if (block.look !== 'side' || !post.image) return row(card(post, { width: 552, size: 28, summary: true }), style);
+    if (block.look !== 'side' || !post.image || !shows(block, 'picture')) return row(card(post, { width: 552, size: 28 }), style);
     const { image, ...rest } = post;
     return row(
       columns([
         `<td class="half" width="38%" valign="top" style="padding:0 22px 0 0;"><a href="${escape(post.url)}"><img src="${escape(image)}" width="200" alt="${escape(post.alt || '')}" style="display:block;width:100%;height:auto;border:0;"></a></td>`,
-        `<td class="half" valign="top" style="padding:0;"><div style="margin-top:-18px;">${card(post, { size: 21, summary: true }, rest)}</div></td>`,
+        `<td class="half" valign="top" style="padding:0;"><div style="margin-top:-18px;">${card(post, { size: 21 }, rest)}</div></td>`,
       ]),
       style
     );
   }
-  if (type === 'series') return row(seriesBlock(block, posts, { dark, button: { face, ink, link: `color:${linkColour};` } }), style);
+  if (type === 'series') return row(seriesBlock(block, posts, { dark, usual, month }), style);
   if (type === 'posts') {
     const urls = block.urls || [];
     const pairs = [];
@@ -289,6 +356,16 @@ export function checkIssue(issue, posts) {
     return url;
   };
 
+  // Only what was changed is kept, so that the rest can follow along.
+  const partsShown = ({ type, show }) => Object.fromEntries(Object.keys(SHOWN[type]).filter((part) => typeof show?.[part] === 'boolean').map((part) => [part, show[part]]));
+  const ownWords = ({ say }, most) => Object.fromEntries(Object.entries(most).map(([name, length]) => [name, short(say?.[name], length)]).filter(([, words]) => words));
+  const buttonOf = ({ button }, { words = true, href } = {}) => ({
+    ...Object.fromEntries(Object.entries(BUTTON).filter(([name, options]) => options.includes(button?.[name])).map(([name]) => [name, button[name]])),
+    ...(button?.wide === true && { wide: true }),
+    ...(words && short(button?.words, 60) && { words: short(button.words, 60) }),
+    ...(href && linkOf({ href: button?.href }, 'The button', href === 'needed')),
+  });
+
   const blocks = issue.blocks.map((block) => {
     const look = {
       align: oneOf(block?.align, ['left', 'center'], 'left'),
@@ -303,7 +380,7 @@ export function checkIssue(issue, posts) {
       case 'quote':
         return { type: 'quote', ...look, size, words: wordsOf(block, 'quote'), by: short(block.by, 120) };
       case 'button':
-        return { type: 'button', ...look, words: wordsOf(block, 'button').map(({ text }) => ({ text: text.replace(/\n/g, ' ') })), ...linkOf(block, 'The button', true) };
+        return { type: 'button', ...look, words: wordsOf(block, 'button').map(({ text }) => ({ text: text.replace(/\n/g, ' ') })), ...linkOf(block, 'The button', true), button: buttonOf(block, { words: false }) };
       case 'line':
         return { type: 'line', ...look };
       case 'picture': {
@@ -318,13 +395,13 @@ export function checkIssue(issue, posts) {
         return { type: 'picture', ...look, src, alt: short(block.alt, 300), wide: block.wide === true, ...linkOf(block, 'The picture') };
       }
       case 'post':
-        return { type: 'post', ...look, url: known(block.url), look: oneOf(block.look, ['large', 'side'], 'large') };
+        return { type: 'post', ...look, url: known(block.url), look: oneOf(block.look, ['large', 'side'], 'large'), show: partsShown(block), say: ownWords(block, { title: 150, summary: 400 }), button: buttonOf(block, { href: shows(block, 'button') && 'maybe' }) };
       case 'series':
         if (!partsIn(posts, block.series).length) throw wrong('One series block has no series chosen.');
-        return { type: 'series', ...look, series: block.series, ahead: oneOf(block.ahead, AHEAD, 'number'), to: oneOf(block.to, ['first', 'newest'], 'first') };
+        return { type: 'series', ...look, series: block.series, ahead: oneOf(block.ahead, AHEAD, 'number'), to: oneOf(block.to, ['first', 'newest', 'link'], 'first'), show: partsShown(block), say: ownWords(block, { title: 150, label: 40, read: 30, soon: 30, more: 60 }), button: buttonOf(block, { href: block.to === 'link' && shows(block, 'button') && 'needed' }) };
       case 'posts':
         // Cards that were left empty are closed up.
-        return { type: 'posts', ...look, urls: [...new Set((Array.isArray(block.urls) ? block.urls : []).slice(0, 6).filter(Boolean))].map(known) };
+        return { type: 'posts', ...look, urls: [...new Set((Array.isArray(block.urls) ? block.urls : []).slice(0, 6).filter(Boolean))].map(known), show: partsShown(block), button: buttonOf(block) };
       default:
         throw wrong('One block is of a kind this page does not know. Refresh and try again.');
     }
