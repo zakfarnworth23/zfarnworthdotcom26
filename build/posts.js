@@ -5,6 +5,7 @@ import { expandLink, linkPreview } from './link-preview.js';
 import { askStoryblok } from './storyblok-api.js';
 import { SITE } from './site.js';
 import { heroSlides } from '../src/hero.js';
+import { placeOf } from '../src/series.js';
 import { cardPictures, expiresAt, goLiveAt, isVideoPost, opensAt, postType, readLink } from '../src/storyblok.js';
 
 // The Storyblok folders that hold posts. Each is also the start of the address.
@@ -176,7 +177,7 @@ const summarise = (story) => {
     type: postType(story),
     category: story.category && { value: story.content.category, name: story.category },
     // `at` is for putting its parts in order.
-    series: story.series ? { value: story.content.series, name: story.series, at: `${dateOf(story)} ${appearedAt(story)?.toISOString() || story.created_at || ''}` } : undefined,
+    series: story.series ? { value: story.content.series, name: story.series, at: placeOf(story.content, dateOf(story), appearedAt(story)?.toISOString() || story.created_at) } : undefined,
     date: dateOf(story),
     summary: story.content.summary || (linksAway(story) && story.preview?.summary) || '',
     ...pictures,

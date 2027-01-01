@@ -1,6 +1,14 @@
 // Posts that belong together, such as the parts of one story. Each post says
-// which series it is in, and the parts are numbered by date, oldest first.
+// which series it is in. Parts go by their Part number, and any without one follow
+// by date, oldest first.
 import { comingSoon } from "./storyblok.js";
+
+/** Where a part goes, to be sorted as words. `date` is YYYY-MM-DD, and `time` settles ties. */
+export function placeOf({ part }, date, time) {
+  const number = Number(part);
+  const first = Number.isInteger(number) && number > 0 ? `0 ${String(number).padStart(6, "0")}` : "1";
+  return `${first} ${String(date || "9").slice(0, 10)} ${time || ""}`;
+}
 
 /** The parts of a series in order. `self` is added if it isn't in the list yet. */
 export function partsOf(posts, value, self) {

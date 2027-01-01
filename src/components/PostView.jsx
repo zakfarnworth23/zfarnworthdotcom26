@@ -5,7 +5,7 @@ import Countdown, { ukTime, useArrived } from "./Countdown.jsx";
 import PostCards from "./PostCards.jsx";
 import { SeriesParts, SeriesStrip } from "./Series.jsx";
 import posts, { categories, seriesNames } from "virtual:posts";
-import { partsOf, together } from "../series.js";
+import { partsOf, placeOf, together } from "../series.js";
 import { editable, expiresAt, formatDate, goLiveAt, opensAt, postType, readLink } from "../storyblok.js";
 
 function Share({ title }) {
@@ -76,8 +76,9 @@ export default function PostView({ story, preview = false, series = null }) {
   const title = content.title || story.name;
   const href = `/${story.full_slug}`;
   const seriesName = series?.name || seriesNames[content.series];
-  // In the editor, this may not be among the posts on the site yet.
-  const parts = seriesName ? partsOf(series?.parts || posts, content.series, { href, title, series: { value: content.series, at: `${(date || story.created_at || "9").slice(0, 10)} ${story.first_published_at || story.created_at || ""}` } }) : [];
+  // In the editor, this post goes by what is in it now, rather than when last saved.
+  const others = (series?.parts || posts).filter((post) => !preview || post.href !== href);
+  const parts = seriesName ? partsOf(others, content.series, { href, title, series: { value: content.series, at: placeOf(content, date || story.created_at, story.first_published_at || story.created_at) } }) : [];
   const at = parts.findIndex((part) => part.href === href);
   const more = related(href, type, content.category, seriesName && content.series);
 

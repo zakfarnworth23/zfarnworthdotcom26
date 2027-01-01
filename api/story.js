@@ -3,6 +3,7 @@
 // carry the signature Storyblok adds when it opens the page in its editor.
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { askStoryblok } from '../build/storyblok-api.js';
+import { placeOf } from '../src/series.js';
 import { cardPictures, goLiveAt, isVideoPost, opensAt, postType } from '../src/storyblok.js';
 
 const reply = (status, body) =>
@@ -65,8 +66,7 @@ export async function GET(request) {
         title: content.title || own,
         draft: !first_published_at,
         opens: opensAt(content)?.toISOString(),
-        // As in build/posts.js.
-        series: { value, at: `${(content.date || goLiveAt(content)?.toISOString() || first_published_at || created_at).slice(0, 10)} ${first_published_at || created_at}` },
+        series: { value, at: placeOf(content, content.date || goLiveAt(content)?.toISOString() || first_published_at || created_at, first_published_at || created_at) },
       })),
     });
   }

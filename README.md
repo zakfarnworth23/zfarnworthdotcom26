@@ -89,8 +89,8 @@ stored on the site.
 ## Series
 
 Posts that belong together can share a Series, chosen on each post from the list
-under Datasources in Storyblok. Parts are numbered by date, oldest first. A
-scheduled post with a countdown shows as "Coming soon". Lists show a series of two
+under Datasources in Storyblok. Parts go by their Part number, or by date
+if they have none. A scheduled post with a countdown shows as "Coming soon". Lists show a series of two
 or more as one card (`src/series.js`).
 
 ## The newsletter
