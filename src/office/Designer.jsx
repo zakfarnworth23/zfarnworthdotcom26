@@ -6,12 +6,12 @@ import { copyOf, KINDS, kindOf, newBlock, STARTS } from "./blocks.js";
 import Gallery from "./Gallery.jsx";
 import { months } from "./months.js";
 import { readPicture } from "./pictures.js";
-import Style, { Inbox } from "./Style.jsx";
+import Style from "./Style.jsx";
 import { readWords } from "./words.js";
 
 // The email's own rules for phones, for when it is shown as one.
 const scoped = (name) => PHONE.replace(/([^{}]+)\{/g, `${name} $1{`);
-const phoneRules = `${scoped(".as-phone")}@media (max-width:560px){${scoped(".newsletter-page")}}`;
+const phoneRules = `@media (max-width:560px){${scoped(".newsletter-page")}}`;
 const table = (rows) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tbody>${rows}</tbody></table>`;
 const fixedEnd = table(officeRow("") + endRow({ confirmed: Date.now() }));
 const DARK = Object.fromEntries(Object.entries(THEMES).map(([name, { dark }]) => [name, dark]));
@@ -156,10 +156,10 @@ const Tile = ({ type, onPick, onGrab }) => {
  * blocks }, and `onChange` takes a new one, with a name for changes that undo
  * together.
  */
-export default function Designer({ issue, usual, posts, last, size, busy, onChange, onBegin }) {
-  const [chosen, setChosen] = useState(null);
+export default function Designer({ issue, posts, last, fix, onChange, onBegin }) {
+  const [chosen, setChosen] = useState(fix);
   const [drag, setDrag] = useState(null);
-  const [sheet, setSheet] = useState(null);
+  const [sheet, setSheet] = useState(fix ? "style" : null);
   const [said, setSaid] = useState("");
   const now = useRef(issue);
   now.current = issue;
@@ -284,9 +284,12 @@ export default function Designer({ issue, usual, posts, last, size, busy, onChan
       shift(event.key === "ArrowUp" ? -1 : 1);
     }
   };
+  // Brings what needs fixing into view.
+  useEffect(() => {
+    if (fix) canvas.current.querySelector(`[data-block="${fix}"]`)?.scrollIntoView({ block: "center" });
+  }, []);
   const begin = (next) => {
-    onChange(next);
-    onBegin();
+    onBegin(next);
     setChosen(null);
     setSheet(null);
     view.current.scrollTop = 0;
@@ -316,13 +319,11 @@ export default function Designer({ issue, usual, posts, last, size, busy, onChan
     </ul>
     </>
   );
-  const inbox = <Inbox issue={issue} usual={usual} onChange={(part) => onChange({ ...now.current, ...part }, `inbox ${Object.keys(part)}`)} />;
   const style = block && <Style block={block} posts={posts} theme={issue.theme} onChange={(part) => change(block.id, part, `style ${block.id} ${Object.keys(part)}`)} />;
   const small = "min-h-[46px] px-2 flex items-center justify-center gap-1.5 text-[15px] font-medium disabled:opacity-35";
 
   return (
-    // Can't be changed while it is going out, or some would get a different one.
-    <main inert={busy ? "" : undefined} className={`flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-[236px_minmax(0,1fr)_286px] ${drag ? "cursor-grabbing select-none" : ""}`}>
+    <main className={`flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-[236px_minmax(0,1fr)_286px] ${drag ? "cursor-grabbing select-none" : ""}`}>
       <style>{phoneRules}</style>
       <p role="status" className="sr-only">{said}</p>
       <aside aria-label="Blocks" className="hidden lg:block overflow-y-auto px-[18px] py-6 border-r border-apple-border">
@@ -344,7 +345,7 @@ export default function Designer({ issue, usual, posts, last, size, busy, onChan
       >
         <div className="px-3 lg:px-12 pt-5 lg:pt-9 pb-24">
           {/* The same rows as the email itself (build/issue.js). */}
-          <div ref={canvas} className={`newsletter-page mx-auto bg-white text-[#1d1d1f] shadow-[0_6px_30px_rgb(0_0_0/0.1)] ${size === "phone" ? "as-phone max-w-[366px]" : "max-w-[640px]"}`}>
+          <div ref={canvas} className={`newsletter-page mx-auto bg-white text-[#1d1d1f] shadow-[0_6px_30px_rgb(0_0_0/0.1)] max-w-[640px]`}>
             <div dangerouslySetInnerHTML={{ __html: table(topRow(undefined, issue.theme)) }} />
             {issue.blocks.map((one, index) => (
               <React.Fragment key={one.id}>
@@ -366,7 +367,6 @@ export default function Designer({ issue, usual, posts, last, size, busy, onChan
 
       <aside aria-label="Style" className="hidden lg:block overflow-y-auto px-5 py-6 border-l border-apple-border">
         {style || <p className="text-[15px] leading-normal text-apple-subtext">Press any part of the newsletter to change how it looks.</p>}
-        <div className="mt-7 pt-6 border-t border-apple-border">{inbox}</div>
       </aside>
 
       <div className="lg:hidden flex-none relative z-10 bg-apple-card border-t border-apple-border pb-[env(safe-area-inset-bottom)]">
@@ -374,7 +374,6 @@ export default function Designer({ issue, usual, posts, last, size, busy, onChan
           <div className="max-h-[46dvh] overflow-y-auto px-4 pt-5 pb-4 border-b border-apple-border">
             {sheet === "add" && <><div className="grid grid-cols-4 gap-2">{tiles(false)}</div><h2 className="mt-6 mb-2 text-[16px] font-semibold">Start from</h2>{starts}</>}
             {sheet === "style" && style}
-            {sheet === "inbox" && inbox}
           </div>
         )}
         <div className="flex justify-between px-2">
@@ -388,7 +387,7 @@ export default function Designer({ issue, usual, posts, last, size, busy, onChan
               <button type="button" onClick={remove} className={`${small} text-[#c5221f] dark:text-[#ff6b63]`}>Delete</button>
             </>
           ) : (
-            <button type="button" onClick={() => setSheet(sheet === "inbox" ? null : "inbox")} aria-expanded={sheet === "inbox"} className={small}>Subject</button>
+            <span className="min-h-[46px] px-3 flex items-center text-[14px] text-apple-subtext">Press any part to change it</span>
           )}
         </div>
       </div>
