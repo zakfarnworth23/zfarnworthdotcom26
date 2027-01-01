@@ -199,7 +199,9 @@ const searchWords = ({ content }) =>
   opensAt(content) > Date.now()
     ? ''
     : (content.body || [])
-        .flatMap(({ text, content: rich, heading, caption, title, items, by }) => [text, rich, heading, caption, title, items, by])
+        // Steps and questions have their own words inside.
+        .flatMap((block) => [block, ...(Array.isArray(block.items) ? block.items : [])])
+        .flatMap(({ text, content: rich, heading, caption, title, items, by, label, note, points, question, answer }) => [text, rich, heading, caption, title, items, by, label, note, points, question, answer])
         .map((part) => (typeof part === 'string' ? part : part?.type ? wordsIn(part) : ''))
         .join(' ').replace(/\s+/g, ' ').trim();
 

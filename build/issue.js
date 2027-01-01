@@ -1,6 +1,7 @@
 // A newsletter, as blocks. The designer (src/office/) and the email itself are
 // both drawn from here, so that they match. Nothing in a block is ever HTML:
 // words are kept as pieces, { text, bold, italic, href }, and written out safely.
+import { contrast } from '../src/colours.js';
 import { partsOf } from '../src/series.js';
 import { comingSoon } from '../src/storyblok.js';
 import { escape, FONT, layout, link, office, officeRow, row, story } from './email.js';
@@ -72,15 +73,6 @@ const BUTTON_SIZES = { small: [10, 20, 15], normal: [14, 28, 16], large: [18, 36
 const CORNERS = { square: 0, soft: 10, round: 99 };
 
 const fillOf = (ground, theme) => (ground === 'deep' ? theme?.deep || GROUNDS.blue : GROUNDS[ground || 'white']);
-const light = (hex) => {
-  const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255).map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-const contrast = (a, b) => {
-  const [dim, bright] = [light(a), light(b)].sort((x, y) => x - y);
-  return (bright + 0.05) / (dim + 0.05);
-};
-
 /** The colours a block's button can be seen in on its background, as { name: colour }. */
 export const buttonColours = (block, month) =>
   Object.fromEntries(

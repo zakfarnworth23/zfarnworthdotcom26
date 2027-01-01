@@ -289,10 +289,10 @@ html {
 
 /* Formatted text from Storyblok (src/components/RichText.jsx) */
 .prose {
-  @apply text-lg sm:text-[19px] leading-[1.6] sm:leading-[1.65] tracking-normal sm:text-pretty;
+  @apply text-lg sm:text-xl lg:text-[19px] leading-[1.7] sm:leading-[1.7] lg:leading-[1.65] tracking-normal sm:text-pretty;
 }
 .prose-small {
-  @apply text-base sm:text-[17px] leading-[1.6] sm:leading-[1.6];
+  @apply text-[17px] sm:text-lg lg:text-[17px] leading-[1.7] sm:leading-[1.7] lg:leading-[1.6];
 }
 .prose-large {
   @apply text-[21px] sm:text-2xl leading-[1.45] sm:leading-[1.5];
@@ -567,6 +567,12 @@ body.menu-edges {
   @apply mt-4 sm:mt-5;
 }
 
+/* The bigger blocks (src/components/Features.jsx) get more room around them. */
+.post-blocks > * + :is([data-block="in_short"], [data-block="compare"], [data-block="steps"], [data-block="questions"]),
+.post-blocks > :is([data-block="in_short"], [data-block="compare"], [data-block="steps"], [data-block="questions"]) + * {
+  @apply mt-12 sm:mt-16;
+}
+
 /* The "Space above" setting on a block, which overrides the gaps above. */
 .post-blocks > * + [data-block][data-space="none"] {
   @apply mt-0;
@@ -586,11 +592,6 @@ body.menu-edges {
   padding-inline: var(--inset);
   scroll-padding-inline: max(var(--pad), (100% - 1552px) / 2);
   scroll-snap-type: x mandatory;
-}
-@media (min-width: 640px) {
-  .gallery {
-    --pad: 40px;
-  }
 }
 @media (min-width: 1024px) {
   .gallery {

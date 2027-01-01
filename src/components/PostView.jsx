@@ -84,7 +84,7 @@ export default function PostView({ story, preview = false, series = null }) {
 
   return (
     <main className="safe-x">
-      <div className="px-4 sm:px-10 lg:px-16 pt-8 sm:pt-14 pb-14 sm:pb-24">
+      <div className="px-4 lg:px-16 pt-8 sm:pt-14 pb-14 sm:pb-24">
         <article {...editable(content)}>
           <header>
             {preview && (goLive > Date.now() || expires) && (
@@ -112,7 +112,7 @@ export default function PostView({ story, preview = false, series = null }) {
               </p>
             )}
             {content.summary && (
-              <p className={`${COLUMN} mt-6 sm:mt-7 text-lg sm:text-[21px] leading-[1.5] font-semibold sm:text-pretty`}>
+              <p className={`${COLUMN} mt-6 sm:mt-7 text-[19px] sm:text-[23px] lg:text-[21px] leading-[1.5] font-semibold sm:text-pretty`}>
                 {content.summary}
               </p>
             )}

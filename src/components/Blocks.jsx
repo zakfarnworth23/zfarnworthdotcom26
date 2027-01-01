@@ -4,6 +4,7 @@ import Code from "./Code.jsx";
 import Credit from "./Credit.jsx";
 import Countdown, { useArrived } from "./Countdown.jsx";
 import Embed from "./Embed.jsx";
+import { BigQuote, Compare, InShort, PhotoCard, Questions, Steps } from "./Features.jsx";
 import { seeOn } from "../storyblok.js";
 import { usePhotoViewer } from "./PhotoViewer.jsx";
 import RichText from "./RichText.jsx";
@@ -14,7 +15,8 @@ import { editable, imageProps, linkUrl, readLink, safeUrl, unlocksAt } from "../
 
 // The full width of the page, and the central column that text sits in.
 export const WIDE = "max-w-[1552px] mx-auto";
-export const COLUMN = "max-w-[760px] mx-auto";
+// Phones and tablets use all of it for text too.
+export const COLUMN = "lg:max-w-[760px] mx-auto";
 const textSizes = { small: "prose-small", large: "prose-large" };
 
 // An empty picture shows a prompt in the Storyblok editor and nothing on the
@@ -54,7 +56,7 @@ const CodeSnippet = ({ blok }) => {
   );
 };
 
-const Quote = ({ blok }) => (
+const Quote = ({ blok }) => blok.look === "big" ? <BigQuote blok={blok} /> : (
   <figure className={`${COLUMN} py-2 sm:py-4`}>
     <div aria-hidden="true" className="h-9 sm:h-11 text-[88px] sm:text-[104px] leading-[0.95] font-bold text-apple-blue">“</div>
     <blockquote className="mt-3 text-[26px] sm:text-[32px] leading-[1.25] font-medium tracking-[-0.02em] text-balance">
@@ -311,6 +313,11 @@ const blocks = {
   linkedin: LinkedIn,
   split: Split,
   specs: Specs,
+  in_short: InShort,
+  compare: Compare,
+  steps: Steps,
+  questions: Questions,
+  photo_card: PhotoCard,
   buttons: Buttons,
   button: Button,
 };
