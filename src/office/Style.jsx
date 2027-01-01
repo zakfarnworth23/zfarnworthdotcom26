@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
-import { GROUNDS } from "../../build/issue.js";
+import { GROUNDS, THEMES } from "../../build/issue.js";
 import { plain } from "../letter/Shell.jsx";
-import { KINDS } from "./blocks.js";
+import { kindOf } from "./blocks.js";
 import { readPicture } from "./pictures.js";
 
 const label = "block text-[13px] font-semibold text-apple-subtext";
@@ -12,7 +12,7 @@ const Choice = ({ name, options, value, onChange }) => (
     <span className={label}>{name}</span>
     <div className="mt-1.5 flex gap-0.5 p-1 rounded-full bg-black/[0.07] dark:bg-white/[0.12]">
       {Object.entries(options).map(([key, text]) => (
-        <button key={key} type="button" onClick={() => onChange(key)} aria-pressed={value === key} className={`flex-1 px-2 min-h-[36px] rounded-full text-[14px] font-medium transition-colors ${value === key ? "bg-white text-[#1d1d1f] shadow-[0_1px_3px_rgb(0_0_0/0.16)]" : "text-apple-subtext hover:text-apple-text"}`}>{text}</button>
+        <button key={key} type="button" onClick={() => onChange(key)} aria-pressed={value === key} className={`flex-1 px-1.5 min-h-[36px] rounded-full text-[14px] font-medium transition-colors ${value === key ? "bg-white text-[#1d1d1f] shadow-[0_1px_3px_rgb(0_0_0/0.16)]" : "text-apple-subtext hover:text-apple-text"}`}>{text}</button>
       ))}
     </div>
   </div>
@@ -75,12 +75,21 @@ function Picture({ block, posts, onChange }) {
   );
 }
 
+// More cards take the newest posts that aren't there already.
+const fill = (urls, count, posts) => {
+  const spare = posts.map(({ url }) => url).filter((url) => !urls.includes(url));
+  return Array.from({ length: count }, (_, at) => urls[at] || spare.shift() || "");
+};
+
 /** How the chosen block looks. */
-export default function Style({ block, posts, onChange }) {
+export default function Style({ block, posts, theme, onChange }) {
   const { type } = block;
+  // A month has a colour of its own in place of the blue.
+  const grounds = Object.entries({ ...GROUNDS, ...(theme && { blue: undefined, deep: THEMES[theme].deep }) }).filter(([, colour]) => colour);
+  const names = { deep: "this month's colour" };
   return (
     <div className="space-y-5">
-      <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{KINDS[type].name}</h2>
+      <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{kindOf(block).name}</h2>
       {type === "picture" && <Picture key={block.id} {...{ block, posts, onChange }} />}
       {type === "post" && (
         <>
@@ -88,9 +97,14 @@ export default function Style({ block, posts, onChange }) {
           <Choice name="Picture" options={{ large: "Large", side: "At the side" }} value={block.look} onChange={(look) => onChange({ look })} />
         </>
       )}
-      {type === "posts" && [0, 1].map((at) => (
-        <Pick key={at} name={at ? "On the right" : "On the left"} posts={posts} value={block.urls[at]} onChange={(url) => onChange({ urls: at ? [block.urls[0], url] : [url, block.urls[1]] })} />
-      ))}
+      {type === "posts" && (
+        <>
+          <Choice name="How many" options={{ 2: "Two", 4: "Four", 6: "Six" }} value={String(block.urls.length)} onChange={(count) => onChange({ urls: fill(block.urls, Number(count), posts) })} />
+          {block.urls.map((chosen, at) => (
+            <Pick key={at} name={`Post ${at + 1}`} posts={posts} value={chosen} onChange={(url) => onChange({ urls: block.urls.map((one, index) => (index === at ? url : one)) })} />
+          ))}
+        </>
+      )}
       {type === "button" && <Typed name="Where it goes" value={block.href} onChange={(href) => onChange({ href })} inputMode="url" placeholder="https://" />}
       {type === "quote" && <Typed name="Who said it" value={block.by} onChange={(by) => onChange({ by })} maxLength={120} />}
       {["heading", "text", "quote"].includes(type) && <Choice name="Size" options={{ small: "Small", normal: "Normal", large: "Large" }} value={block.size || "normal"} onChange={(size) => onChange({ size })} />}
@@ -99,13 +113,13 @@ export default function Style({ block, posts, onChange }) {
         <div role="group" aria-label="Background">
           <span className={label}>Background</span>
           <div className="mt-2.5 flex gap-3">
-            {Object.entries(GROUNDS).map(([name, colour]) => (
-              <button key={name} type="button" onClick={() => onChange({ ground: name })} aria-label={name} aria-pressed={block.ground === name} style={{ background: colour }} className="w-10 h-10 rounded-full border border-black/15 dark:border-white/30 outline-offset-2 aria-pressed:outline aria-pressed:outline-2 aria-pressed:outline-apple-blue" />
+            {grounds.map(([name, colour]) => (
+              <button key={name} type="button" onClick={() => onChange({ ground: name })} aria-label={names[name] || name} aria-pressed={block.ground === name} style={{ background: colour }} className="w-10 h-10 rounded-full border border-black/15 dark:border-white/30 outline-offset-2 aria-pressed:outline aria-pressed:outline-2 aria-pressed:outline-apple-blue" />
             ))}
           </div>
         </div>
       )}
-      <Choice name="Space underneath" options={{ less: "Less", normal: "Normal", more: "More" }} value={block.space} onChange={(space) => onChange({ space })} />
+      <Choice name="Space underneath" options={{ none: "None", less: "Less", normal: "Normal", more: "More" }} value={block.space} onChange={(space) => onChange({ space })} />
     </div>
   );
 }

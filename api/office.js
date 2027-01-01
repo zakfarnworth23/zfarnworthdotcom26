@@ -1,7 +1,8 @@
 // Writing and sending the newsletter, and looking after its list. Only for Zak,
 // signed in with Microsoft (api/signin.js).
 import { createHash } from 'node:crypto';
-import { fromHere, refuse, reply } from '../build/guard.js';
+import { fromHere, isEmail, refuse, reply } from '../build/guard.js';
+import { invitation } from '../build/email.js';
 import { checkIssue, newsletter } from '../build/issue.js';
 import { send } from '../build/mail.js';
 import { seal } from '../build/seal.js';
@@ -66,15 +67,45 @@ export async function POST(request) {
   }
 
   try {
-    const site = ['open', 'test', 'send'].includes(data.action) ? await readersSite() : null;
+    const site = ['open', 'test', 'send', 'invite'].includes(data.action) ? await readersSite() : null;
     if (data.action === 'open') {
       const [people, posts] = await Promise.all([subscribers(), latest(site)]);
-      return reply(200, { ok: true, user, posts, people: people.map(({ email, confirmed }) => ({ email, confirmed })) });
+      return reply(200, { ok: true, user, posts, join: `${site}/newsletter`, people: people.map(({ email, confirmed }) => ({ email, confirmed })) });
     }
     if (data.action === 'remove') {
       if (typeof data.email !== 'string') return refuse(400, 'Whose?');
       await unsubscribe(data.email.toLowerCase());
       return reply(200, { ok: true });
+    }
+
+    // Only for people who have said they'd like one. They aren't added until they
+    // press the button themselves (api/newsletter.js), and nothing is kept here.
+    if (data.action === 'invite') {
+      if (data.agreed !== true) return refuse(400, 'Please only invite people who have said they would like it, and tick the box to say so.');
+      const emails = [...new Set((Array.isArray(data.emails) ? data.emails : []).map((email) => String(email).trim().toLowerCase()))].filter(Boolean);
+      if (!emails.length) return refuse(400, 'Who would you like to invite?');
+      if (emails.length > BATCH) return refuse(400, `Please invite up to ${BATCH} people at a time.`);
+      const odd = emails.find((email) => !isEmail(email));
+      if (odd) return refuse(400, `“${odd.slice(0, 60)}” doesn't look like an email address.`);
+      const line = typeof data.line === 'string' ? data.line.trim().slice(0, 500) : '';
+      const have = new Set((await subscribers()).map(({ email }) => email));
+      const results = { sent: [], already: [], missed: [] };
+      for (const email of emails) {
+        if (have.has(email)) {
+          results.already.push(email);
+          continue;
+        }
+        const until = Date.now() + 14 * 86_400_000;
+        const link = `${site}/newsletter?confirm=${seal({ email }, { secret, purpose: 'newsletter join', until })}`;
+        try {
+          await send({ to: { email }, ...invitation({ link, line }), automatic: true });
+          results.sent.push(email);
+        } catch (error) {
+          console.error(error.message);
+          results.missed.push(email);
+        }
+      }
+      return reply(200, { ok: true, ...results });
     }
 
     const posts = await latest(site);

@@ -100,6 +100,11 @@ The designer there (`src/office/`) and the email are drawn by the same code,
 has been sent are kept in that browser only, and uploaded pictures travel inside
 the email.
 
+Each month has a template (`src/office/months.js`), with its colours in `THEMES` in
+`build/issue.js`. Its picture travels inside the email too. Invitations can also be
+sent from there, only to people who have said they'd like one: nothing is kept
+about them unless they press the button in it.
+
 It goes out ten at a time with the page open, as Microsoft allows 30 messages a
 minute. If that is interrupted, sending the same one again only reaches those it
 missed; changing a word makes it a new one.

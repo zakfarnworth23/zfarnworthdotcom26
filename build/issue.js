@@ -8,8 +8,27 @@ export const MOST_PICTURES = 1_600_000; // characters, for all of them together
 
 /** Backgrounds, by name. */
 export const GROUNDS = { white: '#ffffff', grey: '#f5f5f7', blue: '#0a3d8f', black: '#000000' };
-const isDark = (ground) => ground === 'blue' || ground === 'black';
-const SPACES = { less: 6, normal: 22, more: 48 };
+
+/**
+ * The colours of each month. `deep` is a background, and `accent` the colour of
+ * buttons and links. A `dark` one has its deep colour behind everything.
+ */
+export const THEMES = {
+  january: { deep: '#0a2c73', accent: '#0b57d0' },
+  february: { deep: '#16040f', accent: '#ff7d9c', dark: true },
+  march: { deep: '#0b5a45', accent: '#0b6b50' },
+  april: { deep: '#3b36c9', accent: '#3b36c9' },
+  may: { deep: '#04161a', accent: '#4fe0cf', dark: true },
+  june: { deep: '#16429f', accent: '#1f58d6' },
+  july: { deep: '#a8290f', accent: '#b93414' },
+  august: { deep: '#1b0c02', accent: '#ffb640', dark: true },
+  september: { deep: '#1c4b5c', accent: '#1c5a70' },
+  october: { deep: '#5b1a7a', accent: '#6d2392' },
+  november: { deep: '#0a0b16', accent: '#c3a3ea', dark: true },
+  december: { deep: '#0c5a3e', accent: '#0c6a48' },
+};
+const isDark = (ground) => ['blue', 'black', 'deep'].includes(ground);
+const SPACES = { none: 0, less: 6, normal: 22, more: 48 };
 const SIZES = {
   heading: { small: [30, ''], normal: [46, 'hm'], large: [60, 'hl'] },
   text: { small: [15, ''], normal: [18, ''], large: [22, ''] },
@@ -31,18 +50,25 @@ const columns = (cells) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${cells.join('')}</tr></table>`;
 const missing = '<div style="padding:34px 20px;background:#f5f5f7;border:1px dashed #c7c7cc;text-align:center;font-size:16px;color:#6e6e73;">Choose a post</div>';
 
+// Blocks that share a background run together, without a gap between them.
+const groundOf = (block) => block && (block.type === 'picture' && block.wide ? 'picture' : block.ground || 'white');
+export const around = (blocks, at) => ({ above: groundOf(blocks[at - 1]), below: groundOf(blocks[at + 1]) });
+
 /**
  * One block, as a row of the email. `posts` is the site's own list. `source`
- * turns a picture into the address the email uses for it.
+ * turns a picture into the address the email uses for it, and `above` and
+ * `below` are the backgrounds of its neighbours.
  */
-export function blockRow(block, posts, source = (src) => src) {
+export function blockRow(block, posts, { source = (src) => src, theme: month, above, below } = {}) {
+  const theme = THEMES[month];
   const { type, align = 'left', ground = 'white', space = 'normal' } = block;
   const dark = isDark(ground);
   const colour = dark ? '#ffffff' : '#1d1d1f';
   const coloured = ground !== 'white';
-  const pads = `padding-top:${coloured ? 32 : 14}px;padding-bottom:${SPACES[space] + (coloured ? 16 : 0)}px;`;
-  const style = `background:${GROUNDS[ground]};color:${colour};text-align:${align};${pads}`;
-  const linkColour = dark ? '#ffffff' : '#0066cc';
+  const fill = ground === 'deep' ? theme?.deep || GROUNDS.blue : GROUNDS[ground];
+  const pads = `padding-top:${(above ? above !== ground : coloured) ? 32 : 14}px;padding-bottom:${SPACES[space] + (coloured && below !== ground ? 16 : 0)}px;`;
+  const style = `background:${fill};color:${colour};text-align:${align};${pads}`;
+  const linkColour = dark ? (theme?.dark && ground === 'deep' ? theme.accent : '#ffffff') : theme && !theme.dark ? theme.accent : '#0066cc';
   const words = (css, name = '') =>
     `<div data-edit${name && ` class="${name}"`} style="margin:0;word-break:break-word;${css}">${piecesHtml(block.words, linkColour)}</div>`;
 
@@ -57,10 +83,10 @@ export function blockRow(block, posts, source = (src) => src) {
     return row(`<div style="${bar}">${words(`font-size:${SIZES.quote[block.size || 'normal'][0]}px;line-height:1.3;font-weight:500;letter-spacing:-0.025em;`)}${by}</div>`, style);
   }
   if (type === 'button') {
-    const [fill, ink] = dark ? ['#ffffff', '#0a3d8f'] : ['#0066cc', '#ffffff'];
+    const [face, ink] = theme?.dark ? [theme.accent, '#111111'] : dark ? ['#ffffff', theme?.deep || '#0a3d8f'] : [theme?.accent || '#0066cc', '#ffffff'];
     const inner = `<span data-edit="plain" style="display:inline-block;min-width:20px;">${piecesHtml(block.words.map(({ text }) => ({ text })))}</span>`;
     return row(
-      `<table role="presentation" cellpadding="0" cellspacing="0"${align === 'center' ? ' align="center"' : ''}><tr><td style="background:${fill};border-radius:99px;padding:14px 28px;${FONT};font-size:16px;font-weight:500;"><a href="${escape(block.href || SITE)}" style="color:${ink};text-decoration:none;">${inner}</a></td></tr></table>`,
+      `<table role="presentation" cellpadding="0" cellspacing="0"${align === 'center' ? ' align="center"' : ''}><tr><td style="background:${face};border-radius:99px;padding:14px 28px;${FONT};font-size:16px;font-weight:500;"><a href="${escape(block.href || SITE)}" style="color:${ink};text-decoration:none;">${inner}</a></td></tr></table>`,
       style
     );
   }
@@ -71,7 +97,7 @@ export function blockRow(block, posts, source = (src) => src) {
       : missing.replace('Choose a post', 'Choose a picture');
     const inner = block.href && block.src ? `<a href="${escape(block.href)}">${image}</a>` : image;
     return block.wide
-      ? `<tr><td style="padding:0 0 ${SPACES[space]}px;background:${GROUNDS[ground]};">${inner}</td></tr>`
+      ? `<tr><td style="padding:0 0 ${SPACES[space]}px;background:${fill};">${inner}</td></tr>`
       : row(inner, style);
   }
   const find = (url) => posts.find((post) => post.url === url);
@@ -89,11 +115,16 @@ export function blockRow(block, posts, source = (src) => src) {
     );
   }
   if (type === 'posts') {
-    const cells = [0, 1].map((at) => {
-      const post = find(block.urls?.[at]);
-      return `<td class="half" width="50%" valign="top" style="padding:0 ${at ? '0 0 12px' : '12px 0 0'};">${post ? story(post, { width: 264, size: 20, dark }) : missing}</td>`;
-    });
-    return row(columns(cells), style);
+    const urls = block.urls || [];
+    const pairs = [];
+    for (let at = 0; at < urls.length; at += 2) {
+      const cells = [at, at + 1].map((one) => {
+        const post = find(urls[one]);
+        return `<td class="half" width="50%" valign="top" style="padding:0 ${one % 2 ? '0 0 12px' : '12px 0 0'};">${post ? story(post, { width: 264, size: 20, dark }) : one < urls.length ? missing : ''}</td>`;
+      });
+      pairs.push(`<div class="pair" style="${at ? 'padding-top:30px;' : ''}">${columns(cells)}</div>`);
+    }
+    return row(pairs.join(''), style);
   }
   return '';
 }
@@ -103,15 +134,18 @@ const month = (date) => date.toLocaleDateString('en-GB', { month: 'long', year: 
 
 // These two can't be taken out in the designer: every newsletter has to say who
 // it is from and how to leave.
-export const topRow = (date = new Date()) => office(month(date)).replace('padding-top:28px;', 'padding-top:28px;padding-bottom:24px;');
+export const topRow = (date = new Date(), theme) => {
+  const top = office(month(date)).replace('padding-top:28px;', 'padding-top:28px;padding-bottom:24px;');
+  return THEMES[theme]?.dark ? top.replace('padding-bottom:24px;', `padding-bottom:24px;background:${THEMES[theme].deep};`).replace('color:#000000;', 'color:#ffffff;').replace('color:#6e6e73;', 'color:#c9c9d0;') : top;
+};
 export const endRow = ({ confirmed, leave = '#' }) =>
   row(
-    `${confirmed ? `You asked for this newsletter on ${long(confirmed)}.<br>` : ''}${link(leave, 'Unsubscribe', 'color:#ffffff;text-decoration:underline;')} &nbsp;&nbsp; ${link(`${SITE}/privacy`, 'Privacy', 'color:#ffffff;text-decoration:underline;')}<br>From Zak Farnworth, contact@farnworth.org.uk`,
+    `${confirmed ? `You asked for this newsletter on ${long(confirmed)}.<br>` : ''}${link(leave, 'Unsubscribe', 'color:#ffffff;text-decoration:underline;')} &nbsp;&nbsp; ${link(`${SITE}/privacy`, 'Privacy', 'color:#ffffff;text-decoration:underline;')}<br>From the ${link(`${SITE}/office-of-zak-farnworth`, 'Office of Zak Farnworth', 'color:#ffffff;text-decoration:underline;')}, contact@farnworth.org.uk`,
     'background:#000000;color:#a1a1a6;padding-top:32px;padding-bottom:24px;font-size:14px;line-height:1.75;'
   );
 
 /** The whole email. Uploaded pictures go along with it, as `attachments`. */
-export function newsletter({ subject, preview, blocks, posts, confirmed, leave, date }) {
+export function newsletter({ subject, preview, theme, blocks, posts, confirmed, leave, date }) {
   const attachments = [];
   const source = (src) => {
     const [, type, data] = /^data:(image\/(?:jpeg|png));base64,(.*)$/s.exec(src) || [];
@@ -122,7 +156,7 @@ export function newsletter({ subject, preview, blocks, posts, confirmed, leave, 
     attachments.push({ name: `picture-${attachments.length + 1}.${type === 'image/png' ? 'png' : 'jpg'}`, type, data, cid });
     return `cid:${cid}`;
   };
-  const rows = [topRow(date), ...blocks.map((block) => blockRow(block, posts, source)), endRow({ confirmed, leave })];
+  const rows = [topRow(date, theme), ...blocks.map((block, at) => blockRow(block, posts, { source, theme, ...around(blocks, at) })), endRow({ confirmed, leave })];
   return { subject, html: layout({ preview: escape(preview || ''), title: escape(subject), rows }), attachments };
 }
 
@@ -153,6 +187,7 @@ export function checkIssue(issue, posts) {
   if (!subject) throw wrong('Please give the email a subject.');
   if (!Array.isArray(issue.blocks) || !issue.blocks.length) throw wrong('The newsletter is empty. Add a block first.');
   if (issue.blocks.length > 40) throw wrong('That is more than 40 blocks. Please take some out.');
+  const theme = oneOf(issue.theme, Object.keys(THEMES), null);
   let pictures = 0;
   const wordsOf = (block, name) => {
     const words = (Array.isArray(block.words) ? block.words : [])
@@ -181,7 +216,7 @@ export function checkIssue(issue, posts) {
   const blocks = issue.blocks.map((block) => {
     const look = {
       align: oneOf(block?.align, ['left', 'center'], 'left'),
-      ground: oneOf(block?.ground, Object.keys(GROUNDS), 'white'),
+      ground: oneOf(block?.ground, [...Object.keys(GROUNDS), ...(theme ? ['deep'] : [])], 'white'),
       space: oneOf(block?.space, Object.keys(SPACES), 'normal'),
     };
     const size = oneOf(block?.size, ['small', 'normal', 'large'], 'normal');
@@ -209,10 +244,12 @@ export function checkIssue(issue, posts) {
       case 'post':
         return { type: 'post', ...look, url: known(block.url), look: oneOf(block.look, ['large', 'side'], 'large') };
       case 'posts':
-        return { type: 'posts', ...look, urls: [known(block.urls?.[0]), known(block.urls?.[1])] };
+        // Cards that were left empty are closed up.
+        return { type: 'posts', ...look, urls: [...new Set((Array.isArray(block.urls) ? block.urls : []).slice(0, 6).filter(Boolean))].map(known) };
       default:
         throw wrong('One block is of a kind this page does not know. Refresh and try again.');
     }
   });
-  return { subject, preview: short(issue.preview, 150), blocks };
+  if (blocks.some(({ type, urls }) => type === 'posts' && !urls.length)) throw wrong('One block of posts has none chosen.');
+  return { subject, preview: short(issue.preview, 150), ...(theme && { theme }), blocks };
 }

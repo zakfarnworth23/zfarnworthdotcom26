@@ -5,6 +5,7 @@ import { Account, blue, Card, Logo, note, plain, SignIn } from "../letter/Shell.
 import Tabs from "../letter/Tabs.jsx";
 import { copyOf, newBlock, STARTS } from "../office/blocks.js";
 import Designer from "../office/Designer.jsx";
+import Invite from "../office/Invite.jsx";
 import { keep, recall } from "../office/store.js";
 import { plainWords } from "../office/words.js";
 
@@ -216,6 +217,14 @@ export default function Office() {
     if (!window.confirm(`Remove ${email}? Their details are deleted, and they won't get any more newsletters.`)) return;
     if (await attempt(() => ask("remove", { email }))) setOffice((now) => ({ ...now, people: now.people.filter((person) => person.email !== email) }));
   };
+  const invite = (details) =>
+    ask("invite", details).then(
+      (answer) => {
+        if (answer.signIn) setState({ signIn: true });
+        return answer;
+      },
+      () => null
+    );
   const edit = (next, name) => {
     change(next, name);
     if (state.error || state.said) setState({});
@@ -270,7 +279,7 @@ export default function Office() {
       ) : (
         <main className="flex-1 min-h-0 overflow-y-auto">
           <div className="max-w-[820px] mx-auto px-4 sm:px-8 py-9 sm:py-14">
-            {view === "people" ? <Subscribers list={office.people} onRemove={remove} /> : <Sent list={past} posts={office.posts} onUse={useAgain} />}
+            {view === "people" ? <><Subscribers list={office.people} onRemove={remove} /><div className="mt-14"><Invite join={office.join} onInvite={invite} /></div></> : <Sent list={past} posts={office.posts} onUse={useAgain} />}
           </div>
         </main>
       )}

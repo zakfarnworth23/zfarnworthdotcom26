@@ -1,8 +1,10 @@
-import React, { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, GripVertical, Plus } from "lucide-react";
 import { PHONE } from "../../build/email.js";
-import { blockRow, endRow, safeLink, topRow } from "../../build/issue.js";
-import { KINDS, newBlock, copyOf, STARTS } from "./blocks.js";
+import { around, blockRow, endRow, safeLink, THEMES, topRow } from "../../build/issue.js";
+import { copyOf, KINDS, kindOf, newBlock, STARTS } from "./blocks.js";
+import Gallery from "./Gallery.jsx";
+import { months } from "./months.js";
 import { readPicture } from "./pictures.js";
 import Style, { Inbox } from "./Style.jsx";
 import { readWords } from "./words.js";
@@ -11,28 +13,29 @@ import { readWords } from "./words.js";
 const scoped = (name) => PHONE.replace(/([^{}]+)\{/g, `${name} $1{`);
 const phoneRules = `${scoped(".as-phone")}@media (max-width:560px){${scoped(".newsletter-page")}}`;
 const table = (rows) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tbody>${rows}</tbody></table>`;
-const fixedTop = table(topRow());
 const fixedEnd = table(endRow({ confirmed: Date.now() }));
+const DARK = Object.fromEntries(Object.entries(THEMES).map(([name, { dark }]) => [name, dark]));
 const FORMATS = { formatBold: ["text", "quote"], formatItalic: ["heading", "text", "quote"] };
 const canType = (type) => ["heading", "text", "quote", "button"].includes(type);
 
 /** One block, drawn as it is in the email, with its words open for typing. */
-const Drawn = memo(function Drawn({ block, posts, onWords }) {
+const Drawn = memo(function Drawn({ block, posts, theme, above, below, onWords }) {
   const box = useRef(null);
   const typed = useRef("");
-  const draw = JSON.stringify(block);
+  const look = (one) => JSON.stringify([one, theme, above, below]);
+  const draw = look(block);
   useLayoutEffect(() => {
     // What was just typed is already on the page; drawing it again would move the cursor.
     if (draw === typed.current) return;
     typed.current = draw;
-    box.current.innerHTML = table(blockRow(block, posts));
+    box.current.innerHTML = table(blockRow(block, posts, { theme, above, below }));
     const words = box.current.querySelector("[data-edit]");
     if (!words) return;
     words.contentEditable = "true";
     words.spellcheck = true;
     words.setAttribute("role", "textbox");
     words.setAttribute("aria-multiline", "true");
-    words.setAttribute("aria-label", KINDS[block.type].name);
+    words.setAttribute("aria-label", kindOf(block).name);
   }, [draw, posts]);
 
   const input = (event) => {
@@ -41,7 +44,7 @@ const Drawn = memo(function Drawn({ block, posts, onWords }) {
     // A link that was just made has no colour of its own yet.
     words.querySelectorAll("a:not([style])").forEach((link) => (link.style.color = ["blue", "black"].includes(block.ground) ? "#ffffff" : "#0066cc"));
     const next = { ...block, words: readWords(words) };
-    typed.current = JSON.stringify(next);
+    typed.current = look(next);
     onWords(block.id, next.words);
   };
   // React's own onBeforeInput leaves some of these out.
@@ -153,7 +156,10 @@ export default function Designer({ issue, usual, posts, last, size, busy, onChan
   const canvas = useRef(null);
   const view = useRef(null);
   const dragged = useRef(false);
+  const gallery = useRef(null);
+  const year = useMemo(() => months(posts), [posts]);
   const block = issue.blocks.find(({ id }) => id === chosen);
+  const fresh = (type, more) => newBlock(type, { blocks: now.current.blocks, posts }, { ...(DARK[now.current.theme] && { ground: "deep" }), ...more });
 
   const set = (blocks, name) => onChange({ ...now.current, blocks }, name);
   const change = (id, part, name) => set(now.current.blocks.map((one) => (one.id === id ? { ...one, ...part } : one)), name);
@@ -167,8 +173,8 @@ export default function Designer({ issue, usual, posts, last, size, busy, onChan
   };
   const add = (type) => {
     const at = now.current.blocks.findIndex(({ id }) => id === chosen);
-    place(newBlock(type, { blocks: now.current.blocks, posts }), at < 0 ? now.current.blocks.length : at + 1);
-    setSheet(["picture", "post", "posts"].includes(type) ? "style" : null);
+    place(fresh(type), at < 0 ? now.current.blocks.length : at + 1);
+    setSheet(["picture", "post", "posts", "cards"].includes(type) ? "style" : null);
   };
   const move = (id, to) => {
     const { blocks } = now.current;
@@ -234,7 +240,7 @@ export default function Designer({ issue, usual, posts, last, size, busy, onChan
       setTimeout(() => (dragged.current = false), 0);
       const at = point && end.type === "pointerup" ? landing(end.clientX, end.clientY) : null;
       if (at === null) return;
-      if (what.type) return place(newBlock(what.type, { blocks: now.current.blocks, posts }), at);
+      if (what.type) return place(fresh(what.type), at);
       const old = now.current.blocks.findIndex(({ id }) => id === what.id);
       move(what.id, at > old ? at - 1 : at);
     };
@@ -252,7 +258,7 @@ export default function Designer({ issue, usual, posts, last, size, busy, onChan
     setOver(null);
     for (const file of [...event.dataTransfer.files].slice(0, 4)) {
       const src = await readPicture(file);
-      if (src) place(newBlock("picture", {}, { src }), at++);
+      if (src) place(fresh("picture", { src }), at++);
       else setSaid(`${file.name} couldn't be opened. Try a JPEG or PNG.`);
     }
   };
@@ -286,14 +292,21 @@ export default function Designer({ issue, usual, posts, last, size, busy, onChan
   const tiles = (drags) => Object.keys(KINDS).map((type) => (
     <Tile key={type} type={type} onPick={() => !dragged.current && add(type)} onGrab={drags ? (event) => grab(event, { type }) : undefined} />
   ));
+  const today = year[new Date().getMonth()];
   const starts = (
+    <>
+    <button type="button" onClick={() => gallery.current.open()} className="group relative mb-3 block w-full overflow-hidden rounded-xl text-left text-white">
+      <img src={today.picture} alt="" className="block w-full aspect-[2/1] object-cover group-hover:scale-[1.03] transition-transform duration-500" />
+      <span className="block px-3.5 py-2.5 text-[14.5px] font-medium bg-[#1d1d1f]">See all 12 months</span>
+    </button>
     <ul>
       {Object.values(STARTS).map(({ name, make }) => <li key={name} className="border-t border-apple-border"><button type="button" onClick={() => begin(make(posts))} className="w-full min-h-[46px] text-left text-[15px] hover:text-apple-blue">{name}</button></li>)}
       <li className="border-t border-apple-border"><button type="button" disabled={!again} onClick={() => begin(again)} className="w-full min-h-[46px] text-left text-[15px] enabled:hover:text-apple-blue disabled:opacity-40">Last newsletter</button></li>
     </ul>
+    </>
   );
   const inbox = <Inbox issue={issue} usual={usual} onChange={(part) => onChange({ ...now.current, ...part }, `inbox ${Object.keys(part)}`)} />;
-  const style = block && <Style block={block} posts={posts} onChange={(part) => change(block.id, part, `style ${block.id} ${Object.keys(part)}`)} />;
+  const style = block && <Style block={block} posts={posts} theme={issue.theme} onChange={(part) => change(block.id, part, `style ${block.id} ${Object.keys(part)}`)} />;
   const small = "min-h-[46px] px-2 flex items-center justify-center gap-1.5 text-[15px] font-medium disabled:opacity-35";
 
   return (
@@ -321,14 +334,14 @@ export default function Designer({ issue, usual, posts, last, size, busy, onChan
         <div className="px-3 lg:px-12 pt-5 lg:pt-9 pb-24">
           {/* The same rows as the email itself (build/issue.js). */}
           <div ref={canvas} className={`newsletter-page mx-auto bg-white text-[#1d1d1f] shadow-[0_6px_30px_rgb(0_0_0/0.1)] ${size === "phone" ? "as-phone max-w-[366px]" : "max-w-[640px]"}`}>
-            <div dangerouslySetInnerHTML={{ __html: fixedTop }} />
+            <div dangerouslySetInnerHTML={{ __html: table(topRow(undefined, issue.theme)) }} />
             {issue.blocks.map((one, index) => (
               <React.Fragment key={one.id}>
                 {at === index && <Landing />}
                 <div data-block={one.id} onPointerDown={() => setChosen(one.id)} onFocus={() => setChosen(one.id)} className={`group relative ${drag?.id === one.id ? "opacity-35" : ""}`}>
-                  <Drawn block={one} posts={posts} onWords={words} />
+                  <Drawn block={one} posts={posts} theme={issue.theme} {...around(issue.blocks, index)} onWords={words} />
                   <div aria-hidden="true" className={`absolute inset-x-1 inset-y-0 rounded-md border-2 pointer-events-none ${one.id === chosen ? "border-[#0066cc] shadow-[0_0_0_1px_#fff]" : "border-transparent group-hover:border-[#0066cc]/30"}`} />
-                  <button type="button" onPointerDown={(event) => { event.stopPropagation(); setChosen(one.id); grab(event, { id: one.id }); }} aria-label={`Move ${KINDS[one.type].name.toLowerCase()}, ${index + 1} of ${issue.blocks.length}. Use the up and down arrow keys.`} className={`hidden lg:grid absolute -left-9 top-2 w-7 h-10 place-items-center rounded-lg bg-[#0066cc] text-white touch-none cursor-grab focus-visible:opacity-100 ${one.id === chosen ? "" : "opacity-0 group-hover:opacity-100"}`}><GripVertical className="w-[18px] h-[18px]" /></button>
+                  <button type="button" onPointerDown={(event) => { event.stopPropagation(); setChosen(one.id); grab(event, { id: one.id }); }} aria-label={`Move ${kindOf(one).name.toLowerCase()}, ${index + 1} of ${issue.blocks.length}. Use the up and down arrow keys.`} className={`hidden lg:grid absolute -left-9 top-2 w-7 h-10 place-items-center rounded-lg bg-[#0066cc] text-white touch-none cursor-grab focus-visible:opacity-100 ${one.id === chosen ? "" : "opacity-0 group-hover:opacity-100"}`}><GripVertical className="w-[18px] h-[18px]" /></button>
                   {one.id === chosen && !drag && <Tools block={one} onCopy={copy} onDelete={remove} onLinked={(id, next) => change(id, { words: next })} />}
                 </div>
               </React.Fragment>
@@ -369,8 +382,10 @@ export default function Designer({ issue, usual, posts, last, size, busy, onChan
         </div>
       </div>
 
+      <Gallery ref={gallery} months={year} posts={posts} onUse={begin} />
+
       {drag && (() => {
-        const { name, icon: Icon } = KINDS[drag.type || issue.blocks.find(({ id }) => id === drag.id).type];
+        const { name, icon: Icon } = drag.type ? KINDS[drag.type] : kindOf(issue.blocks.find(({ id }) => id === drag.id));
         return <div aria-hidden="true" style={{ left: drag.x, top: drag.y }} className="fixed z-50 w-[112px] h-[78px] translate-x-3 translate-y-4 -rotate-3 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-[#0066cc] bg-apple-card text-[13px] font-medium shadow-[0_16px_40px_rgb(0_0_0/0.28)] pointer-events-none"><Icon className="w-[22px] h-[22px]" strokeWidth={1.7} />{name}</div>;
       })()}
     </main>

@@ -10,6 +10,7 @@ const pages = {
   news: () => import("./pages/News.jsx"),
   post: () => import("./pages/Post.jsx"),
   search: () => import("./pages/Search.jsx"),
+  "the-office": () => import("./pages/TheOffice.jsx"),
   newsletter: () => import("./pages/Newsletter.jsx"),
   privacy: () => import("./pages/Privacy.jsx"),
   // Zak's own pages. Their code is left out of every site but stage.

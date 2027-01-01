@@ -338,7 +338,7 @@ export default ${JSON.stringify(posts.map(summarise))};` : null,
       this.emitFile({ type: 'asset', fileName: 'latest.json', source: JSON.stringify(newest) });
       // The addresses for search engines to look at.
       const addresses = [
-        ...['index', 'about', 'projects', 'news', 'privacy', 'cookies'].filter((page) => bundle[`${page}.html`]).map((page) => ({ at: page === 'index' ? '' : page })),
+        ...['index', 'about', 'projects', 'news', 'office-of-zak-farnworth', 'privacy', 'cookies'].filter((page) => bundle[`${page}.html`]).map((page) => ({ at: page === 'index' ? '' : page })),
         ...posts.filter((post) => !linksAway(post)).map(({ full_slug, published_at }) => ({ at: full_slug, changed: published_at })),
       ];
       this.emitFile({

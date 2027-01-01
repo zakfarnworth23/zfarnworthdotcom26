@@ -1,4 +1,4 @@
-import { AlignLeft, Columns2, Heading, Image, LayoutPanelTop, Minus, Quote, RectangleHorizontal } from "lucide-react";
+import { AlignLeft, Columns2, Grid2x2, Heading, Image, LayoutPanelTop, Minus, Quote, RectangleHorizontal } from "lucide-react";
 
 const say = (text) => [{ text }];
 const id = () => Math.random().toString(36).slice(2, 10);
@@ -11,10 +11,14 @@ export const KINDS = {
   picture: { name: "Picture", icon: Image, start: () => ({ src: "", alt: "" }) },
   post: { name: "Post", icon: LayoutPanelTop, start: (free) => ({ url: free[0] || "", look: "large" }) },
   posts: { name: "Two posts", icon: Columns2, start: (free) => ({ urls: [free[0] || "", free[1] || ""] }) },
+  cards: { name: "Four posts", icon: Grid2x2, type: "posts", start: (free) => ({ urls: [0, 1, 2, 3].map((at) => free[at] || "") }) },
   button: { name: "Button", icon: RectangleHorizontal, start: () => ({ words: say("Visit my website"), href: SITE }) },
   quote: { name: "Quote", icon: Quote, start: () => ({ words: say("Something worth repeating."), by: "" }) },
   line: { name: "Line", icon: Minus, start: () => ({}) },
 };
+
+/** What to call a block, and its picture. */
+export const kindOf = (block) => (block.type === "posts" ? { name: "Posts", icon: KINDS.posts.icon } : KINDS[block.type]);
 
 const used = (blocks) => blocks.flatMap((block) => block.urls || block.url || []);
 
@@ -23,7 +27,7 @@ export function newBlock(type, { blocks = [], posts = [] } = {}, more) {
   const taken = used(blocks);
   const urls = posts.map(({ url }) => url);
   const free = [...urls.filter((url) => !taken.includes(url)), ...urls.filter((url) => taken.includes(url))];
-  return { id: id(), type, align: "left", ground: "white", space: "normal", ...KINDS[type].start(free), ...more };
+  return { id: id(), type: KINDS[type].type || type, align: "left", ground: "white", space: "normal", ...KINDS[type].start(free), ...more };
 }
 export const copyOf = (block) => ({ ...block, id: id() });
 

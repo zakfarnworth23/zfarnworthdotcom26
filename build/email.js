@@ -179,3 +179,23 @@ export function confirmation({ link: href }) {
     }),
   };
 }
+
+/** Asks someone Zak knows whether they'd like the newsletter. Sent once. */
+export function invitation({ link: href, line }) {
+  return {
+    subject: 'An invitation from Zak Farnworth',
+    html: layout({
+      preview: 'Would you like my newsletter?',
+      title: 'You’re invited.',
+      rows: [
+        office(),
+        row('<h1 class="big" style="margin:0;font-size:46px;line-height:1.05;font-weight:600;letter-spacing:-0.045em;">You’re invited.</h1>', 'padding-top:44px;'),
+        ...(line ? [row(escape(line).replace(/\n/g, '<br>'), 'padding-top:20px;font-size:18px;line-height:1.55;word-break:break-word;')] : []),
+        row('I send a newsletter with my latest projects and news, once a month at most. If you’d like it, press the button.', 'padding-top:20px;padding-bottom:28px;font-size:18px;line-height:1.55;'),
+        row(pill(href, 'Yes, subscribe me'), 'padding-bottom:26px;'),
+        row('You’re getting this because you told me you’d like to hear about it. If you’ve changed your mind, do nothing: you won’t be added, and your address isn’t kept. The button stops working in 14 days.', 'padding-bottom:44px;font-size:14px;line-height:1.55;color:#6e6e73;'),
+        row(`${link(`${SITE}/privacy`, 'Privacy', 'color:#ffffff;')}<br>From the ${link(`${SITE}/office-of-zak-farnworth`, 'Office of Zak Farnworth', 'color:#ffffff;')}, contact@farnworth.org.uk`, 'background:#000000;color:#a1a1a6;padding-top:28px;padding-bottom:22px;font-size:14px;line-height:1.75;'),
+      ],
+    }),
+  };
+}
