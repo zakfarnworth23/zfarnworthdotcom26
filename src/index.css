@@ -823,3 +823,27 @@ html.lenis {
       visibility 450ms;
   }
 }
+
+/* The newsletter designer. Words open for typing look like the email does. */
+.newsletter-page {
+  line-height: normal;
+  letter-spacing: normal;
+}
+.newsletter-block [data-edit] {
+  outline: none;
+  cursor: text;
+}
+.newsletter-block [data-edit]:empty::before {
+  content: "Type here";
+  opacity: 0.45;
+}
+.newsletter-block [data-edit] a {
+  text-decoration: underline;
+}
+.newsletter-block a {
+  cursor: default;
+}
+.newsletter-block ::selection {
+  background: #b3d4fc;
+  color: #1d1d1f;
+}

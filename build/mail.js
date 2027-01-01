@@ -52,7 +52,10 @@ export async function ask(method, path, body) {
 // such as the ones for unsubscribing, go in as properties of the message.
 const property = ([name, value]) => ({ id: `String {00020386-0000-0000-C000-000000000046} Name ${name}`, value });
 
-/** `attachments` are { name, type, bytes }. `keep` leaves a copy in Sent Items. */
+/**
+ * `attachments` are { name, type, bytes }, or with `data` in base64 instead.
+ * A `cid` puts one inside the message. `keep` leaves a copy in Sent Items.
+ */
 export async function send({ to, replyTo, subject, html, keep, automatic, attachments = [], headers = {} }) {
   const person = ({ email, name }) => ({ emailAddress: { address: email, ...(name && { name }) } });
   await ask('POST', `${MAILBOX}/sendMail`, {
@@ -62,11 +65,13 @@ export async function send({ to, replyTo, subject, html, keep, automatic, attach
       toRecipients: [person(to)],
       ...(replyTo && { replyTo: [person(replyTo)] }),
       ...(attachments.length && {
-        attachments: attachments.map(({ name, type, bytes }) => ({
+        attachments: attachments.map(({ name, type, bytes, data, cid }) => ({
           '@odata.type': '#microsoft.graph.fileAttachment',
           name,
           contentType: type,
-          contentBytes: bytes.toString('base64'),
+          contentBytes: data || bytes.toString('base64'),
+          // Shown inside the email, rather than underneath it.
+          ...(cid && { isInline: true, contentId: cid }),
         })),
       }),
       // Asks other mail systems not to send an out-of-office back.

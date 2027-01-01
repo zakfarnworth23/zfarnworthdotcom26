@@ -1,33 +1,37 @@
 // The two emails the contact form sends. Email apps ignore most modern CSS, so
 // they are laid out with tables and inline styles.
-const escape = (text) =>
+export const escape = (text) =>
   text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-const FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
+export const FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 
 const SITE = 'https://www.farnworth.org.uk';
-const link = (href, text, style = '') => `<a href="${escape(href)}" style="color:#0066cc;text-decoration:none;${style}">${text}</a>`;
+export const link = (href, text, style = '') => `<a href="${escape(href)}" style="color:#0066cc;text-decoration:none;${style}">${text}</a>`;
 
 // A row across the card, with the same margins as the others.
-const row = (html, style = '') => `<tr><td class="pad" style="padding:0 44px;${FONT};color:#1d1d1f;${style}">${html}</td></tr>`;
+export const row = (html, style = '') => `<tr><td class="pad" style="padding:0 44px;${FONT};color:#1d1d1f;${style}">${html}</td></tr>`;
 
 // A rounded button.
 const pill = (href, words) =>
   `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:#0066cc;border-radius:99px;padding:14px 28px;${FONT};font-size:16px;font-weight:500;">${link(href, words, 'color:#ffffff;')}</td></tr></table>`;
 
 // The name at the top, as on the letters.
-const office = (aside = '') =>
+export const office = (aside = '') =>
   row(
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="border-left:4px solid #2f89c3;padding-left:9px;font-family:Montserrat,${FONT.slice(12)};font-size:18px;line-height:1.3;font-weight:700;letter-spacing:0.03em;color:#000000;">Office of Zak Farnworth</td><td align="right" style="${FONT};font-size:14px;color:#6e6e73;">${aside}</td></tr></table>`,
     'padding-top:28px;'
   );
 
-const layout = ({ preview, title, rows }) => `<!DOCTYPE html>
+// What changes on a phone. The newsletter designer uses these too.
+export const PHONE =
+  '.pad{padding-left:24px!important;padding-right:24px!important}.big{font-size:42px!important}.half{display:block!important;width:100%!important;padding:0 0 26px!important}.hl{font-size:44px!important}.hm{font-size:37px!important}';
+
+export const layout = ({ preview, title, rows }) => `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">
 <title>${title}</title>
-<style>@media (max-width:520px){.pad{padding-left:24px!important;padding-right:24px!important}.big{font-size:42px!important}.half{display:block!important;width:100%!important;padding:0 0 26px!important}}</style>
+<style>@media (max-width:520px){${PHONE}}</style>
 </head>
 <body style="margin:0;padding:0;background:#e8e8ed;">
 <div style="display:none;max-height:0;overflow:hidden;">${preview}</div>
@@ -54,11 +58,12 @@ const picture = (post, width) =>
     ? `<a href="${escape(post.url)}"><img src="${escape(post.image)}" width="${width}" alt="${escape(post.alt || '')}" style="display:block;width:100%;height:auto;border:0;"></a>`
     : '';
 
-function story(post, { width, size, summary }) {
+export function story(post, { width, size, summary, dark = false }) {
+  const [strong, soft, faint] = dark ? ['#ffffff', '#dbe6fb', '#b9cdf3'] : ['#1d1d1f', '#424245', '#6e6e73'];
   return `${picture(post, width)}
-<div style="padding-top:18px;font-size:${size}px;line-height:1.16;font-weight:600;letter-spacing:-0.03em;">${link(post.url, escape(post.title), 'color:#1d1d1f;')}</div>
-${summary && post.summary ? `<div style="padding-top:10px;font-size:17px;line-height:1.5;color:#424245;">${escape(post.summary)}</div>` : ''}
-<div style="padding-top:10px;font-size:14px;color:#6e6e73;">${day(post)}</div>`;
+<div style="padding-top:18px;font-size:${size}px;line-height:1.16;font-weight:600;letter-spacing:-0.03em;">${link(post.url, escape(post.title), `color:${strong};`)}</div>
+${summary && post.summary ? `<div style="padding-top:10px;font-size:17px;line-height:1.5;color:${soft};">${escape(post.summary)}</div>` : ''}
+<div style="padding-top:10px;font-size:14px;color:${faint};">${day(post)}</div>`;
 }
 
 /**
@@ -173,35 +178,4 @@ export function confirmation({ link: href }) {
       ],
     }),
   };
-}
-
-const paragraphs = (text, style) =>
-  text.trim().split(/\n{2,}/).map((part) => `<p style="margin:0 0 16px;${style}">${escape(part).replace(/\n/g, '<br>')}</p>`).join('');
-
-/**
- * The newsletter. `posts` come from the site's own list, the first one large.
- * `leave` is the reader's own link for unsubscribing.
- */
-export function newsletter({ heading, intro, posts = [], confirmed, leave, date = new Date() }) {
-  const on = (time) => new Date(time).toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'Europe/London' });
-  const month = date.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'Europe/London' });
-  const [lead, ...others] = posts;
-  const rows = [
-    office(month),
-    row(`<h1 class="big" style="margin:0;font-size:56px;line-height:1.03;font-weight:600;letter-spacing:-0.045em;word-break:break-word;">${escape(heading)}</h1>`, 'padding-top:48px;'),
-    row(paragraphs(intro, 'font-size:18px;line-height:1.6;'), 'padding-top:22px;padding-bottom:22px;'),
-  ];
-  if (lead) rows.push(row(story(lead, { width: 552, size: 28, summary: true }), 'padding-bottom:38px;'));
-  for (let i = 0; i < others.length; i += 2) {
-    const pair = others.slice(i, i + 2);
-    const cells = pair.map((post, at) => `<td class="half" width="50%" valign="top" style="padding:0 ${at ? '0 0 12px' : '12px 0 0'};">${story(post, { width: 264, size: 20 })}</td>`);
-    rows.push(row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${cells.join('')}${pair.length === 1 ? '<td class="half" width="50%"></td>' : ''}</tr></table>`, 'padding-bottom:34px;'));
-  }
-  rows.push(
-    row(
-      `${confirmed ? `You asked for this newsletter on ${on(confirmed)}.<br>` : ''}${link(leave, 'Unsubscribe', 'color:#ffffff;text-decoration:underline;')} &nbsp;&nbsp; ${link(`${SITE}/privacy`, 'Privacy', 'color:#ffffff;text-decoration:underline;')}<br>From Zak Farnworth, contact@farnworth.org.uk`,
-      'background:#000000;color:#a1a1a6;padding-top:32px;padding-bottom:24px;font-size:14px;line-height:1.75;'
-    )
-  );
-  return { subject: heading, html: layout({ preview: escape(intro.slice(0, 120)), title: escape(heading), rows }) };
 }

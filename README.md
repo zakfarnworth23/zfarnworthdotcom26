@@ -95,6 +95,11 @@ the site's own mailbox (`build/subscribers.js`), holding an address, the date it
 was confirmed and which newsletter it was last sent. Leaving deletes the entry.
 
 It is written at `stage.farnworth.org.uk/office`, after signing in as `LETTER_USER` (`api/office.js`).
+The designer there (`src/office/`) and the email are drawn by the same code,
+`build/issue.js`, which also checks what comes from the browser. The draft and what
+has been sent are kept in that browser only, and uploaded pictures travel inside
+the email.
+
 It goes out ten at a time with the page open, as Microsoft allows 30 messages a
 minute. If that is interrupted, sending the same one again only reaches those it
 missed; changing a word makes it a new one.

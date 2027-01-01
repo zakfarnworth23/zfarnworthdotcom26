@@ -1,8 +1,8 @@
 // Writing and sending the newsletter, and looking after its list. Only for Zak,
 // signed in with Microsoft (api/signin.js).
 import { createHash } from 'node:crypto';
-import { newsletter } from '../build/email.js';
 import { fromHere, refuse, reply } from '../build/guard.js';
+import { checkIssue, newsletter } from '../build/issue.js';
 import { send } from '../build/mail.js';
 import { seal } from '../build/seal.js';
 import { endSession, signedIn } from '../build/session.js';
@@ -54,7 +54,7 @@ export async function POST(request) {
   if (!user) return refuse(401, 'Please sign in first.', { signIn: true });
 
   const text = await request.text();
-  if (text.length > 60_000) return refuse(413, 'That is too long.');
+  if (text.length > 2_500_000) return refuse(413, 'The pictures are too big altogether. Please take one out.');
   let data;
   try {
     data = JSON.parse(text) || {};
@@ -77,17 +77,9 @@ export async function POST(request) {
       return reply(200, { ok: true });
     }
 
-    const words = (name, most) => (typeof data[name] === 'string' ? data[name].replace(/\r\n?/g, '\n').trim().slice(0, most) : '');
-    const heading = words('heading', 120).replace(/\s+/g, ' ');
-    const intro = words('intro', 6000);
-    if (!heading) return refuse(400, 'Please give it a heading.');
-    if (intro.length < 10) return refuse(400, 'Please write an introduction.');
-    // Only posts that are on the site, by their addresses.
-    const chosen = Array.isArray(data.posts) ? data.posts.slice(0, 9) : [];
-    const list = await latest(site);
-    const posts = chosen.map((url) => list.find((post) => post.url === url)).filter(Boolean);
-    if (posts.length !== chosen.length) return refuse(400, 'One of those posts is no longer on the site. Refresh and choose again.');
-    const issue = { heading, intro, posts };
+    const posts = await latest(site);
+    const clean = checkIssue(data.issue, posts);
+    const issue = { ...clean, posts };
 
     if (data.action === 'test') {
       const message = toReader(site, issue, { email: user, confirmed: new Date().toISOString() });
@@ -98,7 +90,7 @@ export async function POST(request) {
 
     // The same newsletter never goes to anyone twice, even if sending it was
     // interrupted: each person's entry says which they were last sent.
-    const mark = createHash('sha256').update(JSON.stringify([heading, intro, chosen])).digest('hex').slice(0, 20);
+    const mark = createHash('sha256').update(JSON.stringify(clean)).digest('hex').slice(0, 20);
     const people = await subscribers();
     const waiting = people.filter(({ last }) => last !== mark);
     let gone = 0;
@@ -134,6 +126,7 @@ export async function POST(request) {
     const left = Math.max(0, waiting.length - gone - missed);
     return reply(200, { ok: true, total: people.length, left, missed, wait: wait || (left ? 20 : 0) });
   } catch (error) {
+    if (error.plain) return refuse(400, error.message);
     console.error(error.message);
     const denied = error.status === 403;
     return refuse(502, denied ? "Microsoft won't let the site use the list yet. The permission may still be on its way." : "That didn't work just now. Please try again.");

@@ -1,33 +1,60 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Check } from "lucide-react";
-import { newsletter } from "../../build/email.js";
+import React, { useEffect, useRef, useState } from "react";
+import { Redo2, Undo2 } from "lucide-react";
+import { newsletter } from "../../build/issue.js";
 import { Account, blue, Card, Logo, note, plain, SignIn } from "../letter/Shell.jsx";
 import Tabs from "../letter/Tabs.jsx";
+import { copyOf, newBlock, STARTS } from "../office/blocks.js";
+import Designer from "../office/Designer.jsx";
+import { keep, recall } from "../office/store.js";
+import { plainWords } from "../office/words.js";
 
 const ask = (action, extra) =>
   fetch("/api/office", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...extra }) }).then((response) => response.json());
 
-// Kept in this browser until it has been sent, as sending can be picked up again.
-const DRAFT = "newsletter-draft";
-const kept = () => {
-  try {
-    return JSON.parse(localStorage.getItem(DRAFT)) || {};
-  } catch {
-    return {};
-  }
-};
-const keep = (draft) => {
-  try {
-    if (draft) localStorage.setItem(DRAFT, JSON.stringify(draft));
-    else localStorage.removeItem(DRAFT);
-  } catch {
-    // Storage is off.
-  }
-};
-
 const day = (time) => new Date(time).toLocaleDateString("en-GB", { dateStyle: "long" });
 const people = (count) => `${count} ${count === 1 ? "person" : "people"}`;
-const label = "block text-[13.5px] font-semibold text-apple-subtext";
+const headingOf = ({ blocks }) => plainWords(blocks.find(({ type }) => type === "heading")?.words);
+
+/** A draft from before the newsletter had blocks. */
+function oldDraft(posts) {
+  try {
+    const { heading, intro, posts: urls = [] } = JSON.parse(localStorage.getItem("newsletter-draft"));
+    localStorage.removeItem("newsletter-draft");
+    if (!heading && !intro) return null;
+    return {
+      subject: heading || "",
+      preview: "",
+      blocks: [
+        newBlock("heading", {}, { words: [{ text: heading || "Hello." }], size: "large" }),
+        ...(intro ? [newBlock("text", {}, { words: [{ text: intro }] })] : []),
+        ...urls.filter((url) => posts.some((post) => post.url === url)).map((url) => newBlock("post", {}, { url })),
+      ],
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** The newsletter being designed, with undo and redo. */
+function useIssue() {
+  const [state, setState] = useState(null);
+  const since = useRef({});
+  const change = (issue, name) =>
+    setState((now) => {
+      // Typing undoes a stretch at a time, rather than a letter at a time.
+      const same = name && since.current.name === name && Date.now() - since.current.at < 1200;
+      since.current = { name, at: Date.now() };
+      return { issue, back: same ? now.back : [...now.back, now.issue].slice(-80), forward: [] };
+    });
+  const step = (from, to) => () =>
+    setState((now) => {
+      since.current = {};
+      if (!now?.[from].length) return now;
+      return { ...now, issue: now[from].at(-1), [from]: now[from].slice(0, -1), [to]: [...now[to], now.issue] };
+    });
+  const start = (issue) => setState({ issue, back: [], forward: [] });
+  return { ...state, change, start, undo: step("back", "forward"), redo: step("forward", "back") };
+}
 
 function download(name, data) {
   const link = document.createElement("a");
@@ -41,14 +68,14 @@ function Subscribers({ list, onRemove }) {
   const [find, setFind] = useState("");
   const shown = list.filter(({ email }) => email.includes(find.trim().toLowerCase()));
   return (
-    <section className="mt-10 pt-7 border-t border-apple-border">
+    <section>
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className="text-[21px] font-semibold tracking-[-0.02em]">Subscribers</h2>
+        <h1 className="text-[36px] sm:text-[44px] font-semibold tracking-[-0.045em]">Subscribers.</h1>
         <span className="text-[15px] text-apple-subtext">{people(list.length)}</span>
       </div>
       {list.length > 5 && <input value={find} onChange={(event) => setFind(event.target.value)} type="search" aria-label="Find a subscriber" placeholder="Find an address" className="mt-4 w-full h-11 px-4 rounded-full text-[15px] bg-apple-bg border border-apple-border outline-none focus:border-apple-blue" />}
       {!list.length && <p className="mt-3 text-[15px] text-apple-subtext">Nobody yet. People appear here once they have confirmed.</p>}
-      <ul className="mt-3 max-h-[320px] overflow-y-auto">
+      <ul className="mt-3">
         {shown.map((person) => (
           <li key={person.email} className="py-3 border-t border-apple-border first:border-0 flex items-center justify-between gap-4">
             <span className="min-w-0 text-[15.5px] break-words">{person.email}<span className="block text-[13.5px] text-apple-subtext">Confirmed {day(person.confirmed)}</span></span>
@@ -63,68 +90,91 @@ function Subscribers({ list, onRemove }) {
   );
 }
 
-/** Where Zak writes the newsletter and looks after its list. */
+/** What has gone out, from this browser. */
+function Sent({ list, posts, onUse }) {
+  const [open, setOpen] = useState(null);
+  return (
+    <section>
+      <h1 className="text-[36px] sm:text-[44px] font-semibold tracking-[-0.045em]">Sent.</h1>
+      <p className="mt-2 text-[15px] text-apple-subtext">{list.length ? "Newsletters you've sent from this browser. Who they went to isn't kept here." : "Nothing yet. What you send from this browser is kept here, to read again or start from."}</p>
+      <ul className="mt-5">
+        {list.map((one, at) => (
+          <li key={one.date} className="py-4 border-t border-apple-border">
+            <div className="flex flex-wrap items-center justify-between gap-x-4">
+              <span className="min-w-0 text-[17px] font-medium break-words">{one.issue.subject}<span className="block text-[14px] font-normal text-apple-subtext">{day(one.date)}, to {people(one.count)}</span></span>
+              <span className="flex gap-5 text-[15px] font-medium text-apple-blue">
+                <button onClick={() => setOpen(open === at ? null : at)} aria-expanded={open === at} className="min-h-[44px] hover:underline underline-offset-4">{open === at ? "Close" : "Read"}</button>
+                <button onClick={() => onUse(one.issue)} className="min-h-[44px] hover:underline underline-offset-4">Use again</button>
+              </span>
+            </div>
+            {open === at && <iframe title={one.issue.subject} sandbox="allow-popups" srcDoc={readable(one, posts)} className="mt-3 w-full h-[70vh] border border-apple-border" />}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+// Pictures that went inside the email are put back in place to read it here.
+function readable({ issue, date }, posts) {
+  const { html, attachments } = newsletter({ ...issue, posts, confirmed: date, date: new Date(date) });
+  return attachments.reduce((page, { cid, type, data }) => page.replaceAll(`cid:${cid}`, `data:${type};base64,${data}`), html).replace("<head>", '<head><base target="_blank">');
+}
+
+/** Where Zak designs the newsletter and looks after its list. */
 export default function Office() {
   const [office, setOffice] = useState(null);
-  const [draft, setDraft] = useState(() => ({ heading: "", intro: "", posts: [], ...kept() }));
+  const { issue, back, forward, change, start, undo, redo } = useIssue();
+  const [past, setPast] = useState([]);
   const [state, setState] = useState({});
-  const [view, setView] = useState("write");
+  const [view, setView] = useState("design");
+  const [size, setSize] = useState("laptop");
   const sure = useRef(null);
-  const intro = useRef(null);
   const sending = useRef(false);
 
   useEffect(() => {
-    ask("open")
-      .then((answer) => {
+    Promise.all([ask("open"), recall("draft"), recall("sent")])
+      .then(([answer, draft, sent]) => {
         if (answer.signIn) return setState({ signIn: true });
         if (!answer.ok) return setState({ closed: answer.error });
+        start(draft || oldDraft(answer.posts) || STARTS.latest.make(answer.posts));
+        setPast(sent || []);
         setOffice(answer);
-        // Posts that have since left the site can't be sent.
-        setDraft((now) => ({ ...now, posts: now.posts.filter((url) => answer.posts.some((post) => post.url === url)) }));
       })
       .catch(() => setState({ closed: "This page couldn't load. Check your connection and refresh." }));
   }, []);
 
   useEffect(() => {
-    const box = intro.current;
-    if (!box) return;
-    box.style.height = "0px";
-    box.style.height = `${box.scrollHeight}px`;
-  }, [draft.intro, office, view, state]);
+    if (!issue) return;
+    const wait = setTimeout(() => keep("draft", issue).then((kept) => !kept && setState((now) => ({ ...now, unkept: true }))), 400);
+    return () => clearTimeout(wait);
+  }, [issue]);
 
-  // Closing the page part way through leaves some people waiting.
   useEffect(() => {
+    const keys = (event) => {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || view !== "design" || sending.current) return;
+      const key = event.key.toLowerCase();
+      if (key !== "z" && !(key === "y" && event.ctrlKey)) return;
+      event.preventDefault();
+      if (key === "y" || event.shiftKey) redo();
+      else undo();
+    };
+    // Closing the page part way through leaves some people waiting.
     const warn = (event) => sending.current && event.preventDefault();
+    window.addEventListener("keydown", keys);
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, []);
-
-  const change = (part) => {
-    const next = { ...draft, ...part };
-    setDraft(next);
-    keep(next);
-    if (state.error || state.said) setState({});
-  };
-  const toggle = (url) => change({ posts: draft.posts.includes(url) ? draft.posts.filter((one) => one !== url) : [...draft.posts, url].slice(0, 9) });
-
-  const preview = useMemo(
-    () =>
-      office &&
-      newsletter({
-        heading: draft.heading || "Your heading",
-        intro: draft.intro || "Your introduction.",
-        posts: draft.posts.map((url) => office.posts.find((post) => post.url === url)).filter(Boolean),
-        confirmed: Date.now(),
-        leave: "#",
-      }).html.replace("<head>", '<head><base target="_blank">'),
-    [draft, office]
-  );
+    return () => {
+      window.removeEventListener("keydown", keys);
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, [view]);
 
   if (state.signIn) return <SignIn title="Newsletter." href="/api/signin">Sign in to write the newsletter. Only Zak&apos;s account can.</SignIn>;
   if (!office) {
     return state.closed ? <Card title="Newsletter."><p role="status" className={note}>{state.closed}</p></Card> : <div role="status" aria-label="Loading" className="min-h-[100dvh] bg-apple-bg" />;
   }
 
+  const usual = headingOf(issue) || "My latest news";
+  const ready = { ...issue, subject: issue.subject.trim() || usual };
   const attempt = async (work) => {
     try {
       const answer = await work();
@@ -138,7 +188,7 @@ export default function Office() {
   };
   const test = async () => {
     setState({ busy: "test" });
-    if (await attempt(() => ask("test", draft))) setState({ said: `A test is on its way to ${office.user}.` });
+    if (await attempt(() => ask("test", { issue: ready }))) setState({ said: `A test is on its way to ${office.user}.` });
   };
   const sendAll = async () => {
     sure.current.close();
@@ -146,12 +196,14 @@ export default function Office() {
     let missed = 0;
     setState({ busy: "send", progress: { done: 0, total: office.people.length } });
     for (;;) {
-      const answer = await attempt(() => ask("send", draft));
+      const answer = await attempt(() => ask("send", { issue: ready }));
       if (!answer) break;
       missed += answer.missed;
       setState({ busy: "send", progress: { done: answer.total - answer.left, total: answer.total } });
       if (!answer.left) {
-        keep(null);
+        const next = [{ date: Date.now(), count: answer.total - missed, issue: ready }, ...past].slice(0, 12);
+        setPast(next);
+        keep("sent", next);
         setState({ sent: answer.total - missed, missed });
         break;
       }
@@ -164,92 +216,68 @@ export default function Office() {
     if (!window.confirm(`Remove ${email}? Their details are deleted, and they won't get any more newsletters.`)) return;
     if (await attempt(() => ask("remove", { email }))) setOffice((now) => ({ ...now, people: now.people.filter((person) => person.email !== email) }));
   };
+  const edit = (next, name) => {
+    change(next, name);
+    if (state.error || state.said) setState({});
+  };
+  const useAgain = (old) => {
+    edit({ ...old, blocks: old.blocks.map(copyOf) });
+    setView("design");
+  };
 
   if (state.sent !== undefined) {
     return (
       <Card title="On its way.">
         <p role="status" className={note}>Your newsletter has gone to {people(state.sent)}.{state.missed ? ` Microsoft wouldn't take ${state.missed} of the addresses.` : ""}</p>
-        <button onClick={() => { setDraft({ heading: "", intro: "", posts: [] }); setState({}); }} className={`${plain} mt-8 px-7 min-h-[52px] text-[17px]`}>Write another</button>
+        <button onClick={() => { start(STARTS.latest.make(office.posts)); setState({}); }} className={`${plain} mt-8 px-7 min-h-[52px] text-[17px]`}>Design another</button>
       </Card>
     );
   }
 
-  const ready = draft.heading.trim() && draft.intro.trim().length >= 10;
   const count = office.people.length;
-  const buttons = (size) => (
-    <>
-      <button onClick={test} disabled={!ready || Boolean(state.busy)} className={`${plain} ${size} order-2 lg:order-1 px-5`}>{state.busy === "test" ? "Sending…" : <><span className="hidden lg:inline">Send me a&nbsp;</span><span className="lg:hidden">Test</span><span className="hidden lg:inline">test</span></>}</button>
-      <button onClick={() => sure.current.showModal()} disabled={!ready || !count || Boolean(state.busy)} className={`${blue} ${size} order-1 lg:order-2 flex-1 lg:flex-none px-6`}>{state.progress ? `Sent to ${state.progress.done} of ${state.progress.total}` : count ? `Send to ${people(count)}` : "No subscribers yet"}</button>
-    </>
+  const busy = Boolean(state.busy);
+  const tabs = (className) => <div className={className}><Tabs label="Show" options={{ design: "Design", people: "Subscribers", sent: "Sent" }} value={view} onChange={setView} /></div>;
+  const icon = "w-11 h-11 grid place-items-center rounded-full hover:bg-black/[0.06] dark:hover:bg-white/10 disabled:opacity-30";
+  const steps = (
+    <span className="flex">
+      <button onClick={undo} disabled={!back.length || busy} aria-label="Undo" className={icon}><Undo2 className="w-5 h-5" /></button>
+      <button onClick={redo} disabled={!forward.length || busy} aria-label="Redo" className={icon}><Redo2 className="w-5 h-5" /></button>
+    </span>
   );
+  const message = state.error || state.said || (state.progress && "Sending. Keep this page open until it's done.") || (state.unkept && "This browser isn't keeping your draft, so don't close the page before you send it.");
   return (
     <div className="h-[100dvh] flex flex-col bg-apple-card text-apple-text font-sans">
-      <header className="safe-x flex-none relative z-10 border-b border-apple-border">
-        <div className="h-[60px] lg:h-[68px] px-4 lg:px-6 flex items-center justify-between gap-3">
+      <header className="safe-x flex-none relative z-30 border-b border-apple-border">
+        <div className="h-[60px] lg:h-[68px] px-4 lg:px-5 flex items-center justify-between gap-3">
           <div className="min-w-0 flex items-center gap-5">
-            <span className="hidden lg:block"><Logo /></span>
-            <h1 className="min-w-0 truncate text-[16px] lg:text-[15px] font-semibold lg:pl-5 lg:border-l lg:border-apple-border">Newsletter</h1>
+            <span className="hidden xl:block"><Logo /></span>
+            {tabs("hidden lg:block")}
+            <h1 className="lg:hidden truncate text-[16px] font-semibold">Newsletter</h1>
           </div>
-          <div className="lg:hidden flex-none"><Tabs label="Show" options={{ write: "Write", preview: "Preview" }} value={view} onChange={setView} /></div>
-          <div className="flex-none flex items-center gap-3">
-            <div className="hidden lg:flex gap-3">{buttons("h-11 text-[15px]")}</div>
+          <div className="flex-none flex items-center gap-2 lg:gap-2.5">
+            {view === "design" && <div className="hidden lg:flex items-center gap-2">{steps}<Tabs label="Show it as on a" options={{ laptop: "Laptop", phone: "Phone" }} value={size} onChange={setSize} /></div>}
+            <button onClick={test} disabled={busy} className={`${plain} h-10 lg:h-11 px-4 text-[15px]`}>{state.busy === "test" ? "Sending…" : <><span className="hidden lg:inline">Send me a test</span><span className="lg:hidden">Test</span></>}</button>
+            <button onClick={() => sure.current.showModal()} disabled={busy || !count} className={`${blue} h-10 lg:h-11 px-4 lg:px-5 text-[15px]`}>{state.progress ? `${state.progress.done} of ${state.progress.total}` : count ? <>Send<span className="hidden lg:inline">&nbsp;to {people(count)}</span></> : <><span className="lg:hidden">Send</span><span className="hidden lg:inline">No subscribers yet</span></>}</button>
             <Account user={office.user} onSignOut={() => ask("leave").finally(() => setState({ signIn: true }))} />
           </div>
         </div>
+        <div className="lg:hidden flex items-center justify-between px-3 pb-2.5">{tabs("")}{view === "design" && steps}</div>
       </header>
+      {message && <p role={state.error ? "alert" : "status"} className={`flex-none px-5 py-3 text-center text-[15px] font-medium ${state.error ? "bg-[#fdecea] text-[#8a1c12]" : "bg-[#e8f1fd] text-[#0a3d8f]"}`}>{message}</p>}
 
-      <main className="flex-1 min-h-0 lg:grid lg:grid-cols-2">
-        <div className={`h-full overflow-y-auto overscroll-contain ${view === "write" ? "" : "hidden lg:block"}`}>
-          {/* Can't be changed while it is going out, or some would get a different one. */}
-          <fieldset disabled={state.busy === "send"} className="min-w-0 px-4 sm:px-8 lg:px-11 pt-6 lg:pt-8 pb-10">
-            {(state.error || state.said || state.progress) && (
-              <p role={state.error ? "alert" : "status"} className={`mb-6 px-4 py-3 rounded-xl text-[15px] font-medium ${state.error ? "bg-[#fdecea] text-[#8a1c12]" : "bg-[#e8f1fd] text-[#0a3d8f]"}`}>
-                {state.error || state.said || "Sending. Keep this page open until it's done."}
-              </p>
-            )}
-            <label className={label}>
-              Heading
-              <input value={draft.heading} onChange={(event) => change({ heading: event.target.value })} maxLength={120} placeholder="Such as Happy New Year." className="mt-1.5 pb-4 w-full text-[28px] sm:text-[32px] font-semibold tracking-[-0.035em] text-apple-text bg-transparent border-b border-apple-border outline-none focus:border-apple-blue placeholder:text-apple-subtext/60" />
-            </label>
-            <p className="mt-2 text-[13.5px] text-apple-subtext">This is the subject of the email too.</p>
-            <label className={`${label} mt-7`}>
-              Introduction
-              <textarea ref={intro} value={draft.intro} onChange={(event) => change({ intro: event.target.value })} maxLength={6000} spellCheck placeholder="What have you been up to?" className="mt-2 pb-4 w-full min-h-[150px] text-[17px] lg:text-[18px] leading-[1.6] font-normal text-apple-text bg-transparent border-b border-apple-border outline-none focus:border-apple-blue resize-none overflow-hidden placeholder:text-apple-subtext/60" />
-            </label>
-            <fieldset className="mt-7">
-              <legend className={label}>Posts to include</legend>
-              <p className="mt-1 text-[13.5px] text-apple-subtext">The first one you choose is the large one.</p>
-              <ul className="mt-2">
-                {office.posts.map((post) => {
-                  const at = draft.posts.indexOf(post.url);
-                  return (
-                    <li key={post.url}>
-                      <label className="flex items-center gap-3.5 min-h-[50px] text-[16px] cursor-pointer">
-                        <input type="checkbox" checked={at >= 0} onChange={() => toggle(post.url)} className="peer sr-only" />
-                        <span aria-hidden="true" className={`flex-none w-6 h-6 grid place-items-center rounded-[7px] border-[1.5px] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-apple-blue ${at >= 0 ? "bg-apple-button border-transparent text-white" : "border-apple-border"}`}>{at >= 0 && <Check className="w-4 h-4" strokeWidth={3} />}</span>
-                        <span className="min-w-0 break-words">{post.title}{at === 0 && <span className="ml-2 text-[13.5px] text-apple-subtext">Large</span>}</span>
-                      </label>
-                    </li>
-                  );
-                })}
-              </ul>
-            </fieldset>
-            <Subscribers list={office.people} onRemove={remove} />
-          </fieldset>
-        </div>
-        <div className={`h-full flex flex-col bg-[#e8e8ed] ${view === "preview" ? "" : "hidden lg:flex"}`}>
-          <p className="hidden lg:flex flex-none items-center gap-2 px-6 pt-5 pb-1 text-[13.5px] font-medium text-[#6e6e73]"><span className="w-2 h-2 rounded-full bg-[#30b158]" />Live preview</p>
-          <iframe title="Preview of the newsletter" srcDoc={preview} sandbox="allow-popups" className="flex-1 w-full border-0" />
-        </div>
-      </main>
-
-      <footer className="safe-x lg:hidden flex-none border-t border-apple-border">
-        <div className="flex gap-2.5 px-4 pt-3 pb-[max(14px,env(safe-area-inset-bottom))]">{buttons("h-[50px] text-[17px]")}</div>
-      </footer>
+      {view === "design" ? (
+        <Designer issue={issue} usual={usual} posts={office.posts} last={past[0]?.issue} size={size} busy={state.busy === "send"} onChange={edit} />
+      ) : (
+        <main className="flex-1 min-h-0 overflow-y-auto">
+          <div className="max-w-[820px] mx-auto px-4 sm:px-8 py-9 sm:py-14">
+            {view === "people" ? <Subscribers list={office.people} onRemove={remove} /> : <Sent list={past} posts={office.posts} onUse={useAgain} />}
+          </div>
+        </main>
+      )}
 
       <dialog ref={sure} aria-labelledby="sure" className="letter-sure m-auto p-7 w-[420px] max-w-[calc(100vw-2rem)] rounded-3xl bg-apple-card text-apple-text font-sans">
         <h2 id="sure" className="text-[26px] leading-tight font-semibold tracking-[-0.03em]">Send it to everyone?</h2>
-        <p className="mt-3 text-[17px] leading-[1.45] text-apple-subtext break-words">“{draft.heading.trim()}” goes to {people(count)}, each in an email of their own. It can&apos;t be taken back.{count > 10 && ` It takes about ${Math.max(1, Math.ceil(count / 30))} minute${count > 30 ? "s" : ""}, and this page needs to stay open.`}</p>
+        <p className="mt-3 text-[17px] leading-[1.45] text-apple-subtext break-words">“{ready.subject}” goes to {people(count)}, each in an email of their own. It can&apos;t be taken back.{count > 10 && ` It takes about ${Math.max(1, Math.ceil(count / 30))} minute${count > 30 ? "s" : ""}, and this page needs to stay open.`}</p>
         <div className="mt-7 flex gap-3">
           <button onClick={() => sure.current.close()} autoFocus className={`${plain} flex-1 h-[50px] text-[17px]`}>Not yet</button>
           <button onClick={sendAll} className={`${blue} flex-1 h-[50px] text-[17px]`}>Send</button>
