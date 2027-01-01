@@ -15,7 +15,7 @@ export function visits() {
   return {
     name: 'visits',
     transformIndexHtml: (_, { path }) =>
-      isLive && !/preview|letter|office/.test(path)
+      isLive && !/^\/(preview|letter|office|newsletter)\.html$/.test(path)
         ? [
             { tag: 'script', children: COUNT, injectTo: 'head' },
             { tag: 'script', attrs: { defer: true, src: '/_vercel/insights/script.js' }, injectTo: 'head' },

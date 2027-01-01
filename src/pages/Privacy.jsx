@@ -28,6 +28,12 @@ export default function Privacy() {
                 </p>
               </>
             )}
+            {__NEWSLETTER__ && (
+              <p>
+                If you tell me you&apos;d like the newsletter, I may send you one invitation to it. I use your address for
+                that email only, and you aren&apos;t added unless you press the button in it.
+              </p>
+            )}
             <h2>Messages you send me</h2>
             <p>
               The contact form sends your name, email address and message to my mailbox, and sends you a note to say it
@@ -61,7 +67,7 @@ export default function Privacy() {
               me and I&apos;ll answer within a month. If you aren&apos;t happy with how I deal with it, you can complain to
               the <a href="https://ico.org.uk/make-a-complaint/" target="_blank" rel="noreferrer">Information Commissioner&apos;s Office</a>.
             </p>
-            <p>Last changed on 31 December 2026.</p>
+            <p>Last changed on 1 January 2027.</p>
           </div>
         </div>
       </main>

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { ChevronRight } from "lucide-react";
-import posts, { hero, welcome } from "virtual:posts";
+import posts, { hero, office, welcome } from "virtual:posts";
 import Contact from "../components/Contact.jsx";
 import HomeHero from "../components/HomeHero.jsx";
 import Layout from "../components/Layout.jsx";
@@ -10,6 +10,7 @@ import RoleRow from "../components/RoleRow.jsx";
 import { workExperience } from "../data/experience.js";
 import Welcome from "../components/Welcome.jsx";
 import { heroSlides } from "../hero.js";
+import OfficeBand from "../scene/OfficeBand.jsx";
 import { welcomeWanted } from "../welcome.js";
 
 const slides = heroSlides(hero, posts);
@@ -67,6 +68,8 @@ export default function Home() {
             </Reveal>
           </div>
         </section>
+
+        <OfficeBand saved={office} />
 
         <Latest />
 

@@ -95,6 +95,16 @@ the site's own mailbox (`build/subscribers.js`), holding an address, the date it
 was confirmed and which newsletter it was last sent. Leaving deletes the entry.
 
 It is written at `stage.farnworth.org.uk/office`, after signing in as `LETTER_USER` (`api/office.js`).
+The designer there (`src/office/`) and the email are drawn by the same code,
+`build/issue.js`, which also checks what comes from the browser. The draft and what
+has been sent are kept in that browser only, and uploaded pictures travel inside
+the email.
+
+Each month has a template (`src/office/months.js`), with its colours in `THEMES` in
+`build/issue.js`. Its picture travels inside the email too. Invitations can also be
+sent from there, only to people who have said they'd like one: nothing is kept
+about them unless they press the button in it.
+
 It goes out ten at a time with the page open, as Microsoft allows 30 messages a
 minute. If that is interrupted, sending the same one again only reaches those it
 missed; changing a word makes it a new one.
@@ -104,6 +114,16 @@ The app needs one more permission, for that mailbox alone:
 ```powershell
 New-ManagementRoleAssignment -App $object -Role "Application Contacts.ReadWrite" -CustomResourceScope "Website mailbox"
 ```
+
+## The Office of Zak Farnworth
+
+`/office-of-zak-farnworth`, with a way in from the home page. Both open with the
+same scene (`src/scene/`): the desk, drawn in `desk.js`, or the light through a
+window. Either follows the time in the UK.
+
+In Storyblok, "Office page" sets which one shows, whether it is on the home
+page, and the photos: the first six hang on the wall and the seventh stands on
+the desk. Until there are some, those in `src/scene/photos` are used.
 
 ## Visitor numbers
 

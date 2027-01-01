@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import TheOffice from "./TheOffice.jsx";
 import posts, { categories } from "virtual:posts";
 import AboutView, { chosenPosts } from "../components/AboutView.jsx";
 import HomeHero from "../components/HomeHero.jsx";
@@ -113,6 +114,10 @@ export default function Preview() {
         </main>
       </Layout>
     );
+  }
+
+  if (content?.component === "office_page") {
+    return <div {...editable(content)}><TheOffice saved={content} /></div>;
   }
 
   if (content?.component === "welcome_screen") {

@@ -9,6 +9,7 @@ const columns = [
     name: "Explore",
     links: [
       { name: "About", href: "/about" },
+      { name: "Office of Zak Farnworth", href: "/office-of-zak-farnworth" },
       { name: "Experience", href: "/#experience" },
       // Only while there is something to see, like the menu.
       ...(projects.length ? [{ name: "Projects", href: "/projects" }] : []),
