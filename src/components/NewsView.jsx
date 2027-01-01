@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { WIDE_PAGE } from "../layout.js";
 import { usePhotoViewer } from "./PhotoViewer.jsx";
 import PostCards from "./PostCards.jsx";
+import { countOf, together } from "../series.js";
 import { comingSoon, editable, formatDate, imageProps, linkUrl, typeNames } from "../storyblok.js";
 
 const sectionTitle = "text-[32px] sm:text-[clamp(2.25rem,3.6vw,3.5rem)] leading-[1.05] font-semibold tracking-[-0.04em]";
@@ -15,7 +16,7 @@ const kind = (post) => (post.type === "project" ? "project" : "news");
 const ofType = (items, type) => (type ? items.filter((post) => kind(post) === type) : items);
 
 function About({ post }) {
-  const label = [post.status || comingSoon(post.opens), kindOf(post)].filter(Boolean).join(" · ");
+  const label = [post.parts ? `Series, ${countOf(post.parts)}` : post.status || comingSoon(post.opens), kindOf(post)].filter(Boolean).join(" · ");
   return (
     <p className="mt-2 text-[15px] text-apple-subtext">
       {label && <><span className="text-apple-blue">{label}</span> · </>}<time dateTime={post.date}>{formatDate(post.date)}</time>
@@ -176,9 +177,9 @@ export default function NewsView({ config, items, posts, type: first = null, onS
   const heading = `${shown.type ? NAMES[shown.type] : types.length > 1 ? "News & projects" : NAMES[types[0]] || "News"}.`;
 
   const find = (id) => posts.find((post) => post.id === id);
-  const list = inType.filter((post) => !shown.category || post.category?.value === shown.category);
+  const list = together(inType.filter((post) => !shown.category || post.category?.value === shown.category));
   const chosen = find(config?.lead);
-  const lead = chosen && (!filtered || list.includes(chosen)) ? chosen : list[0];
+  const lead = chosen && (!filtered || inType.includes(chosen)) ? chosen : list[0];
   // Storyblok's sections are for the whole page, not for a part of it.
   const sections = (filtered ? [] : config?.sections || [])
     .map((blok) => ({ blok, posts: (blok.posts || []).map(find).filter(Boolean) }))

@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef } from "react";
 import { ArrowUpRight, Linkedin } from "lucide-react";
 import { ukTime } from "./Countdown.jsx";
 import Reveal from "./Reveal.jsx";
+import { countOf } from "../series.js";
 import { comingSoon, formatDate, imageProps, seeOn, typeNames } from "../storyblok.js";
 
 // Screen widths, matching Tailwind's sm and lg.
@@ -71,8 +72,8 @@ const HoverShade = () => (
 
 // News is labelled with its category if it has one; projects always say so.
 // On the preview site it also says if visitors can't see it yet.
-const labelOf = ({ type, category, status, opens }) =>
-  [status !== "Counting down" && comingSoon(opens), (type === "project" || !category) && (typeNames[type] || "News"), category?.name, status].filter(Boolean).join(" · ");
+const labelOf = ({ type, category, status, opens, parts }) =>
+  parts ? `Series · ${countOf(parts)}` : [status !== "Counting down" && comingSoon(opens), (type === "project" || !category) && (typeNames[type] || "News"), category?.name, status].filter(Boolean).join(" · ");
 
 // The line under the label runs in from the edge of the card.
 const Label = ({ post }) => (
@@ -95,6 +96,13 @@ const PostDate = ({ post }) => (
       </span>
     )}
   </span>
+);
+
+// A line for each part of a series, bright once it is out.
+const Progress = ({ out, total }) => (
+  <div aria-hidden="true" className="mt-5 flex gap-1.5">
+    {Array.from({ length: Math.min(total, 12) }, (_, i) => <span key={i} className={`h-[3px] flex-1 max-w-[120px] ${i < out ? "bg-white" : "bg-white/35"}`} />)}
+  </div>
 );
 
 // Matches line-clamp-3 on the headlines below.
@@ -175,6 +183,7 @@ function LeadCard({ post, as: Heading, square, className, style }) {
             <CardLink post={post} />
           </Heading>
           <p className="mt-4 text-sm tracking-[0.02em]"><PostDate post={post} /></p>
+          {post.parts && <Progress {...post.parts} />}
         </div>
       </div>
     </article>
@@ -199,7 +208,7 @@ function SmallCard({ post, as: Heading, className = "", style }) {
         <p className="mt-2.5 text-sm tracking-[0.02em] text-apple-subtext"><PostDate post={post} /></p>
         {post.summary && <p className="mt-4 text-[17px] leading-[1.45] text-apple-subtext line-clamp-2">{post.summary}</p>}
         <p aria-hidden="true" className="mt-auto pt-8 flex items-center gap-2.5 text-[15px] font-semibold text-apple-blue">
-          {isAway(post) ? seeOn(post.site) : comingSoon(post.opens) ? "See the countdown" : "Read more"}
+          {isAway(post) ? seeOn(post.site) : comingSoon(post.opens) ? "See the countdown" : post.parts ? "Start the series" : "Read more"}
           <svg viewBox="0 0 10 14" className="h-3 motion-safe:group-hover:translate-x-1 transition-transform"><path d="M0 0l10 7-10 7z" fill="currentColor" /></svg>
         </p>
       </div>

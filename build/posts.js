@@ -5,6 +5,7 @@ import { expandLink, linkPreview } from './link-preview.js';
 import { askStoryblok } from './storyblok-api.js';
 import { SITE } from './site.js';
 import { heroSlides } from '../src/hero.js';
+import { placeOf } from '../src/series.js';
 import { cardPictures, expiresAt, goLiveAt, isVideoPost, opensAt, postType, readLink } from '../src/storyblok.js';
 
 // The Storyblok folders that hold posts. Each is also the start of the address.
@@ -36,11 +37,11 @@ function settings(stories, slug, component) {
   return content?.component === component ? content : null;
 }
 
-// The list of categories kept in Storyblok, as { value: name }.
-async function fetchCategories(token) {
-  const response = await askStoryblok('datasource_entries', { token, datasource: 'categories', per_page: '1000' });
+// A list kept in Storyblok, such as the categories, as { value: name }.
+async function fetchNames(token, datasource) {
+  const response = await askStoryblok('datasource_entries', { token, datasource, per_page: '1000' });
   if (response.status === 404) return {}; // not set up yet
-  if (!response.ok) throw new Error(`Storyblok answered ${response.status}; categories not loaded`);
+  if (!response.ok) throw new Error(`Storyblok answered ${response.status}; ${datasource} not loaded`);
   const entries = (await response.json()).datasource_entries || [];
   return Object.fromEntries(entries.map(({ name, value }) => [value, name]));
 }
@@ -57,13 +58,14 @@ export async function loadPosts({ drafts = false } = {}) {
   const token = process.env.STORYBLOK_TOKEN;
   // Without a token the site still builds, just with no Projects section.
   const version = drafts ? 'draft' : 'published';
-  const [stories, categories, live] = token
+  const [stories, categories, seriesNames, live] = token
     ? await Promise.all([
         fetchStories(token, version),
-        fetchCategories(token),
+        fetchNames(token, 'categories'),
+        fetchNames(token, 'series'),
         drafts ? fetchStories(token, 'published') : [],
       ])
-    : [[], {}, []];
+    : [[], {}, {}, []];
   const hero = settings(stories, 'home-hero', 'home_hero');
   const about = settings(stories, 'about-page', 'about_page');
   const newsPage = settings(stories, 'news-page', 'news_page');
@@ -106,11 +108,12 @@ export async function loadPosts({ drafts = false } = {}) {
         link,
         preview: look ? await linkPreview(link) : null,
         category: categories[content.category] || null,
+        series: seriesNames[content.series] || null,
         status: drafts ? statusOf(story, live, now) : undefined,
       };
     })
   );
-  return { posts: loaded, categories, hero, about, newsPage, office, welcome, next: waiting[0]?.toISOString() ?? null };
+  return { posts: loaded, categories, seriesNames, hero, about, newsPage, office, welcome, next: waiting[0]?.toISOString() ?? null };
 }
 
 // A post that is only a link has no page for a countdown to be on.
@@ -173,6 +176,8 @@ const summarise = (story) => {
     title: story.content.title || (linksAway(story) && story.preview?.title) || story.name,
     type: postType(story),
     category: story.category && { value: story.content.category, name: story.category },
+    // `at` is for putting its parts in order.
+    series: story.series ? { value: story.content.series, name: story.series, at: placeOf(story.content, dateOf(story), appearedAt(story)?.toISOString() || story.created_at) } : undefined,
     date: dateOf(story),
     summary: story.content.summary || (linksAway(story) && story.preview?.summary) || '',
     ...pictures,
@@ -246,10 +251,11 @@ function postHtml(template, story) {
 }
 
 /** What the pages need, as sent to the preview site by api/content.js. */
-export function siteContent({ posts, categories, hero, about, newsPage, office, welcome }) {
+export function siteContent({ posts, categories, seriesNames, hero, about, newsPage, office, welcome }) {
   return {
     posts: posts.map(summarise),
     categories,
+    seriesNames,
     hero,
     about,
     newsPage,
@@ -277,7 +283,7 @@ export function previewPages() {
     resolveId: (source) => (source === id ? `\0${id}` : null),
     load: (source) =>
       source === `\0${id}`
-        ? `const { posts = [], categories = {}, hero = null, about = null, newsPage = null, office = null, welcome = null } = window.__content || {};\nexport { categories, hero, about, newsPage, office, welcome };\nexport default posts;`
+        ? `const { posts = [], categories = {}, seriesNames = {}, hero = null, about = null, newsPage = null, office = null, welcome = null } = window.__content || {};\nexport { categories, seriesNames, hero, about, newsPage, office, welcome };\nexport default posts;`
         : null,
     transformIndexHtml: () => [
       { tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' }, injectTo: 'head' },
@@ -286,7 +292,7 @@ export function previewPages() {
   };
 }
 
-export function postPages({ posts, categories, hero, about, newsPage, office, welcome, next }) {
+export function postPages({ posts, categories, seriesNames, hero, about, newsPage, office, welcome, next }) {
   const id = 'virtual:posts';
   return {
     name: 'post-pages',
@@ -294,6 +300,7 @@ export function postPages({ posts, categories, hero, about, newsPage, office, we
     resolveId: (source) => (source === id ? `\0${id}` : null),
     load: (source) =>
       source === `\0${id}` ? `export const categories = ${JSON.stringify(categories)};
+export const seriesNames = ${JSON.stringify(seriesNames)};
 export const hero = ${JSON.stringify(hero)};
 export const about = ${JSON.stringify(about)};
 export const newsPage = ${JSON.stringify(newsPage)};

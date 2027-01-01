@@ -89,6 +89,22 @@ export default function Preview() {
   }[content?.component];
   const wanted = chosen ? chosen().filter(Boolean).join(",") : "";
 
+  // The other parts of a post's series, as they are saved now.
+  const [series, setSeries] = useState(null);
+  const inSeries = content?.component === "post" ? content.series || "" : "";
+  useEffect(() => {
+    setSeries(null);
+    if (!inSeries) return;
+    let gone = false;
+    fetch(`/api/story${window.location.search}&series=${encodeURIComponent(inSeries)}`)
+      .then((response) => response.json())
+      .then((data) => !gone && data.name && setSeries(data))
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [inSeries]);
+
   // The About page is always light, like about.html.
   const light = content?.component === "about_page";
   useEffect(() => {
@@ -157,7 +173,7 @@ export default function Preview() {
   return (
     <Layout page="projects">
       {story?.content?.component === "post" ? (
-        <PostView story={shown} preview />
+        <PostView story={shown} preview series={series} />
       ) : (
         <main className="min-h-[70vh] grid place-items-center px-6 text-center text-[21px] text-apple-subtext">
           {story ? "Choose a post to preview it here" : message}

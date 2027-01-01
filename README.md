@@ -86,6 +86,13 @@ page and `/office` are only on `stage`, whichever site the message came from. Th
 client secret, for 30 days; changing the secret ends every link early. Nothing is
 stored on the site.
 
+## Series
+
+Posts that belong together can share a Series, chosen on each post from the list
+under Datasources in Storyblok. Parts go by their Part number, or by date
+if they have none. A scheduled post with a countdown shows as "Coming soon". Lists show a series of two
+or more as one card (`src/series.js`).
+
 ## The newsletter
 
 Off until `NEWSLETTER` is `on` in Vercel. People sign up on the News page, under

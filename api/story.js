@@ -3,7 +3,8 @@
 // carry the signature Storyblok adds when it opens the page in its editor.
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { askStoryblok } from '../build/storyblok-api.js';
-import { cardPictures, goLiveAt, isVideoPost, postType } from '../src/storyblok.js';
+import { placeOf } from '../src/series.js';
+import { cardPictures, goLiveAt, isVideoPost, opensAt, postType } from '../src/storyblok.js';
 
 const reply = (status, body) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -43,6 +44,29 @@ export async function GET(request) {
         summary: content.summary || '',
         video: isVideoPost(content),
         ...cardPictures(content),
+      })),
+    });
+  }
+
+  // The other parts of a series, so that drafts can be seen in their places too.
+  if (params.has('series')) {
+    const value = params.get('series');
+    if (!/^[\w .-]{1,100}$/.test(value)) return reply(400, { error: 'Unknown series' });
+    const [found, names] = await Promise.all([
+      askStoryblok('stories', { token, version: 'draft', per_page: '100', 'filter_query[series][in]': value }),
+      askStoryblok('datasource_entries', { token, datasource: 'series', per_page: '1000' }),
+    ]);
+    if (!found.ok || !names.ok) return reply(502, { error: 'Storyblok could not find this series' });
+    const name = (await names.json()).datasource_entries.find((entry) => entry.value === value)?.name;
+    const posts = (await found.json()).stories.filter(({ full_slug, content }) => content.component === 'post' && /^(projects|news)\//.test(full_slug));
+    return reply(200, {
+      name: name || null,
+      parts: posts.map(({ name: own, full_slug, content, first_published_at, created_at }) => ({
+        href: `/${full_slug}`,
+        title: content.title || own,
+        draft: !first_published_at,
+        opens: opensAt(content)?.toISOString(),
+        series: { value, at: placeOf(content, content.date || goLiveAt(content)?.toISOString() || first_published_at || created_at, first_published_at || created_at) },
       })),
     });
   }
