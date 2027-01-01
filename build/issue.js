@@ -1,7 +1,7 @@
 // A newsletter, as blocks. The designer (src/office/) and the email itself are
 // both drawn from here, so that they match. Nothing in a block is ever HTML:
 // words are kept as pieces, { text, bold, italic, href }, and written out safely.
-import { escape, FONT, layout, link, office, row, story } from './email.js';
+import { escape, FONT, layout, link, office, officeRow, row, story } from './email.js';
 
 const SITE = 'https://www.farnworth.org.uk';
 export const MOST_PICTURES = 1_600_000; // characters, for all of them together
@@ -176,7 +176,7 @@ export const personal = (issue, name) => ({
 });
 
 /** The whole email. Uploaded pictures go along with it, as `attachments`. */
-export function newsletter({ posts, confirmed, leave, date, name, ...issue }) {
+export function newsletter({ posts, confirmed, leave, date, name, from, ...issue }) {
   const { subject, preview, theme, blocks } = personal(issue, name);
   const attachments = [];
   const source = (src) => {
@@ -188,7 +188,7 @@ export function newsletter({ posts, confirmed, leave, date, name, ...issue }) {
     attachments.push({ name: `picture-${attachments.length + 1}.${type === 'image/png' ? 'png' : 'jpg'}`, type, data, cid });
     return `cid:${cid}`;
   };
-  const rows = [topRow(date, theme), ...blocks.map((block, at) => blockRow(block, posts, { source, theme, ...around(blocks, at) })), endRow({ confirmed, leave })];
+  const rows = [topRow(date, theme), ...blocks.map((block, at) => blockRow(block, posts, { source, theme, ...around(blocks, at) })), officeRow(from), endRow({ confirmed, leave })];
   return { subject, html: layout({ preview: escape(preview || ''), title: escape(subject), rows }), attachments };
 }
 

@@ -1,7 +1,7 @@
 // Writing and sending the newsletter, and looking after its list. Only for Zak,
 // signed in with Microsoft (api/signin.js).
 import { fromHere, isEmail, refuse, reply } from '../build/guard.js';
-import { invitation } from '../build/email.js';
+import { invitation, OFFICE_PICTURE } from '../build/email.js';
 import { checkIssue } from '../build/issue.js';
 import { forgetIssue, isThisMonth, keepIssue, keptIssue, markOf } from '../build/latest-issue.js';
 import { send } from '../build/mail.js';
@@ -26,6 +26,13 @@ async function readersSite() {
     // Not there yet.
   }
   return HOME;
+}
+
+// The picture of the office comes from the live site too, once it is there.
+async function pictureSite(site) {
+  if (site === HOME) return HOME;
+  const there = await fetch(`${site}${OFFICE_PICTURE}`, { method: 'HEAD', signal: AbortSignal.timeout(4000) }).catch(() => null);
+  return there?.ok ? site : HOME;
 }
 
 async function latest(site) {
@@ -69,6 +76,7 @@ export async function POST(request) {
       return reply(200, { ok: true });
     }
 
+    const from = ['test', 'send', 'invite'].includes(data.action) ? await pictureSite(site) : null;
     if (data.action === 'forget') {
       await forgetIssue();
       return reply(200, { ok: true });
@@ -93,7 +101,7 @@ export async function POST(request) {
         const until = Date.now() + 14 * 86_400_000;
         const link = `${site}/newsletter?confirm=${seal({ email }, { secret, purpose: 'newsletter join', until })}`;
         try {
-          await send({ to: { email }, ...invitation({ link, line }), automatic: true });
+          await send({ to: { email }, ...invitation({ link, line, from }), automatic: true });
           results.sent.push(email);
         } catch (error) {
           console.error(error.message);
@@ -108,7 +116,7 @@ export async function POST(request) {
     const issue = { ...clean, posts };
 
     if (data.action === 'test') {
-      const message = toReader(site, issue, { email: user, name: 'Zak', confirmed: new Date().toISOString() });
+      const message = toReader(site, issue, { email: user, name: 'Zak', confirmed: new Date().toISOString() }, from);
       await send({ ...message, subject: `Test: ${message.subject}` });
       return reply(200, { ok: true });
     }
@@ -137,7 +145,7 @@ export async function POST(request) {
         throw error;
       }
       try {
-        await send(toReader(site, issue, person));
+        await send(toReader(site, issue, person, from));
         gone++;
       } catch (error) {
         await markSent(person, person.last).catch(() => {});

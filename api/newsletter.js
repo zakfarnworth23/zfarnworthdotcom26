@@ -111,7 +111,7 @@ export async function POST(request) {
   usePass(pass);
   const link = `${HOME}/newsletter?confirm=${seal({ email, ...(name && { name }) }, { ...joining, until: Date.now() + HOURS * 3_600_000 })}`;
   try {
-    await send({ to: { email }, ...confirmation({ link }), automatic: true });
+    await send({ to: { email }, ...confirmation({ link, from: HOME }), automatic: true });
   } catch (error) {
     console.error(error.message);
     returnPass(pass);

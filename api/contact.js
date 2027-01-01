@@ -82,6 +82,6 @@ export async function POST(request) {
     return refuse(502, "It couldn't be sent just now. Please try again, or email me.");
   }
   // The message has arrived, so a failure here isn't one worth worrying anyone with.
-  await send({ to: sender, ...thanks(sender, await newest()), keep: true, automatic: true }).catch((error) => console.error(error.message));
+  await send({ to: sender, ...thanks(sender, await newest(), HOME), keep: true, automatic: true }).catch((error) => console.error(error.message));
   return reply(200, { ok: true });
 }

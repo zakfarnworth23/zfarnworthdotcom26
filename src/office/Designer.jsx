@@ -1,6 +1,6 @@
 import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, GripVertical, Plus } from "lucide-react";
-import { PHONE } from "../../build/email.js";
+import { officeRow, PHONE } from "../../build/email.js";
 import { around, blockRow, endRow, NAME, safeLink, THEMES, topRow } from "../../build/issue.js";
 import { copyOf, KINDS, kindOf, newBlock, STARTS } from "./blocks.js";
 import Gallery from "./Gallery.jsx";
@@ -13,7 +13,7 @@ import { readWords } from "./words.js";
 const scoped = (name) => PHONE.replace(/([^{}]+)\{/g, `${name} $1{`);
 const phoneRules = `${scoped(".as-phone")}@media (max-width:560px){${scoped(".newsletter-page")}}`;
 const table = (rows) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tbody>${rows}</tbody></table>`;
-const fixedEnd = table(endRow({ confirmed: Date.now() }));
+const fixedEnd = table(officeRow("") + endRow({ confirmed: Date.now() }));
 const DARK = Object.fromEntries(Object.entries(THEMES).map(([name, { dark }]) => [name, dark]));
 const FORMATS = { formatBold: ["text", "quote"], formatItalic: ["heading", "text", "quote"] };
 const canType = (type) => ["heading", "text", "quote", "button"].includes(type);
@@ -358,7 +358,7 @@ export default function Designer({ issue, usual, posts, last, size, busy, onChan
             ))}
             {at === issue.blocks.length && <Landing />}
             {!issue.blocks.length && <p className="px-10 py-20 text-center text-[17px] text-[#6e6e73]">Add a block to begin.</p>}
-            <div title="Always here, as the law asks for it" dangerouslySetInnerHTML={{ __html: fixedEnd }} onClick={(event) => event.preventDefault()} />
+            <div title="Always at the end: the way to your office, and what the law asks for" dangerouslySetInnerHTML={{ __html: fixedEnd }} onClick={(event) => event.preventDefault()} />
           </div>
         </div>
       </div>

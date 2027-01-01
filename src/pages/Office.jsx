@@ -134,7 +134,7 @@ function Sent({ list, posts, onUse, joiners, onJoiners }) {
 }
 // Pictures that went inside the email are put back in place to read it here.
 function readable({ issue, date }, posts) {
-  const { html, attachments } = newsletter({ ...issue, posts, confirmed: date, date: new Date(date) });
+  const { html, attachments } = newsletter({ ...issue, posts, from: window.location.origin, confirmed: date, date: new Date(date) });
   return attachments.reduce((page, { cid, type, data }) => page.replaceAll(`cid:${cid}`, `data:${type};base64,${data}`), html).replace("<head>", '<head><base target="_blank">');
 }
 

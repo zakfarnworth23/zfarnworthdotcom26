@@ -867,7 +867,7 @@ html.lenis {
 /* The photos stay clear of the menu, however short the screen. */
 .desk-wall {
   left: 4%;
-  top: max(4.25rem, 100cqh - 0.484 * var(--wide));
+  top: max(4.25rem, min(100cqh - 0.484 * var(--wide), 12cqh));
   width: calc(0.33625 * var(--wide));
   height: calc(0.1825 * var(--wide));
 }
