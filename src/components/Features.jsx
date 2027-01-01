@@ -220,17 +220,22 @@ const Arrow = ({ className }) => <ChevronRight aria-hidden="true" strokeWidth={2
  * step bigger than the photo: below it on a phone, and beside it elsewhere.
  */
 export const PhotoCard = ({ blok }) => {
-  const picture = imageProps(blok.image, "(min-width: 640px) 360px, 90vw");
+  const picture = imageProps(blok.image, "(min-width: 640px) 460px, 90vw");
   if (!picture || !blok.heading) return <Prompt blok={blok}>Choose a photo and add a heading</Prompt>;
   const { colour, ...panel } = panelLook(blok.colour, blok.own_colour);
   const button = buttonOn(colour, chosen(blok.button_colour, blok.own_button_colour));
   const right = blok.photo === "right";
   const href = linkUrl(blok.link);
   const to = href && href !== "/" && { href, ...(href.startsWith("http") && { target: "_blank", rel: "noreferrer" }) };
+  // The photo keeps its own shape, and a wide one gets more of the card.
+  const shape = shapeOf(picture, 0.75, 1.9);
+  const share = shape > 1.2 ? 58 : 44;
+  const columns = [share, 100 - share].map((part) => `minmax(0,${part}fr)`);
   return (
-    <section className={`${COLUMN} sm:grid ${right ? "sm:grid-cols-[54fr_46fr]" : "sm:grid-cols-[46fr_54fr]"}`}>
-      <div className={`relative w-[90%] sm:w-auto sm:mb-8 sm:min-h-[280px] ${right ? "ml-[10%] sm:ml-0 sm:order-last" : ""}`}>
-        <img {...picture} loading="lazy" className="block w-full aspect-[1.39] sm:aspect-auto sm:absolute sm:inset-0 sm:h-full object-cover" />
+    <section style={{ "--columns": (right ? columns.reverse() : columns).join(" ") }} className={`${COLUMN} sm:grid sm:grid-cols-[var(--columns)]`}>
+      <div className={`relative w-[90%] sm:w-auto sm:mb-8 ${right ? "ml-[10%] sm:ml-0 sm:order-last" : ""}`}>
+        <div style={{ aspectRatio: shape }} />
+        <img {...picture} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
         <Credit photo={blok.image} />
       </div>
       <div style={panel.style} className={`${panel.className || ""} px-6 sm:px-8 pt-7 sm:pt-8 pb-8 sm:pb-9 flex flex-col justify-center items-start min-w-0`}>
