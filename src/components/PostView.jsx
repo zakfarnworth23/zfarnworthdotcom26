@@ -77,7 +77,7 @@ export default function PostView({ story, preview = false, series = null }) {
   const href = `/${story.full_slug}`;
   const seriesName = series?.name || seriesNames[content.series];
   // In the editor, this may not be among the posts on the site yet.
-  const parts = seriesName ? partsOf(series?.parts || posts, content.series, { href, title, series: { value: content.series, at: date || story.created_at || "9" } }) : [];
+  const parts = seriesName ? partsOf(series?.parts || posts, content.series, { href, title, series: { value: content.series, at: `${(date || story.created_at || "9").slice(0, 10)} ${story.first_published_at || story.created_at || ""}` } }) : [];
   const at = parts.findIndex((part) => part.href === href);
   const more = related(href, type, content.category, seriesName && content.series);
 
