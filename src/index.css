@@ -289,10 +289,10 @@ html {
 
 /* Formatted text from Storyblok (src/components/RichText.jsx) */
 .prose {
-  @apply text-lg sm:text-[19px] leading-[1.6] sm:leading-[1.65] tracking-normal sm:text-pretty;
+  @apply text-lg sm:text-xl lg:text-[19px] leading-[1.7] sm:leading-[1.7] lg:leading-[1.65] tracking-normal sm:text-pretty;
 }
 .prose-small {
-  @apply text-base sm:text-[17px] leading-[1.6] sm:leading-[1.6];
+  @apply text-[17px] sm:text-lg lg:text-[17px] leading-[1.7] sm:leading-[1.7] lg:leading-[1.6];
 }
 .prose-large {
   @apply text-[21px] sm:text-2xl leading-[1.45] sm:leading-[1.5];
@@ -586,11 +586,6 @@ body.menu-edges {
   padding-inline: var(--inset);
   scroll-padding-inline: max(var(--pad), (100% - 1552px) / 2);
   scroll-snap-type: x mandatory;
-}
-@media (min-width: 640px) {
-  .gallery {
-    --pad: 40px;
-  }
 }
 @media (min-width: 1024px) {
   .gallery {
