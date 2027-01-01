@@ -89,7 +89,7 @@ export default function ContactForm() {
           {state.busy ? "Sending…" : "Send message"}
         </button>
         <p role="status" className="flex-1 min-w-[220px] text-[15px] leading-[1.45] text-[#dbe6fb]">
-          {state.error ? <strong className="font-semibold text-white">{state.error}</strong> : <>Your details are only used to reply. <a href="/cookies#contact-form" className="underline underline-offset-4">Read more</a></>}
+          {state.error ? <strong className="font-semibold text-white">{state.error}</strong> : <>Your details are only used to reply. <a href="/privacy" className="underline underline-offset-4">Read more</a></>}
         </p>
       </div>
     </form>

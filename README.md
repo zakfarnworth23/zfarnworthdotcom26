@@ -21,6 +21,8 @@ whatever is about to go live.
 | `STORYBLOK_TOKEN` | Everywhere | The Storyblok preview token |
 | `PREVIEW_PASSWORD` | `preview` branch only | Its password. Changing it signs everyone out |
 | `M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET`, `M365_MAILBOX` | Everywhere | The contact form. See below |
+| `NEWSLETTER` | Everywhere | `on` to open the newsletter. See below |
+| `LETTER_USER` | Preview (for `stage`) | The Microsoft account that may write letters, such as `name@example.org` |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Everywhere | Keeps bots off the contact form. See below |
 
 The site knows it is the preview site from the branch name.
@@ -74,6 +76,34 @@ six settings are all there, so it never runs without bot protection.
 
 The secret runs out on the date chosen in step 1, and the form stops until a new
 one is saved. The words of both emails are in `build/email.js`.
+
+The email about each message has a "Reply with a letter" button. It opens
+`/letter`, which sends the reply as a PDF on headed paper (`build/letter.js`) and
+can only write to that person. Whoever opens it has to sign in with
+Microsoft as `LETTER_USER`, using the same app: in Entra, under Authentication, it
+needs `https://stage.farnworth.org.uk/api/signin` as a Web redirect address. This
+page and `/office` are only on `stage`, whichever site the message came from. The link holds their details, sealed with the
+client secret, for 30 days; changing the secret ends every link early. Nothing is
+stored on the site.
+
+## The newsletter
+
+Off until `NEWSLETTER` is `on` in Vercel. People sign up on the News page, under
+each post and at `/newsletter`, and are added once they press the button in an
+email (`api/newsletter.js`). The list is a contacts folder called "Newsletter" in
+the site's own mailbox (`build/subscribers.js`), holding an address, the date it
+was confirmed and which newsletter it was last sent. Leaving deletes the entry.
+
+It is written at `stage.farnworth.org.uk/office`, after signing in as `LETTER_USER` (`api/office.js`).
+It goes out ten at a time with the page open, as Microsoft allows 30 messages a
+minute. If that is interrupted, sending the same one again only reaches those it
+missed; changing a word makes it a new one.
+
+The app needs one more permission, for that mailbox alone:
+
+```powershell
+New-ManagementRoleAssignment -App $object -Role "Application Contacts.ReadWrite" -CustomResourceScope "Website mailbox"
+```
 
 ## Visitor numbers
 

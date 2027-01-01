@@ -149,3 +149,7 @@ export const formatDate = (date) =>
         year: "numeric",
       })
     : "";
+
+/** The words for a link to a post's original, by the site it is on. */
+export const seeOn = (site) =>
+  `${site === "LinkedIn" ? "View" : ["YouTube", "Vimeo"].includes(site) ? "Watch" : "Read"} on ${site}`;

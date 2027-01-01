@@ -1,5 +1,13 @@
 {
   "cleanUrls": true,
+  "functions": {
+    "api/letter.js": {
+      "includeFiles": "build/fonts/*.ttf"
+    },
+    "api/contact.js": {
+      "includeFiles": "build/fonts/*.ttf"
+    }
+  },
   "rewrites": [
     {
       "source": "/:folder(projects|news)/:slug+",
