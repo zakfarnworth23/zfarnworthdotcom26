@@ -30,6 +30,27 @@ const unlocks = {
   description: 'Optional. Shows a countdown until then, and the video appears by itself',
 };
 
+// The names match src/colours.js. Choosing "My own colour" shows a box for its code.
+const colours = [
+  ['Navy', 'navy'], ['Blue', 'blue'], ['Sky blue', 'sky'], ['Teal', 'teal'], ['Green', 'green'], ['Burgundy', 'burgundy'], ['Red', 'red'],
+  ['Purple', 'purple'], ['Orange', 'orange'], ['Gold', 'gold'], ['Black', 'black'], ['Light grey', 'grey'], ['White', 'white'], ['My own colour', 'own'],
+].map(([name, value]) => ({ name, value }));
+const hiddenUnless = (field, value) => ({
+  conditional_settings: [
+    {
+      modifications: [{ display: 'hide' }],
+      rule_match: 'all',
+      rule_conditions: [{ validated_object: { type: 'field', field_key: field, field_attr: 'value' }, validation: 'not_equals', value }],
+    },
+  ],
+});
+const ownColour = (field) => ({
+  type: 'text',
+  display_name: 'Colour code',
+  description: 'Such as #0a3d8f. Search for "colour picker" on Google to find one. The words turn black or white by themselves to stay readable',
+  ...hiddenUnless(field, 'own'),
+});
+
 const postBlocks = [
   block('headline', 'Headline', { text: { type: 'text', required: true } }),
   block('text', 'Text', {
@@ -70,7 +91,13 @@ const postBlocks = [
     caption: { type: 'text', description: 'Optional. Shows below the code' },
     numbers: { type: 'boolean', display_name: 'Show line numbers' },
   }),
-  block('quote', 'Quote', { text: { type: 'textarea', required: true }, by: { type: 'text', display_name: 'Who said it' } }),
+  block('quote', 'Quote', {
+    text: { type: 'textarea', required: true },
+    by: { type: 'text', display_name: 'Who said it' },
+    look: { type: 'option', description: 'Left empty, it is the usual one', options: [{ name: 'Big, on a panel', value: 'big' }] },
+    colour: { type: 'option', display_name: 'Colour of the panel', description: 'Light grey if left empty', options: colours, ...hiddenUnless('look', 'big') },
+    own_colour: ownColour('colour'),
+  }),
   block('image', 'Image', {
     image,
     caption: { type: 'text' },
@@ -128,6 +155,24 @@ const postBlocks = [
     heading: { type: 'text', description: 'Shows "Good question." if left empty' },
     text: { type: 'text', description: 'Optional. A line under the heading' },
     items: { type: 'bloks', display_name: 'Questions', restrict_components: true, component_whitelist: ['question'], description: 'The first one starts open' },
+  }),
+  block('photo_card', 'Photo card', {
+    image: { ...image, display_name: 'Photo', description: 'Best size: 1200 x 900 pixels' },
+    heading: { type: 'text', description: 'Short, such as "The Highlights"' },
+    text: { type: 'textarea', description: 'Optional. One line or two' },
+    button: { type: 'text', display_name: 'Button', description: 'Optional, such as "Watch the film". It needs a link too' },
+    link: { type: 'multilink', allow_target_blank: false, email_link_type: true, description: 'Optional. Where the heading and button go' },
+    colour: { type: 'option', display_name: 'Colour of the panel', default_value: 'navy', exclude_empty_option: true, options: colours },
+    own_colour: ownColour('colour'),
+    button_colour: { type: 'option', display_name: 'Colour of the button', description: 'Left empty, it is one that goes with the panel', options: colours },
+    own_button_colour: ownColour('button_colour'),
+    photo: {
+      type: 'option',
+      display_name: 'Photo on the',
+      default_value: 'left',
+      exclude_empty_option: true,
+      options: [{ name: 'Left', value: 'left' }, { name: 'Right', value: 'right' }],
+    },
   }),
   block('buttons', 'Buttons', {
     items: { type: 'bloks', restrict_components: true, component_whitelist: ['button'] },

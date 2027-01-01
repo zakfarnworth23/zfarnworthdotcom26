@@ -4,7 +4,7 @@ import Code from "./Code.jsx";
 import Credit from "./Credit.jsx";
 import Countdown, { useArrived } from "./Countdown.jsx";
 import Embed from "./Embed.jsx";
-import { Compare, InShort, Questions, Steps } from "./Features.jsx";
+import { BigQuote, Compare, InShort, PhotoCard, Questions, Steps } from "./Features.jsx";
 import { seeOn } from "../storyblok.js";
 import { usePhotoViewer } from "./PhotoViewer.jsx";
 import RichText from "./RichText.jsx";
@@ -56,7 +56,7 @@ const CodeSnippet = ({ blok }) => {
   );
 };
 
-const Quote = ({ blok }) => (
+const Quote = ({ blok }) => blok.look === "big" ? <BigQuote blok={blok} /> : (
   <figure className={`${COLUMN} py-2 sm:py-4`}>
     <div aria-hidden="true" className="h-9 sm:h-11 text-[88px] sm:text-[104px] leading-[0.95] font-bold text-apple-blue">“</div>
     <blockquote className="mt-3 text-[26px] sm:text-[32px] leading-[1.25] font-medium tracking-[-0.02em] text-balance">
@@ -317,6 +317,7 @@ const blocks = {
   compare: Compare,
   steps: Steps,
   questions: Questions,
+  photo_card: PhotoCard,
   buttons: Buttons,
   button: Button,
 };

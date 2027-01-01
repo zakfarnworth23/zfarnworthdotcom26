@@ -3,7 +3,8 @@ import { ChevronRight } from "lucide-react";
 import { COLUMN, WIDE } from "./Blocks.jsx";
 import Credit from "./Credit.jsx";
 import RichText from "./RichText.jsx";
-import { editable, imageProps } from "../storyblok.js";
+import { buttonOn, chosen, COLOURS, inkOn } from "../colours.js";
+import { editable, imageProps, linkUrl } from "../storyblok.js";
 
 // The bigger design blocks. They take the whole width of the page on a laptop,
 // and some reach the edges of the screen on a phone.
@@ -202,5 +203,59 @@ export const Questions = ({ blok }) => {
         ))}
       </div>
     </section>
+  );
+};
+
+// The light grey panel goes dark with the rest of the page in dark mode.
+const DIM = "bg-[#ececf0] text-[#1d1d1f] dark:bg-[#1d1d1f] dark:text-white";
+function panelLook(name, own) {
+  const colour = chosen(name, own) || COLOURS.navy;
+  return name === "grey" ? { colour, className: DIM } : { colour, style: { background: colour, color: inkOn(colour) } };
+}
+
+const Arrow = ({ className }) => <ChevronRight aria-hidden="true" strokeWidth={2.8} className={`inline-block flex-none w-[1.05em] h-[1.05em] ${className}`} />;
+
+/**
+ * A photo and a panel of words, as wide as the text around it. The panel is a
+ * step bigger than the photo: below it on a phone, and beside it elsewhere.
+ */
+export const PhotoCard = ({ blok }) => {
+  const picture = imageProps(blok.image, "(min-width: 640px) 360px, 90vw");
+  if (!picture || !blok.heading) return <Prompt blok={blok}>Choose a photo and add a heading</Prompt>;
+  const { colour, ...panel } = panelLook(blok.colour, blok.own_colour);
+  const button = buttonOn(colour, chosen(blok.button_colour, blok.own_button_colour));
+  const right = blok.photo === "right";
+  const href = linkUrl(blok.link);
+  const to = href && href !== "/" && { href, ...(href.startsWith("http") && { target: "_blank", rel: "noreferrer" }) };
+  return (
+    <section className={`${COLUMN} sm:grid ${right ? "sm:grid-cols-[54fr_46fr]" : "sm:grid-cols-[46fr_54fr]"}`}>
+      <div className={`relative w-[90%] sm:w-auto sm:mb-8 sm:min-h-[280px] ${right ? "ml-[10%] sm:ml-0 sm:order-last" : ""}`}>
+        <img {...picture} loading="lazy" className="block w-full aspect-[1.39] sm:aspect-auto sm:absolute sm:inset-0 sm:h-full object-cover" />
+        <Credit photo={blok.image} />
+      </div>
+      <div style={panel.style} className={`${panel.className || ""} px-6 sm:px-8 pt-7 sm:pt-8 pb-8 sm:pb-9 flex flex-col justify-center items-start min-w-0`}>
+        <h2 className="max-w-full text-[25px] sm:text-[27px] leading-[1.2] font-bold tracking-[-0.022em] break-words">
+          {to ? <a {...to} className="hover:underline decoration-2 underline-offset-4">{blok.heading}<Arrow className="ml-1.5 -mt-1" /></a> : blok.heading}
+        </h2>
+        {blok.text && <p className="mt-2.5 text-[17px] sm:text-lg leading-[1.5] whitespace-pre-line">{blok.text}</p>}
+        {to && blok.button && (
+          <a {...to} style={{ background: button, color: inkOn(button) }} className="mt-5 inline-flex items-center gap-4 min-h-[52px] px-6 py-2 rounded-full text-[17px] leading-tight font-bold hover:opacity-90 transition-opacity">{blok.button}<Arrow /></a>
+        )}
+      </div>
+    </section>
+  );
+};
+
+/** A quote on a panel, with its marks large and faint behind the words. */
+export const BigQuote = ({ blok }) => {
+  const panel = panelLook(blok.colour || "grey", blok.own_colour);
+  return (
+    <figure style={panel.style} className={`${COLUMN} relative isolate overflow-hidden px-6 sm:px-14 pt-16 sm:pt-20 pb-12 sm:pb-16 text-center ${panel.className || ""}`}>
+      <svg viewBox="0 0 210 130" aria-hidden="true" className="absolute -z-10 -left-3 sm:-left-4 -top-px w-[190px] sm:w-[250px] fill-current opacity-[0.15]">
+        {[0, 108].map((x) => <path key={x} transform={`translate(${x})`} d="M43 42c24 0 43 18 43 43s-19 43-43 43S0 109 0 82C0 46 20 14 52-4l30 0C60 10 46 25 42 42z" />)}
+      </svg>
+      <blockquote className="text-[29px] sm:text-[38px] leading-[1.14] font-bold tracking-[-0.03em] text-balance break-words">{blok.text}</blockquote>
+      {blok.by && <figcaption className="mt-4 sm:mt-5 text-[17px] sm:text-lg leading-[1.5] text-balance">{blok.by}</figcaption>}
+    </figure>
   );
 };
