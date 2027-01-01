@@ -91,45 +91,64 @@ function Subscribers({ list, onRemove }) {
   );
 }
 
-/** What has gone out, from this browser. */
-function Sent({ list, posts, onUse, joiners, onJoiners }) {
-  const [open, setOpen] = useState(null);
+/** One saved or sent newsletter, which can be read, opened and deleted. */
+function Kept({ one, note, posts, use, onUse, onDelete }) {
+  const [open, setOpen] = useState(false);
+  const name = one.issue.subject || headingOf(one.issue) || "Without a heading";
+  const button = "min-h-[44px] hover:underline underline-offset-4";
+  return (
+    <li className="py-4 border-t border-apple-border">
+      <div className="flex flex-wrap items-center justify-between gap-x-4">
+        <span className="min-w-0 text-[17px] font-medium break-words">{name}<span className="block text-[14px] font-normal text-apple-subtext">{note}</span></span>
+        <span className="flex gap-5 text-[15px] font-medium text-apple-blue">
+          <button onClick={() => setOpen(!open)} aria-expanded={open} className={button}>{open ? "Close" : "Read"}</button>
+          <button onClick={onUse} className={button}>{use}</button>
+          <button onClick={onDelete} aria-label={`Delete ${name}`} className={`${button} text-[#c5221f] dark:text-[#ff6b63]`}>Delete</button>
+        </span>
+      </div>
+      {open && <iframe title={name} sandbox="allow-popups" srcDoc={readable(one, posts)} className="mt-3 w-full h-[70vh] border border-apple-border" />}
+    </li>
+  );
+}
+
+/** The newsletters kept in this browser: those saved for later, and those sent. */
+function Newsletters({ drafts, sent, posts, onOpen, onUse, onDelete, joiners, onJoiners }) {
   const [state, setState] = useState({});
-  const [newest] = list;
+  const [newest] = sent;
   const sameMonth = newest && new Date(newest.date).toISOString().slice(0, 7) === new Date().toISOString().slice(0, 7);
   const change = async (...what) => {
     setState({ busy: true });
     setState({ error: await onJoiners(...what) });
   };
+  const heading = "text-[36px] sm:text-[44px] font-semibold tracking-[-0.045em]";
+  const words = "mt-2 text-[15px] text-apple-subtext";
   return (
-    <section>
-      <h1 className="text-[36px] sm:text-[44px] font-semibold tracking-[-0.045em]">Sent.</h1>
-      <p className="mt-2 text-[15px] text-apple-subtext">{list.length ? "Newsletters you've sent from this browser. Who they went to isn't kept here." : "Nothing yet. What you send from this browser is kept here, to read again or start from."}</p>
-      {(joiners || sameMonth) && (
-        <div className="mt-6 p-5 sm:p-6 rounded-2xl bg-apple-bg flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-          <p className="max-w-[32em] text-[15.5px] leading-normal text-apple-subtext">
-            <strong className="block font-semibold text-apple-text">People who join this month {joiners ? "get this straight away" : "don't get a newsletter until next month"}</strong>
-            {joiners ? `“${joiners.subject}” is sent as soon as they confirm.` : `Would you like them to get “${newest.issue.subject}” as soon as they confirm?`}
-            {state.error && <span role="alert" className="block mt-1 text-[#c5221f] dark:text-[#ff6b63]">{state.error}</span>}
-          </p>
-          <button onClick={() => (joiners ? change("forget") : change("keep", newest.issue))} disabled={state.busy} className={`${plain} h-11 px-5 text-[15px]`}>{state.busy ? "One moment…" : joiners ? "Stop sending it" : "Send it to them"}</button>
-        </div>
-      )}
-      <ul className="mt-5">
-        {list.map((one, at) => (
-          <li key={one.date} className="py-4 border-t border-apple-border">
-            <div className="flex flex-wrap items-center justify-between gap-x-4">
-              <span className="min-w-0 text-[17px] font-medium break-words">{one.issue.subject}<span className="block text-[14px] font-normal text-apple-subtext">{day(one.date)}, to {people(one.count)}</span></span>
-              <span className="flex gap-5 text-[15px] font-medium text-apple-blue">
-                <button onClick={() => setOpen(open === at ? null : at)} aria-expanded={open === at} className="min-h-[44px] hover:underline underline-offset-4">{open === at ? "Close" : "Read"}</button>
-                <button onClick={() => onUse(one.issue)} className="min-h-[44px] hover:underline underline-offset-4">Use again</button>
-              </span>
-            </div>
-            {open === at && <iframe title={one.issue.subject} sandbox="allow-popups" srcDoc={readable(one, posts)} className="mt-3 w-full h-[70vh] border border-apple-border" />}
-          </li>
-        ))}
-      </ul>
-    </section>
+    <>
+      <section>
+        <h1 className={heading}>Saved.</h1>
+        <p className={words}>{drafts.length ? "Yours to finish later. They're kept in this browser." : "Nothing yet. Press Save while you design, and it's kept here to finish later."}</p>
+        <ul className="mt-5">
+          {drafts.map((one) => <Kept key={one.id} one={one} note={`Saved ${day(one.date)}`} posts={posts} use="Open" onUse={() => onOpen(one)} onDelete={() => onDelete("drafts", one)} />)}
+        </ul>
+      </section>
+      <section className="mt-14">
+        <h2 className={heading}>Sent.</h2>
+        <p className={words}>{sent.length ? "Sent from this browser. Who they went to isn't kept here." : "Nothing yet. What you send from this browser is kept here, to read again or start from."}</p>
+        {(joiners || sameMonth) && (
+          <div className="mt-6 p-5 sm:p-6 rounded-2xl bg-apple-bg flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+            <p className="max-w-[32em] text-[15.5px] leading-normal text-apple-subtext">
+              <strong className="block font-semibold text-apple-text">People who join this month {joiners ? "get this straight away" : "don't get a newsletter until next month"}</strong>
+              {joiners ? `“${joiners.subject}” is sent as soon as they confirm.` : `Would you like them to get “${newest.issue.subject}” as soon as they confirm?`}
+              {state.error && <span role="alert" className="block mt-1 text-[#c5221f] dark:text-[#ff6b63]">{state.error}</span>}
+            </p>
+            <button onClick={() => (joiners ? change("forget") : change("keep", newest.issue))} disabled={state.busy} className={`${plain} h-11 px-5 text-[15px]`}>{state.busy ? "One moment…" : joiners ? "Stop sending it" : "Send it to them"}</button>
+          </div>
+        )}
+        <ul className="mt-5">
+          {sent.map((one) => <Kept key={one.date} one={one} note={`${day(one.date)}, to ${people(one.count)}`} posts={posts} use="Use again" onUse={() => onUse(one.issue)} onDelete={() => onDelete("sent", one)} />)}
+        </ul>
+      </section>
+    </>
   );
 }
 // Pictures that went inside the email are put back in place to read it here.
@@ -143,6 +162,9 @@ export default function Office() {
   const [office, setOffice] = useState(null);
   const { issue, back, forward, change, start, undo, redo } = useIssue();
   const [past, setPast] = useState([]);
+  const [drafts, setDrafts] = useState([]);
+  // The saved one being worked on, if it is one.
+  const [openDraft, setOpenDraft] = useState(null);
   const [state, setState] = useState({});
   const [view, setView] = useState("design");
   const [size, setSize] = useState("laptop");
@@ -150,12 +172,14 @@ export default function Office() {
   const sending = useRef(false);
 
   useEffect(() => {
-    Promise.all([ask("open"), recall("draft"), recall("sent")])
-      .then(([answer, draft, sent]) => {
+    Promise.all([ask("open"), recall("draft"), recall("sent"), recall("drafts"), recall("open-draft")])
+      .then(([answer, draft, sent, saved, current]) => {
         if (answer.signIn) return setState({ signIn: true });
         if (!answer.ok) return setState({ closed: answer.error });
         start(draft || oldDraft(answer.posts) || STARTS.latest.make(answer.posts));
         setPast(sent || []);
+        setDrafts(saved || []);
+        setOpenDraft((saved || []).some(({ id }) => id === current) ? current : null);
         setOffice(answer);
       })
       .catch(() => setState({ closed: "This page couldn't load. Check your connection and refresh." }));
@@ -230,6 +254,9 @@ export default function Office() {
         const next = [{ date: Date.now(), count: answer.total - missed, issue: ready }, ...past].slice(0, 12);
         setPast(next);
         keep("sent", next);
+        // It is under Sent now.
+        if (openDraft) keepDrafts(drafts.filter(({ id }) => id !== openDraft));
+        working(null);
         // For anyone who joins later this month.
         const problem = await setJoiners("keep", ready);
         setState({ sent: answer.total - missed, missed, problem });
@@ -252,19 +279,52 @@ export default function Office() {
       },
       () => null
     );
+  const working = (id) => {
+    setOpenDraft(id);
+    keep("open-draft", id);
+  };
+  const keepDrafts = async (next) => {
+    setDrafts(next);
+    return keep("drafts", next);
+  };
+  const save = async () => {
+    const id = openDraft || Math.random().toString(36).slice(2, 10);
+    const kept = await keepDrafts([{ id, date: Date.now(), issue }, ...drafts.filter((one) => one.id !== id)]);
+    working(id);
+    setState(kept ? { said: "Saved. It's under the Saved tab." } : { error: "This browser wouldn't keep it. It may be full, or in a private window." });
+  };
+  const erase = (from, one) => {
+    const name = one.issue.subject || headingOf(one.issue) || "this newsletter";
+    const still = from === "sent" && one === past[0] && office.joiners ? " People who join this month will still get it, unless you press Stop sending it." : "";
+    if (!window.confirm(from === "sent" ? `Delete “${name}” from here? It stays in the inboxes it went to.${still}` : `Delete “${name}”? It can't be brought back.`)) return;
+    if (from === "sent") {
+      const next = past.filter((other) => other !== one);
+      setPast(next);
+      keep("sent", next);
+    } else {
+      keepDrafts(drafts.filter((other) => other !== one));
+      if (one.id === openDraft) working(null);
+    }
+  };
+  const openSaved = (one) => {
+    edit(one.issue);
+    working(one.id);
+    setView("design");
+  };
   const edit = (next, name) => {
     change(next, name);
     if (state.error || state.said) setState({});
   };
   const useAgain = (old) => {
     edit({ ...old, blocks: old.blocks.map(copyOf) });
+    working(null);
     setView("design");
   };
 
   if (state.sent !== undefined) {
     return (
       <Card title="On its way.">
-        <p role="status" className={note}>Your newsletter has gone to {people(state.sent)}.{state.missed ? ` Microsoft wouldn't take ${state.missed} of the addresses.` : ""} {state.problem ? "It couldn't be kept for people who join later this month. You can try again under Sent." : "Anyone who joins later this month gets it as soon as they confirm."}</p>
+        <p role="status" className={note}>Your newsletter has gone to {people(state.sent)}.{state.missed ? ` Microsoft wouldn't take ${state.missed} of the addresses.` : ""} {state.problem ? "It couldn't be kept for people who join later this month. You can try again under Saved." : "Anyone who joins later this month gets it as soon as they confirm."}</p>
         <button onClick={() => { start(STARTS.latest.make(office.posts)); setState({}); }} className={`${plain} mt-8 px-7 min-h-[52px] text-[17px]`}>Design another</button>
       </Card>
     );
@@ -272,7 +332,7 @@ export default function Office() {
 
   const count = office.people.length;
   const busy = Boolean(state.busy);
-  const tabs = (className) => <div className={className}><Tabs label="Show" options={{ design: "Design", people: "Subscribers", sent: "Sent" }} value={view} onChange={setView} /></div>;
+  const tabs = (className) => <div className={className}><Tabs label="Show" options={{ design: "Design", people: "Subscribers", sent: "Saved" }} value={view} onChange={(next) => { setView(next); if (state.said) setState({}); }} /></div>;
   const icon = "w-11 h-11 grid place-items-center rounded-full hover:bg-black/[0.06] dark:hover:bg-white/10 disabled:opacity-30";
   const steps = (
     <span className="flex">
@@ -288,25 +348,27 @@ export default function Office() {
           <div className="min-w-0 flex items-center gap-5">
             <span className="hidden xl:block"><Logo /></span>
             {tabs("hidden lg:block")}
-            <h1 className="lg:hidden truncate text-[16px] font-semibold">Newsletter</h1>
+            <h1 className={`lg:hidden truncate text-[16px] font-semibold ${view === "design" ? "sr-only" : ""}`}>Newsletter</h1>
+            {view === "design" && <div className="lg:hidden -ml-3">{steps}</div>}
           </div>
-          <div className="flex-none flex items-center gap-2 lg:gap-2.5">
+          <div className="flex-none flex items-center gap-1.5 sm:gap-2 lg:gap-2.5">
             {view === "design" && <div className="hidden lg:flex items-center gap-2">{steps}<Tabs label="Show it as on a" options={{ laptop: "Laptop", phone: "Phone" }} value={size} onChange={setSize} /></div>}
-            <button onClick={test} disabled={busy} className={`${plain} h-10 lg:h-11 px-4 text-[15px]`}>{state.busy === "test" ? "Sending…" : <><span className="hidden lg:inline">Send me a test</span><span className="lg:hidden">Test</span></>}</button>
-            <button onClick={() => sure.current.showModal()} disabled={busy || !count} className={`${blue} h-10 lg:h-11 px-4 lg:px-5 text-[15px]`}>{state.progress ? `${state.progress.done} of ${state.progress.total}` : count ? <>Send<span className="hidden lg:inline">&nbsp;to {people(count)}</span></> : <><span className="lg:hidden">Send</span><span className="hidden lg:inline">No subscribers yet</span></>}</button>
+            {view === "design" && <button onClick={save} disabled={busy} className={`${plain} h-10 lg:h-11 px-3 sm:px-4 text-[15px]`}>Save</button>}
+            <button onClick={test} disabled={busy} className={`${plain} h-10 lg:h-11 px-3 sm:px-4 text-[15px]`}>{state.busy === "test" ? "Sending…" : <><span className="hidden xl:inline">Send me a test</span><span className="xl:hidden">Test</span></>}</button>
+            <button onClick={() => sure.current.showModal()} disabled={busy || !count} className={`${blue} h-10 lg:h-11 px-3 sm:px-4 lg:px-5 text-[15px]`}>{state.progress ? `${state.progress.done} of ${state.progress.total}` : count ? <>Send<span className="hidden xl:inline">&nbsp;to {people(count)}</span></> : <><span className="xl:hidden">Send</span><span className="hidden xl:inline">No subscribers yet</span></>}</button>
             <Account user={office.user} onSignOut={() => ask("leave").finally(() => setState({ signIn: true }))} />
           </div>
         </div>
-        <div className="lg:hidden flex items-center justify-between px-3 pb-2.5">{tabs("")}{view === "design" && steps}</div>
+        <div className="lg:hidden flex items-center justify-between px-3 pb-2.5">{tabs("")}</div>
       </header>
       {message && <p role={state.error ? "alert" : "status"} className={`flex-none px-5 py-3 text-center text-[15px] font-medium ${state.error ? "bg-[#fdecea] text-[#8a1c12]" : "bg-[#e8f1fd] text-[#0a3d8f]"}`}>{message}</p>}
 
       {view === "design" ? (
-        <Designer issue={issue} usual={usual} posts={office.posts} last={past[0]?.issue} size={size} busy={state.busy === "send"} onChange={edit} />
+        <Designer issue={issue} usual={usual} posts={office.posts} last={past[0]?.issue} size={size} busy={state.busy === "send"} onChange={edit} onBegin={() => working(null)} />
       ) : (
         <main className="flex-1 min-h-0 overflow-y-auto">
           <div className="max-w-[820px] mx-auto px-4 sm:px-8 py-9 sm:py-14">
-            {view === "people" ? <><Subscribers list={office.people} onRemove={remove} /><div className="mt-14"><Invite join={office.join} onInvite={invite} /></div></> : <Sent list={past} posts={office.posts} onUse={useAgain} joiners={office.joiners} onJoiners={setJoiners} />}
+            {view === "people" ? <><Subscribers list={office.people} onRemove={remove} /><div className="mt-14"><Invite join={office.join} onInvite={invite} /></div></> : <Newsletters drafts={drafts} sent={past} posts={office.posts} onOpen={openSaved} onUse={useAgain} onDelete={erase} joiners={office.joiners} onJoiners={setJoiners} />}
           </div>
         </main>
       )}

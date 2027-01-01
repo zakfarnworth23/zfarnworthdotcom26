@@ -156,7 +156,7 @@ const Tile = ({ type, onPick, onGrab }) => {
  * blocks }, and `onChange` takes a new one, with a name for changes that undo
  * together.
  */
-export default function Designer({ issue, usual, posts, last, size, busy, onChange }) {
+export default function Designer({ issue, usual, posts, last, size, busy, onChange, onBegin }) {
   const [chosen, setChosen] = useState(null);
   const [drag, setDrag] = useState(null);
   const [sheet, setSheet] = useState(null);
@@ -286,6 +286,7 @@ export default function Designer({ issue, usual, posts, last, size, busy, onChan
   };
   const begin = (next) => {
     onChange(next);
+    onBegin();
     setChosen(null);
     setSheet(null);
     view.current.scrollTop = 0;
