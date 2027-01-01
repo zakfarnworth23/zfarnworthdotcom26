@@ -1,13 +1,14 @@
 // Writing and sending the newsletter, and looking after its list. Only for Zak,
 // signed in with Microsoft (api/signin.js).
 import { fromHere, isEmail, refuse, reply } from '../build/guard.js';
-import { invitation, OFFICE_PICTURE } from '../build/email.js';
-import { checkIssue } from '../build/issue.js';
+import { escape, invitation, OFFICE_PICTURE } from '../build/email.js';
+import { checkIssue, partsIn } from '../build/issue.js';
 import { forgetIssue, isThisMonth, keepIssue, keptIssue, markOf } from '../build/latest-issue.js';
 import { send } from '../build/mail.js';
+import { allPosts } from '../build/posts.js';
 import { seal } from '../build/seal.js';
 import { endSession, signedIn } from '../build/session.js';
-import { canSendNews, hasOffice, HOME, SITE } from '../build/site.js';
+import { canSendNews, hasOffice, HOME, PREVIEW, SITE } from '../build/site.js';
 import { markSent, subscribers, unsubscribe } from '../build/subscribers.js';
 import { toReader } from '../build/to-reader.js';
 
@@ -41,6 +42,19 @@ async function latest(site) {
   return response.json();
 }
 
+/** The newest posts on the site, and then any others, drafts among them. */
+async function everyPost(site) {
+  const newest = await latest(site);
+  return allPosts(newest).catch((error) => {
+    console.error(error.message);
+    return newest;
+  });
+}
+
+const blocksOf = (issue) => (Array.isArray(issue?.blocks) ? issue.blocks : []);
+const used = (issue) => new Set(blocksOf(issue).flatMap((block) => block?.urls || block?.url || []).filter(Boolean));
+const seriesIn = (issue) => blocksOf(issue).filter((block) => block?.type === 'series').map(({ series }) => series);
+
 export async function POST(request) {
   if (!hasOffice) return new Response('Not found', { status: 404 });
   if (!canSendNews) return refuse(503, "The newsletter isn't switched on for this site yet.");
@@ -65,7 +79,7 @@ export async function POST(request) {
     if (data.action === 'open') {
       const [people, posts, kept] = await Promise.all([
         subscribers(),
-        latest(site),
+        everyPost(site),
         keptIssue().catch((error) => console.error(error.message)),
       ]);
       return reply(200, { ok: true, user, posts, join: `${site}/newsletter`, joiners: kept && isThisMonth(kept.time) ? kept : null, people: people.map(({ email, name, confirmed }) => ({ email, name, confirmed })) });
@@ -111,19 +125,28 @@ export async function POST(request) {
       return reply(200, { ok: true, ...results });
     }
 
-    const posts = await latest(site);
+    const posts = await everyPost(site);
     const clean = checkIssue(data.issue, posts);
+    // A test may have them, but nobody else could open the link.
+    const early = data.action !== 'test' && posts.find((post) => post.draft && used(clean).has(post.url));
+    if (early) return refuse(400, `“${early.title}” isn't published yet, so nobody could open it. Publish it first, then send this.`);
+    const empty = data.action !== 'test' && seriesIn(clean).find((value) => !partsIn(posts, value).some(({ out }) => out));
+    if (empty) return refuse(400, `No part of “${partsIn(posts, empty)[0].series.name}” is published yet. Publish the first one, then send this.`);
     const issue = { ...clean, posts };
 
     if (data.action === 'test') {
       const message = toReader(site, issue, { email: user, name: 'Zak', confirmed: new Date().toISOString() }, from);
-      await send({ ...message, subject: `Test: ${message.subject}` });
+      // Drafts can only be opened on the preview site, so a test links to them there.
+      const html = posts.filter(({ draft }) => draft).reduce((page, { url }) => page.replaceAll(`href="${escape(url)}"`, `href="${escape(url.replace(SITE, PREVIEW))}"`), message.html);
+      await send({ ...message, html, subject: `Test: ${message.subject}` });
       return reply(200, { ok: true });
     }
     // For people who join later this month (api/newsletter.js).
     if (data.action === 'keep') {
-      const used = new Set(clean.blocks.flatMap(({ url, urls }) => urls || url || []));
-      const joiners = await keepIssue({ ...clean, posts: posts.filter(({ url }) => used.has(url)) }, markOf(clean));
+      // Those in it, with the rest of any series they belong to.
+      const own = posts.filter(({ url }) => used(clean).has(url));
+      const series = [...seriesIn(clean), ...own.map((post) => post.series?.value)].filter(Boolean);
+      const joiners = await keepIssue({ ...clean, posts: posts.filter((post) => own.includes(post) || series.includes(post.series?.value)) }, markOf(clean));
       return reply(200, { ok: true, joiners });
     }
     if (data.action !== 'send') return refuse(400, 'Unknown action.');

@@ -48,12 +48,12 @@ function Arrives({ html }) {
 }
 
 /** Everything between finishing a newsletter and sending it, on one page. */
-export default function SendPage({ issue, ready, usual, html, problems, people, user, tested, testing, toJoiners, progress, error, onBack, onFix, onChange, onTest, onJoiners, onSend }) {
+export default function SendPage({ issue, ready, usual, html, problems, waiting, looking, people, user, tested, testing, toJoiners, progress, error, onBack, onFix, onLook, onChange, onTest, onJoiners, onSend }) {
   const [changing, setChanging] = useState(false);
   const shown = useMemo(() => personal(ready, "Zak"), [ready]);
   const busy = Boolean(progress);
   const count = `${people} ${people === 1 ? "person" : "people"}`;
-  const blocked = problems.length > 0 || !people;
+  const blocked = problems.length > 0 || waiting.length > 0 || !people;
   const button = (
     <button type="button" onClick={onSend} disabled={blocked || busy || testing} className={`${blue} w-full lg:w-auto h-[54px] px-9 text-[17px]`}>
       {busy ? `Sent to ${progress.done} of ${progress.total}` : people ? `Send to ${count}` : "Nobody to send to yet"}
@@ -96,6 +96,19 @@ export default function SendPage({ issue, ready, usual, html, problems, people, 
                   <p className={note}>Every link, post and picture is in place.</p>
                 )}
               </Step>
+              {waiting.length > 0 && (
+                <Step done={false} title={waiting.length === 1 ? "Waiting for a post to be published" : "Waiting for posts to be published"} aside={<button type="button" onClick={onLook} disabled={looking} className={`${plain} h-11 px-5 text-[15px]`}>{looking ? "Looking…" : "Check again"}</button>}>
+                  <ul className="mt-2">
+                    {waiting.map(({ id, message }, at) => (
+                      <li key={at} className="flex items-center justify-between gap-5 text-[15px] leading-normal">
+                        <span className="py-1.5 min-w-0 break-words">{message}</span>
+                        <button type="button" onClick={() => onFix(id)} className="flex-none min-h-[44px] font-medium text-apple-blue hover:underline underline-offset-4">Change it</button>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className={note}>Publish it in Storyblok, give your website a few minutes, then check again. You can still send yourself a test, and its links to drafts open on your preview site.</p>
+                </Step>
+              )}
               <Step done={tested || 3} title={tested ? "Your test is on its way" : "Try it on yourself"} aside={<button type="button" onClick={onTest} disabled={problems.length > 0 || testing} className={`${plain} h-11 px-5 text-[15px]`}>{testing ? "Sending…" : tested ? "Send another" : "Send me a test"}</button>}>
                 <p className={note}>{tested ? `Look for it at ${user}.` : "Have a look on your phone first."}</p>
               </Step>

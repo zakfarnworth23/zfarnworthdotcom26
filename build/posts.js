@@ -217,6 +217,46 @@ function shareImage({ filename, focus }) {
   return `${filename}/m/1200x630/filters${focal}:format(jpeg):quality(80)`;
 }
 
+// A post as the emails show it.
+function inBrief(story) {
+  const { title, summary, date, opens, href, cover, coverPhone } = summarise(story);
+  const image = cover || coverPhone;
+  return {
+    title, summary, date, opens,
+    url: href.startsWith('/') ? SITE + href : href,
+    image: image?.filename.startsWith('https://') ? shareImage(image) : null,
+    alt: image?.alt,
+  };
+}
+
+/**
+ * For the newsletter: `newest`, the posts from the site's latest.json, and then
+ * any others, drafts included. `draft` is true for those that visitors can't open
+ * at the moment, and `series` says which one a post is part of.
+ */
+export async function allPosts(newest) {
+  const token = process.env.STORYBLOK_TOKEN;
+  if (!token) return newest;
+  const [stories, names] = await Promise.all([fetchStories(token, 'draft'), fetchNames(token, 'series')]);
+  const mine = stories
+    .filter(isPost)
+    .filter(({ content }) => !linksAway({ link: readLink(content.link), content }))
+    .sort((a, b) => dateOf(b).localeCompare(dateOf(a)))
+    .map((story) => ({ ...story, link: null, series: names[story.content.series] || null }))
+    .map((story) => ({ ...inBrief(story), series: summarise(story).series }));
+  const known = newest.map((post) => ({ ...post, series: mine.find(({ url }) => url === post.url)?.series }));
+  const others = mine.filter(({ url }) => !known.some((post) => post.url === url)).slice(0, 30);
+  // Asking the site itself is the only sure way to know what is out.
+  const checked = await Promise.all(
+    others.map(async (post) => {
+      const address = (process.env.LIVE_URL || SITE) + post.url.slice(SITE.length);
+      const there = await fetch(address, { method: 'HEAD', signal: AbortSignal.timeout(5000) }).catch(() => null);
+      return there?.ok ? post : { ...post, draft: true };
+    })
+  );
+  return [...known, ...checked];
+}
+
 function postHtml(template, story) {
   const { title, summary, cover: wide, coverPhone } = summarise(story);
   // Shared links show the post's cover, or else whatever its card shows.
@@ -335,16 +375,7 @@ export default ${JSON.stringify(posts.map(summarise))};` : null,
       }
       this.emitFile({ type: 'asset', fileName: 'search.json', source: JSON.stringify(wordsByPage(posts)) });
       // For the contact form's thank-you, and the newsletter (build/email.js).
-      const newest = posts.slice(0, 12).map((story) => {
-        const { title, summary, date, opens, href, cover, coverPhone } = summarise(story);
-        const image = cover || coverPhone;
-        return {
-          title, summary, date, opens,
-          url: href.startsWith('/') ? SITE + href : href,
-          image: image?.filename.startsWith('https://') ? shareImage(image) : null,
-          alt: image?.alt,
-        };
-      });
+      const newest = posts.slice(0, 12).map(inBrief);
       this.emitFile({ type: 'asset', fileName: 'latest.json', source: JSON.stringify(newest) });
       // The addresses for search engines to look at.
       const addresses = [

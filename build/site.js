@@ -1,6 +1,8 @@
 // Facts about where the site is running and what is set up for it.
 const { VERCEL_GIT_COMMIT_REF: branch = '' } = process.env;
 const STAGE = 'https://stage.farnworth.org.uk';
+/** Where drafts can be read, with the password. */
+export const PREVIEW = 'https://preview.farnworth.org.uk';
 
 export const SITE = 'https://www.farnworth.org.uk';
 

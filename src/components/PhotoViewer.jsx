@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import Credit from "./Credit.jsx";
 import { holdScroll } from "../smooth.js";
 import { imageProps } from "../storyblok.js";
 
@@ -51,8 +52,9 @@ function Viewer({ photos, start, onClose }) {
     <dialog ref={dialog} onClose={onClose} onKeyDown={onKeyDown} aria-label="Photos" className="viewer m-0 p-0 w-screen h-[100dvh] max-w-none max-h-none bg-black text-white font-sans">
       <ul ref={strip} data-lenis-prevent className="viewer-strip flex h-full overflow-x-auto overscroll-contain snap-x snap-mandatory">
         {photos.map((photo, i) => (
-          <li key={i} className="flex-none w-full h-full snap-center snap-always grid place-items-center" onClick={(event) => event.target === event.currentTarget && dialog.current.close()}>
+          <li key={i} className="relative flex-none w-full h-full snap-center snap-always grid place-items-center" onClick={(event) => event.target === event.currentTarget && dialog.current.close()}>
             <img {...imageProps(photo, "100vw")} loading={Math.abs(i - start) < 2 ? "eager" : "lazy"} className="max-w-full max-h-[100dvh] w-auto h-auto object-contain" />
+            <Credit photo={photo} className="mb-[env(safe-area-inset-bottom)]" />
           </li>
         ))}
       </ul>

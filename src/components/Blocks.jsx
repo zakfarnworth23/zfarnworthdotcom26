@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 import Code from "./Code.jsx";
+import Credit from "./Credit.jsx";
 import Countdown, { useArrived } from "./Countdown.jsx";
 import Embed from "./Embed.jsx";
 import { seeOn } from "../storyblok.js";
@@ -73,7 +74,10 @@ const Image = ({ blok }) => {
   const picture = <Picture blok={blok} sizes={blok.wide ? "100vw" : "(min-width: 800px) 760px, 100vw"} />;
   return (
     <figure className={blok.wide ? WIDE : COLUMN}>
-      {blok.image?.filename ? <Enlarge blok={blok} onOpen={() => openAt(0)} label={blok.image.alt ? `View full screen: ${blok.image.alt}` : undefined}>{picture}</Enlarge> : picture}
+      <div className="relative">
+        {blok.image?.filename ? <Enlarge blok={blok} onOpen={() => openAt(0)} label={blok.image.alt ? `View full screen: ${blok.image.alt}` : undefined}>{picture}</Enlarge> : picture}
+        <Credit photo={blok.image} />
+      </div>
       {blok.caption && <figcaption className="mt-3 text-sm text-apple-subtext">{blok.caption}</figcaption>}
       {viewer}
     </figure>
@@ -90,10 +94,14 @@ export function Cover({ blok }) {
   if (cover) {
     const shape = !phone && +cover.width > +cover.height ? "aspect-auto" : "aspect-square";
     return (
-      <picture>
-        {phone && <source media="(max-width: 639.98px)" srcSet={phone.srcSet || phone.src} sizes="100vw" />}
-        <img {...cover} className={`block w-full ${WIDE} ${shape} sm:aspect-[2/1] lg:aspect-[5/2] object-cover`} />
-      </picture>
+      <div className={`relative ${WIDE}`}>
+        <picture>
+          {phone && <source media="(max-width: 639.98px)" srcSet={phone.srcSet || phone.src} sizes="100vw" />}
+          <img {...cover} className={`block w-full ${shape} sm:aspect-[2/1] lg:aspect-[5/2] object-cover`} />
+        </picture>
+        {phone && <Credit photo={blok.phoneImage} className={cover === phone ? "" : "sm:hidden"} />}
+        {cover !== phone && <Credit photo={blok.image} className={phone ? "hidden sm:block" : ""} />}
+      </div>
     );
   }
   // Only the Storyblok editor marks blocks `_editable`.
@@ -115,10 +123,11 @@ function Gallery({ blok }) {
     className="gallery flex gap-4 sm:gap-5 overflow-x-auto pb-3"
   >
     {photos.map((asset, i) => (
-      <li key={asset.id || i} className="flex-none w-[84%] sm:w-[62%] lg:w-[46%]">
+      <li key={asset.id || i} className="relative flex-none w-[84%] sm:w-[62%] lg:w-[46%]">
         <Enlarge blok={blok} onOpen={() => openAt(i)} label={`View photo ${i + 1} of ${photos.length} full screen${asset.alt ? `: ${asset.alt}` : ""}`}>
           <Picture blok={blok} asset={asset} sizes="(min-width: 1024px) 46vw, 84vw" className="aspect-[3/2] object-cover" />
         </Enlarge>
+        <Credit photo={asset} />
       </li>
     ))}
   </ul>
@@ -238,7 +247,10 @@ function LinkedIn({ blok }) {
 
 const Split = ({ blok }) => (
   <div className={`max-w-[1100px] mx-auto grid md:grid-cols-2 gap-8 md:gap-14 items-center`}>
-    <Picture blok={blok} sizes="(min-width: 768px) 50vw, 100vw" className={blok.flip ? "md:order-2" : ""} />
+    <div className={`relative ${blok.flip ? "md:order-2" : ""}`}>
+      <Picture blok={blok} sizes="(min-width: 768px) 50vw, 100vw" />
+      <Credit photo={blok.image} />
+    </div>
     <div>
       {blok.heading && (
         <h2 className="mb-4 text-[26px] sm:text-[30px] leading-[1.15] font-semibold tracking-[-0.025em] text-balance">
