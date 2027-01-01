@@ -215,26 +215,30 @@ function panelLook(name, own) {
 
 const Arrow = ({ className }) => <ChevronRight aria-hidden="true" strokeWidth={2.8} className={`inline-block flex-none w-[1.05em] h-[1.05em] ${className}`} />;
 
+/** A photo cut to a wide rectangle, around the faces in it unless it has a focus point of its own. */
+function rectangle(asset, sizes) {
+  const props = imageProps(asset, sizes);
+  if (!props?.srcSet || asset.focus) return props;
+  const at = (width) => `${asset.filename}/m/${width}x${Math.round(width / 1.5)}/smart/filters:quality(80)`;
+  return { ...props, src: at(900), srcSet: [480, 900, 1380].map((width) => `${at(width)} ${width}w`).join(", "), width: 900, height: 600 };
+}
+
 /**
  * A photo and a panel of words, as wide as the text around it. The panel is a
  * step bigger than the photo: below it on a phone, and beside it elsewhere.
  */
 export const PhotoCard = ({ blok }) => {
-  const picture = imageProps(blok.image, "(min-width: 640px) 460px, 90vw");
+  const picture = rectangle(blok.image, "(min-width: 640px) 460px, 90vw");
   if (!picture || !blok.heading) return <Prompt blok={blok}>Choose a photo and add a heading</Prompt>;
   const { colour, ...panel } = panelLook(blok.colour, blok.own_colour);
   const button = buttonOn(colour, chosen(blok.button_colour, blok.own_button_colour));
   const right = blok.photo === "right";
   const href = linkUrl(blok.link);
   const to = href && href !== "/" && { href, ...(href.startsWith("http") && { target: "_blank", rel: "noreferrer" }) };
-  // The photo keeps its own shape, and a wide one gets more of the card.
-  const shape = shapeOf(picture, 0.75, 1.9);
-  const share = shape > 1.2 ? 58 : 44;
-  const columns = [share, 100 - share].map((part) => `minmax(0,${part}fr)`);
   return (
-    <section style={{ "--columns": (right ? columns.reverse() : columns).join(" ") }} className={`${COLUMN} sm:grid sm:grid-cols-[var(--columns)]`}>
+    <section className={`${COLUMN} sm:grid ${right ? "sm:grid-cols-[minmax(0,42fr)_minmax(0,58fr)]" : "sm:grid-cols-[minmax(0,58fr)_minmax(0,42fr)]"}`}>
       <div className={`relative w-[90%] sm:w-auto sm:mb-8 ${right ? "ml-[10%] sm:ml-0 sm:order-last" : ""}`}>
-        <div style={{ aspectRatio: shape }} />
+        <div className="aspect-[3/2]" />
         <img {...picture} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
         <Credit photo={blok.image} />
       </div>
