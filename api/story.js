@@ -3,6 +3,7 @@
 // carry the signature Storyblok adds when it opens the page in its editor.
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { askStoryblok } from '../build/storyblok-api.js';
+import { detailsOf } from '../src/photos.js';
 import { placeOf } from '../src/series.js';
 import { cardPictures, goLiveAt, isVideoPost, opensAt, postType } from '../src/storyblok.js';
 
@@ -74,8 +75,8 @@ export async function GET(request) {
   const slug = (params.get('slug') || '').replace(/^\/|\/$/g, '');
   if (!/^[\w-]+(\/[\w-]+)*$/.test(slug)) return reply(400, { error: 'Unknown post' });
 
-  const response = await askStoryblok(`stories/${slug}`, { token, version: 'draft' });
+  const response = await askStoryblok(`stories/${slug}`, { token, version: 'draft', resolve_assets: '1' });
   if (!response.ok) return reply(response.status, { error: 'Storyblok could not find this post' });
-  const { story } = await response.json();
-  return reply(200, { story });
+  const { story, assets } = await response.json();
+  return reply(200, { story, photos: detailsOf(assets) });
 }

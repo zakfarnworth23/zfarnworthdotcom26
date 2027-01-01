@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import TheOffice from "./TheOffice.jsx";
 import posts, { categories } from "virtual:posts";
 import AboutView, { chosenPosts } from "../components/AboutView.jsx";
@@ -9,6 +9,7 @@ import PostView from "../components/PostView.jsx";
 import { heroSlides } from "../hero.js";
 import { WelcomeView } from "../components/Welcome.jsx";
 import { editable, readTime } from "../storyblok.js";
+import { withDetails } from "../photos.js";
 import { welcomeStatus } from "../welcome.js";
 import { ukTime } from "../components/Countdown.jsx";
 
@@ -38,12 +39,17 @@ const welcomeNote = (welcome) =>
 /** The page the Storyblok editor shows. It redraws as you edit. */
 export default function Preview() {
   const [story, setStory] = useState(null);
+  const [photos, setPhotos] = useState({});
   const [message, setMessage] = useState("Loading…");
 
   useEffect(() => {
     fetch(`/api/story${window.location.search}`)
       .then((response) => response.json())
-      .then((data) => (data.story ? setStory(data.story) : setMessage(data.error)))
+      .then((data) => {
+        if (!data.story) return setMessage(data.error);
+        setPhotos(data.photos || {});
+        setStory(data.story);
+      })
       .catch(() => setMessage("This page only works on the Vercel site"));
 
     // Outside the editor there is nothing to listen to.
@@ -60,7 +66,7 @@ export default function Preview() {
 
   // LinkedIn's short share addresses have to be looked up before they can show.
   const [expanded, setExpanded] = useState({});
-  const content = story?.content;
+  const content = useMemo(() => withDetails(story?.content, photos), [story, photos]);
   const short = [content, ...(content?.body || [])]
     .map((part) => part?.link)
     .filter((link) => typeof link === "string" && /lnkd\.in\/./i.test(link) && !(link in expanded));

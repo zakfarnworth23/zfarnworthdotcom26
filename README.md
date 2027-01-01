@@ -134,7 +134,9 @@ New-ManagementRoleAssignment -App $object -Role "Application Contacts.ReadWrite"
 ## Photo credits
 
 A photo in a post shows its Source box from Storyblok in its bottom right
-corner, or its Copyright box if that is empty. With neither, it shows nothing. Cards never show one.
+corner, or its Copyright box if that is empty. With neither, it shows nothing. What is empty on the
+photo in the post is taken from Assets (`src/photos.js`); the live site picks up a
+change there the next time it is built. Cards never show one.
 
 ## The Office of Zak Farnworth
 
