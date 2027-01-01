@@ -60,6 +60,13 @@ export const around = (blocks, at) => ({ above: groundOf(blocks[at - 1]), below:
 export const partsIn = (posts, value) =>
   value ? partsOf(posts, value).map((part, at) => ({ ...part, number: at + 1, out: !part.draft && !comingSoon(part.opens) })) : [];
 
+// "Part 1 of 2" for a post in a series, counted as visitors to the site see it.
+function partOf(post, posts) {
+  const parts = partsIn(posts, post.series?.value).filter(({ draft, url }) => !draft || url === post.url);
+  const at = parts.findIndex(({ url }) => url === post.url);
+  return at < 0 ? undefined : `Part ${at + 1}${parts.length > 1 ? ` of ${parts.length}` : ''}`;
+}
+
 /** Every series there is, as { value: name }. */
 export const seriesNames = (posts) => Object.fromEntries(posts.filter(({ series }) => series).map(({ series }) => [series.value, series.name]));
 
@@ -136,15 +143,16 @@ export function blockRow(block, posts, { source = (src) => src, theme: month, ab
       : row(inner, style);
   }
   const find = (url) => posts.find((post) => post.url === url);
+  const card = (post, look, shown = post) => story(shown, { ...look, dark, part: partOf(post, posts) });
   if (type === 'post') {
     const post = find(block.url);
     if (!post) return row(missing, style);
-    if (block.look !== 'side' || !post.image) return row(story(post, { width: 552, size: 28, summary: true, dark }), style);
+    if (block.look !== 'side' || !post.image) return row(card(post, { width: 552, size: 28, summary: true }), style);
     const { image, ...rest } = post;
     return row(
       columns([
         `<td class="half" width="38%" valign="top" style="padding:0 22px 0 0;"><a href="${escape(post.url)}"><img src="${escape(image)}" width="200" alt="${escape(post.alt || '')}" style="display:block;width:100%;height:auto;border:0;"></a></td>`,
-        `<td class="half" valign="top" style="padding:0;"><div style="margin-top:-18px;">${story(rest, { size: 21, summary: true, dark })}</div></td>`,
+        `<td class="half" valign="top" style="padding:0;"><div style="margin-top:-18px;">${card(post, { size: 21, summary: true }, rest)}</div></td>`,
       ]),
       style
     );
@@ -156,7 +164,7 @@ export function blockRow(block, posts, { source = (src) => src, theme: month, ab
     for (let at = 0; at < urls.length; at += 2) {
       const cells = [at, at + 1].map((one) => {
         const post = find(urls[one]);
-        return `<td class="half" width="50%" valign="top" style="padding:0 ${one % 2 ? '0 0 12px' : '12px 0 0'};">${post ? story(post, { width: 264, size: 20, dark }) : one < urls.length ? missing : ''}</td>`;
+        return `<td class="half" width="50%" valign="top" style="padding:0 ${one % 2 ? '0 0 12px' : '12px 0 0'};">${post ? card(post, { width: 264, size: 20 }) : one < urls.length ? missing : ''}</td>`;
       });
       pairs.push(`<div class="pair" style="${at ? 'padding-top:30px;' : ''}">${columns(cells)}</div>`);
     }

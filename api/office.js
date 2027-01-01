@@ -125,8 +125,7 @@ export async function POST(request) {
       return reply(200, { ok: true, ...results });
     }
 
-    let posts = await latest(site);
-    if (seriesIn(data.issue).length || [...used(data.issue)].some((url) => !posts.some((post) => post.url === url))) posts = await everyPost(site);
+    const posts = await everyPost(site);
     const clean = checkIssue(data.issue, posts);
     // A test may have them, but nobody else could open the link.
     const early = data.action !== 'test' && posts.find((post) => post.draft && used(clean).has(post.url));
@@ -144,7 +143,10 @@ export async function POST(request) {
     }
     // For people who join later this month (api/newsletter.js).
     if (data.action === 'keep') {
-      const joiners = await keepIssue({ ...clean, posts: posts.filter(({ url, series }) => used(clean).has(url) || seriesIn(clean).includes(series?.value)) }, markOf(clean));
+      // Those in it, with the rest of any series they belong to.
+      const own = posts.filter(({ url }) => used(clean).has(url));
+      const series = [...seriesIn(clean), ...own.map((post) => post.series?.value)].filter(Boolean);
+      const joiners = await keepIssue({ ...clean, posts: posts.filter((post) => own.includes(post) || series.includes(post.series?.value)) }, markOf(clean));
       return reply(200, { ok: true, joiners });
     }
     if (data.action !== 'send') return refuse(400, 'Unknown action.');

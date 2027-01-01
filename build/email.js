@@ -71,12 +71,14 @@ const picture = (post, width) =>
     ? `<a href="${escape(post.url)}"><img src="${escape(post.image)}" width="${width}" alt="${escape(post.alt || '')}" style="display:block;width:100%;height:auto;border:0;"></a>`
     : '';
 
-export function story(post, { width, size, summary, dark = false }) {
+/** `part` says which part of a series it is, such as "Part 1 of 2", if it is one. */
+export function story(post, { width, size, summary, dark = false, part }) {
   const [strong, soft, faint] = dark ? ['#ffffff', '#dbe6fb', '#b9cdf3'] : ['#1d1d1f', '#424245', '#6e6e73'];
-  return `${picture(post, width)}
-<div style="padding-top:18px;font-size:${size}px;line-height:1.16;font-weight:600;letter-spacing:-0.03em;">${link(post.url, escape(post.title), `color:${strong};`)}</div>
+  const label = part ? `<div style="padding-top:18px;font-size:12px;line-height:1.5;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:${dark ? '#ffffff' : '#0066cc'};">Series &nbsp;·&nbsp; ${escape(part)}</div>` : '';
+  return `${picture(post, width)}${label}
+<div style="padding-top:${part ? 7 : 18}px;font-size:${size}px;line-height:1.16;font-weight:600;letter-spacing:-0.03em;">${link(post.url, escape(post.title), `color:${strong};`)}</div>
 ${summary && post.summary ? `<div style="padding-top:10px;font-size:17px;line-height:1.5;color:${soft};">${escape(post.summary)}</div>` : ''}
-<div style="padding-top:10px;font-size:14px;color:${faint};">${day(post)}</div>`;
+<div style="padding-top:10px;font-size:14px;color:${faint};">${part ? `${escape(post.series.name)} &nbsp;·&nbsp; ${day(post).replace(/ /g, '&nbsp;')}` : day(post)}</div>`;
 }
 
 /**
