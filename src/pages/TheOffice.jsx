@@ -1,20 +1,16 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
 import Layout from "../components/Layout.jsx";
 import PostCards from "../components/PostCards.jsx";
 import Reveal from "../components/Reveal.jsx";
-import WindowLight from "../components/WindowLight.jsx";
+import { usePhotoViewer } from "../components/PhotoViewer.jsx";
+import { office } from "virtual:posts";
 import { latest, projects } from "../data/posts.js";
+import Ending from "../scene/Ending.jsx";
+import { readOffice, useClock, useScene } from "../scene/office.js";
+import OfficeScene, { SceneSwitch } from "../scene/OfficeScene.jsx";
+import { imageProps } from "../storyblok.js";
 
-const clock = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
-function useClock() {
-  const [time, setTime] = useState(() => clock.format(new Date()));
-  useEffect(() => {
-    const timer = setInterval(() => setTime(clock.format(new Date())), 5000);
-    return () => clearInterval(timer);
-  }, []);
-  return time;
-}
 const wide = "max-w-[1680px] mx-auto px-4 sm:px-10 lg:px-16";
 
 /** Words that light up one by one as they are scrolled past. */
@@ -55,25 +51,27 @@ const makes = [
 ];
 
 /** What the Office of Zak Farnworth is: one person, working at home. */
-export default function TheOffice() {
-  const time = useClock();
-  const [hours, minutes] = time.split(":").map(Number);
+export default function TheOffice({ saved = office }) {
+  const { first, photos } = readOffice(saved);
+  const [scene, setScene] = useScene(first);
+  const { time, hour } = useClock();
+  const { openAt, viewer } = usePhotoViewer(photos);
   return (
     <Layout page="the-office" overPicture>
       <main>
-        <section className="safe-x relative -mt-11 h-[100svh] min-h-[560px] overflow-hidden text-white bg-black">
-          <WindowLight hour={hours + minutes / 60} />
-          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 via-45% to-transparent to-75%" />
-          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/80 to-transparent" />
-          <div className={`relative h-full flex flex-col justify-end pb-9 sm:pb-14 ${wide}`}>
-            <h1 className="flex items-stretch gap-[0.16em] text-[clamp(3.1rem,10.4vw,11.5rem)] leading-[0.94] font-semibold tracking-[-0.055em]">
+        <section className="safe-x relative -mt-11 h-[100svh] min-h-[620px] overflow-hidden text-white bg-[#1a0d09]">
+          <OfficeScene scene={scene} hour={hour} photos={photos} onPhoto={openAt} />
+          <div aria-hidden="true" className={`absolute inset-0 pointer-events-none ${scene === "desk" ? "bg-gradient-to-t lg:bg-gradient-to-tr from-[#1a0d09] from-[26%] to-transparent to-[52%] lg:from-black/75 lg:from-0% lg:to-[48%]" : "bg-gradient-to-t from-black/75 via-black/25 via-45% to-transparent to-75%"}`} />
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-32 pointer-events-none bg-gradient-to-b from-black/80 to-transparent" />
+          <div className={`relative h-full flex flex-col justify-end pb-9 sm:pb-12 pointer-events-none ${wide}`}>
+            <h1 className={`flex items-stretch gap-[0.16em] font-semibold tracking-[-0.055em] ${scene === "desk" ? "text-[clamp(3.1rem,min(6vw,11svh),7rem)] leading-[0.96]" : "text-[clamp(3.1rem,10.4vw,11.5rem)] leading-[0.94]"}`}>
               {/* The blue bar from the logo. */}
               <span aria-hidden="true" className="flex-none w-[0.075em] my-[0.09em] bg-[#2f89c3]" />
-              <span><span className="block">Office of</span> <span className="block">Zak Farnworth</span></span>
+              <span><span className="block">Office of</span> <span className={`block ${scene === "desk" ? "lg:w-min" : ""}`}>Zak Farnworth</span></span>
             </h1>
-            <div className="mt-7 sm:mt-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-3 text-[17px] sm:text-[21px] leading-[1.4]">
-              <p className="max-w-[24em]">One person, one desk, at home.</p>
-              <p className="text-white/80">It&apos;s <time className="tabular-nums text-white">{time}</time> here.<span className="hidden sm:inline"> The light keeps time.</span></p>
+            <div className="mt-6 sm:mt-8 flex flex-wrap items-center justify-between gap-x-10 gap-y-4 text-[17px] sm:text-[20px] leading-[1.4]">
+              <p>One person, one desk, at home. <span className="text-white/75 whitespace-nowrap">It&apos;s <time className="tabular-nums">{time}</time> here.</span></p>
+              <SceneSwitch scene={scene} onChange={setScene} className="pointer-events-auto" />
             </div>
           </div>
         </section>
@@ -104,6 +102,21 @@ export default function TheOffice() {
           </div>
         </section>
 
+        <section className="pt-20 sm:pt-32">
+          <div className={`safe-x ${wide}`}>
+            <h2 className="text-[clamp(2.75rem,6vw,6rem)] leading-none font-semibold tracking-[-0.045em]">On the wall.</h2>
+          </div>
+          <ul className="mt-9 sm:mt-14 flex gap-3 sm:gap-4 overflow-x-auto snap-x px-4 sm:px-10 lg:px-16 scroll-px-4 sm:scroll-px-10 lg:scroll-px-16 pb-3 [scrollbar-width:none]">
+            {photos.map((photo, at) => (
+              <li key={photo.filename} className="flex-none snap-start">
+                <button type="button" onClick={() => openAt(at)} className="block h-[230px] sm:h-[300px] overflow-hidden">
+                  <img {...imageProps(photo, "540px")} loading="lazy" className="h-full w-auto max-w-none motion-safe:hover:scale-[1.03] transition-transform duration-500" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
         {latest.length > 0 && (
           <section className="safe-x">
             <div className={`pt-20 sm:pt-32 ${wide}`}>
@@ -122,7 +135,9 @@ export default function TheOffice() {
             </div>
           </div>
         </section>
+        <Ending />
       </main>
+      {viewer}
     </Layout>
   );
 }

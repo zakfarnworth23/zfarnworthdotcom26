@@ -67,6 +67,7 @@ export async function loadPosts({ drafts = false } = {}) {
   const hero = settings(stories, 'home-hero', 'home_hero');
   const about = settings(stories, 'about-page', 'about_page');
   const newsPage = settings(stories, 'news-page', 'news_page');
+  const office = settings(stories, 'office-page', 'office_page');
   // Left out altogether while it is switched off.
   const saved = settings(stories, 'welcome-screen', 'welcome_screen');
   const welcome = saved?.enabled ? saved : null;
@@ -109,7 +110,7 @@ export async function loadPosts({ drafts = false } = {}) {
       };
     })
   );
-  return { posts: loaded, categories, hero, about, newsPage, welcome, next: waiting[0]?.toISOString() ?? null };
+  return { posts: loaded, categories, hero, about, newsPage, office, welcome, next: waiting[0]?.toISOString() ?? null };
 }
 
 // A post that is only a link has no page for a countdown to be on.
@@ -245,13 +246,14 @@ function postHtml(template, story) {
 }
 
 /** What the pages need, as sent to the preview site by api/content.js. */
-export function siteContent({ posts, categories, hero, about, newsPage, welcome }) {
+export function siteContent({ posts, categories, hero, about, newsPage, office, welcome }) {
   return {
     posts: posts.map(summarise),
     categories,
     hero,
     about,
     newsPage,
+    office,
     welcome,
     words: wordsByPage(posts),
     stories: Object.fromEntries(
@@ -275,7 +277,7 @@ export function previewPages() {
     resolveId: (source) => (source === id ? `\0${id}` : null),
     load: (source) =>
       source === `\0${id}`
-        ? `const { posts = [], categories = {}, hero = null, about = null, newsPage = null, welcome = null } = window.__content || {};\nexport { categories, hero, about, newsPage, welcome };\nexport default posts;`
+        ? `const { posts = [], categories = {}, hero = null, about = null, newsPage = null, office = null, welcome = null } = window.__content || {};\nexport { categories, hero, about, newsPage, office, welcome };\nexport default posts;`
         : null,
     transformIndexHtml: () => [
       { tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' }, injectTo: 'head' },
@@ -284,7 +286,7 @@ export function previewPages() {
   };
 }
 
-export function postPages({ posts, categories, hero, about, newsPage, welcome, next }) {
+export function postPages({ posts, categories, hero, about, newsPage, office, welcome, next }) {
   const id = 'virtual:posts';
   return {
     name: 'post-pages',
@@ -295,6 +297,7 @@ export function postPages({ posts, categories, hero, about, newsPage, welcome, n
 export const hero = ${JSON.stringify(hero)};
 export const about = ${JSON.stringify(about)};
 export const newsPage = ${JSON.stringify(newsPage)};
+export const office = ${JSON.stringify(office)};
 export const welcome = ${JSON.stringify(welcome)};
 export default ${JSON.stringify(posts.map(summarise))};` : null,
 
