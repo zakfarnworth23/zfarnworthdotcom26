@@ -4,7 +4,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { plainPage } from '../build/page.js';
 import { cookieIn, seal, unseal } from '../build/seal.js';
 import { startSession } from '../build/session.js';
-import { SITE } from '../build/site.js';
+import { hasOffice, OFFICE } from '../build/site.js';
 
 const {
   M365_TENANT_ID: tenant,
@@ -15,9 +15,9 @@ const {
   SIGNIN_ORIGINS = '',
 } = process.env;
 
-// The sites that Entra sends people back to. The address is never taken from the
+// Where Entra sends people back to. The address is never taken from the
 // request on trust.
-const ORIGINS = [SITE, 'https://stage.farnworth.org.uk', ...SIGNIN_ORIGINS.split(',').filter(Boolean)];
+const ORIGINS = [OFFICE, ...SIGNIN_ORIGINS.split(',').filter(Boolean)];
 const MINUTE = 60_000;
 const flow = { secret, purpose: 'sign-in flow' };
 const cookie = (name, value, path, seconds, site) =>
@@ -37,6 +37,7 @@ const same = (a, b) => {
 };
 
 export async function GET(request) {
+  if (!hasOffice) return new Response('Not found', { status: 404 });
   if (!tenant || !client || !secret || !allowed) return page(503, "Signing in isn't set up for this site yet.");
   const { searchParams: query } = new URL(request.url);
   const host = request.headers.get('x-forwarded-host') || request.headers.get('host');

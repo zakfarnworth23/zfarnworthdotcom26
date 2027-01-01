@@ -7,7 +7,7 @@ import { makeLetter, openLink, unprintable } from '../build/letter.js';
 import { send } from '../build/mail.js';
 import { plainPage } from '../build/page.js';
 import { endSession, signedIn } from '../build/session.js';
-import { canSendMail } from '../build/site.js';
+import { canSendMail, hasOffice } from '../build/site.js';
 import { tidy } from '../src/letter/layout.js';
 
 const { M365_CLIENT_SECRET: secret = '', LETTER_USER: allowed = '' } = process.env;
@@ -16,6 +16,7 @@ const { M365_CLIENT_SECRET: secret = '', LETTER_USER: allowed = '' } = process.e
 let sent = [];
 
 export async function POST(request) {
+  if (!hasOffice) return new Response('Not found', { status: 404 });
   // "See the PDF" is an ordinary form that opens in a new tab, as browsers differ
   // over showing a PDF any other way. What goes wrong there is shown as a page.
   const isForm = (request.headers.get('content-type') || '').startsWith('application/x-www-form-urlencoded');

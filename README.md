@@ -22,7 +22,7 @@ whatever is about to go live.
 | `PREVIEW_PASSWORD` | `preview` branch only | Its password. Changing it signs everyone out |
 | `M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET`, `M365_MAILBOX` | Everywhere | The contact form. See below |
 | `NEWSLETTER` | Everywhere | `on` to open the newsletter. See below |
-| `LETTER_USER` | Everywhere | The Microsoft account that may write letters, such as `name@example.org` |
+| `LETTER_USER` | Preview (for `stage`) | The Microsoft account that may write letters, such as `name@example.org` |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Everywhere | Keeps bots off the contact form. See below |
 
 The site knows it is the preview site from the branch name.
@@ -81,8 +81,8 @@ The email about each message has a "Reply with a letter" button. It opens
 `/letter`, which sends the reply as a PDF on headed paper (`build/letter.js`) and
 can only write to that person. Whoever opens it has to sign in with
 Microsoft as `LETTER_USER`, using the same app: in Entra, under Authentication, it
-needs `https://www.farnworth.org.uk/api/signin` and the same for `stage` as Web
-redirect addresses. The link holds their details, sealed with the
+needs `https://stage.farnworth.org.uk/api/signin` as a Web redirect address. This
+page and `/office` are only on `stage`, whichever site the message came from. The link holds their details, sealed with the
 client secret, for 30 days; changing the secret ends every link early. Nothing is
 stored on the site.
 
@@ -94,7 +94,7 @@ email (`api/newsletter.js`). The list is a contacts folder called "Newsletter" i
 the site's own mailbox (`build/subscribers.js`), holding an address, the date it
 was confirmed and which newsletter it was last sent. Leaving deletes the entry.
 
-It is written at `/office`, after signing in as `LETTER_USER` (`api/office.js`).
+It is written at `stage.farnworth.org.uk/office`, after signing in as `LETTER_USER` (`api/office.js`).
 It goes out ten at a time with the page open, as Microsoft allows 30 messages a
 minute. If that is interrupted, sending the same one again only reaches those it
 missed; changing a word makes it a new one.

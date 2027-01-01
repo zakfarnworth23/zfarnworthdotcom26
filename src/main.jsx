@@ -10,10 +10,10 @@ const pages = {
   news: () => import("./pages/News.jsx"),
   post: () => import("./pages/Post.jsx"),
   search: () => import("./pages/Search.jsx"),
-  office: () => import("./pages/Office.jsx"),
   newsletter: () => import("./pages/Newsletter.jsx"),
   privacy: () => import("./pages/Privacy.jsx"),
-  letter: () => import("./pages/Letter.jsx"),
+  // Zak's own pages. Their code is left out of every site but stage.
+  ...(__OFFICE__ && { letter: () => import("./pages/Letter.jsx"), office: () => import("./pages/Office.jsx") }),
   missing: () => import("./pages/Missing.jsx"),
   cookies: () => import("./pages/Cookies.jsx"),
   preview: () => import("./pages/Preview.jsx"),

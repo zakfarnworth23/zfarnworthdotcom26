@@ -5,7 +5,7 @@ import { notice, thanks } from '../build/email.js';
 import { addressOf, fromHere, isEmail, isPerson, passFor, passProblem, refuse, reply, returnPass, tooMany, usePass } from '../build/guard.js';
 import { sealLink } from '../build/letter.js';
 import { send } from '../build/mail.js';
-import { canSendMail, HOME } from '../build/site.js';
+import { canSendMail, HOME, OFFICE } from '../build/site.js';
 
 const {
   M365_CLIENT_SECRET: secret = '',
@@ -75,7 +75,7 @@ export async function POST(request) {
   usePass(pass);
   const sender = { name, email };
   try {
-    await send({ to: { email: mailbox }, replyTo: sender, ...notice({ name, email, message, letter: `${HOME}/letter?to=${sealLink(sender, secret)}` }), keep: false });
+    await send({ to: { email: mailbox }, replyTo: sender, ...notice({ name, email, message, letter: `${OFFICE}/letter?to=${sealLink(sender, secret)}` }), keep: false });
   } catch (error) {
     console.error(error.message);
     returnPass(pass);
