@@ -100,8 +100,8 @@ function render(node, key) {
     case "image": {
       const props = imageProps({ filename: attrs.src, alt: attrs.alt }, "(min-width: 800px) 760px, 100vw");
       const picture = props && <img key={key} {...props} loading="lazy" />;
-      return picture && attrs.copyright ? (
-        <span key={key} className="relative block w-fit mx-auto">{picture}<Credit photo={{ filename: attrs.src, copyright: attrs.copyright }} /></span>
+      return picture && (attrs.source || attrs.copyright) ? (
+        <span key={key} className="relative block w-fit mx-auto">{picture}<Credit photo={{ ...attrs, filename: attrs.src }} /></span>
       ) : picture;
     }
     case "emoji":
