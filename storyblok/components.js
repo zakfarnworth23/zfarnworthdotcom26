@@ -129,28 +129,6 @@ const postBlocks = [
     text: { type: 'text', description: 'Optional. A line under the heading' },
     items: { type: 'bloks', display_name: 'Questions', restrict_components: true, component_whitelist: ['question'], description: 'The first one starts open' },
   }),
-  block('photo_card', 'Photo card', {
-    image: { ...image, display_name: 'Photo', description: 'Best size: 1600 x 1200 pixels' },
-    photo: {
-      type: 'option',
-      display_name: 'Photo on the',
-      default_value: 'left',
-      exclude_empty_option: true,
-      options: [{ name: 'Left', value: 'left' }, { name: 'Right', value: 'right' }],
-    },
-    colour: {
-      type: 'option',
-      display_name: 'Colour of the panel',
-      default_value: 'navy',
-      exclude_empty_option: true,
-      options: [{ name: 'Navy', value: 'navy' }, { name: 'Black', value: 'black' }, { name: 'Light grey', value: 'light' }],
-    },
-    label: { type: 'text', display_name: 'Small heading', description: 'Optional. Small capitals above the heading' },
-    heading: { type: 'text' },
-    text: { type: 'textarea' },
-    button: { type: 'text', display_name: 'Button', description: 'Optional. It needs a link too' },
-    link: { type: 'multilink', display_name: 'Button link', allow_target_blank: false, email_link_type: true },
-  }),
   block('buttons', 'Buttons', {
     items: { type: 'bloks', restrict_components: true, component_whitelist: ['button'] },
   }),

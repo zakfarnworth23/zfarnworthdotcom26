@@ -4,7 +4,7 @@ import Code from "./Code.jsx";
 import Credit from "./Credit.jsx";
 import Countdown, { useArrived } from "./Countdown.jsx";
 import Embed from "./Embed.jsx";
-import { Compare, InShort, PhotoCard, Questions, Steps } from "./Features.jsx";
+import { Compare, InShort, Questions, Steps } from "./Features.jsx";
 import { seeOn } from "../storyblok.js";
 import { usePhotoViewer } from "./PhotoViewer.jsx";
 import RichText from "./RichText.jsx";
@@ -317,7 +317,6 @@ const blocks = {
   compare: Compare,
   steps: Steps,
   questions: Questions,
-  photo_card: PhotoCard,
   buttons: Buttons,
   button: Button,
 };

@@ -3,7 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { COLUMN, WIDE } from "./Blocks.jsx";
 import Credit from "./Credit.jsx";
 import RichText from "./RichText.jsx";
-import { editable, imageProps, linkUrl } from "../storyblok.js";
+import { editable, imageProps } from "../storyblok.js";
 
 // The bigger design blocks. They take the whole width of the page on a laptop,
 // and some reach the edges of the screen on a phone.
@@ -201,42 +201,6 @@ export const Questions = ({ blok }) => {
           </details>
         ))}
       </div>
-    </section>
-  );
-};
-
-const PANELS = {
-  navy: { box: "bg-[#0a3d8f] text-white", soft: "text-[#dbe6fb]", label: "text-[#b9cdf3]", button: "bg-white text-[#0a3d8f] hover:bg-[#dbe6fb]" },
-  black: { box: "bg-apple-feature text-white", soft: "text-[#d2d2d7]", label: "text-[#a1a1a6]", button: "bg-white text-[#1d1d1f] hover:bg-[#d2d2d7]" },
-  light: { box: "bg-apple-bg", soft: "text-apple-text/80", label: "text-apple-subtext", button: "bg-apple-button text-white hover:bg-apple-buttonHover" },
-};
-
-/** A big photo with a panel of words on one side. */
-export const PhotoCard = ({ blok }) => {
-  const picture = imageProps(blok.image, "(min-width: 1024px) 60vw, 100vw");
-  const look = PANELS[blok.colour] || PANELS.navy;
-  const href = linkUrl(blok.link);
-  const goes = blok.button && href && href !== "/";
-  const words = blok.label || blok.heading || blok.text || goes;
-  if (!picture && !words) return <Prompt blok={blok}>Choose a photo and add some words</Prompt>;
-  return (
-    <section className={`${EDGES} lg:grid ${!words || !picture ? "" : blok.photo === "right" ? "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`}>
-      {picture && (
-        <div className={`relative min-h-0 ${blok.photo === "right" ? "lg:order-last" : ""}`}>
-          <img {...picture} loading="lazy" className="block w-full aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[520px] lg:max-h-[760px] object-cover" />
-          <Credit photo={blok.image} />
-        </div>
-      )}
-      {words && (
-        <div className={`${look.box} px-5 sm:px-10 lg:px-12 py-9 sm:py-12 flex flex-col justify-center items-start`}>
-          {blok.label && <p className={`mb-4 text-[14px] font-semibold tracking-[0.14em] uppercase ${look.label}`}>{blok.label}</p>}
-          {blok.heading && <h2 className="text-[32px] lg:text-[clamp(2rem,3.1vw,2.75rem)] leading-[1.08] font-semibold tracking-[-0.035em] text-balance break-words max-w-full">{blok.heading}</h2>}
-          {blok.text && <p className={`mt-4 sm:mt-5 text-lg sm:text-[19px] leading-[1.55] whitespace-pre-line ${look.soft}`}>{blok.text}</p>}
-          {goes && (
-            <a href={href} {...(href.startsWith("http") && { target: "_blank", rel: "noreferrer" })} className={`mt-7 inline-flex items-center min-h-[48px] px-6 rounded-full text-[17px] font-medium transition-colors ${look.button}`}>{blok.button}</a>
-          )}
-        </div>
-      )}
     </section>
   );
 };
