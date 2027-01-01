@@ -127,7 +127,7 @@ export default function TheOffice({ saved = office }) {
           <div className={`py-20 sm:py-32 lg:grid lg:grid-cols-2 lg:gap-16 lg:items-end ${wide}`}>
             <h2 className="text-[clamp(2.75rem,6.6vw,7rem)] leading-[0.96] font-semibold tracking-[-0.05em]">No reception.<br />No hold music.</h2>
             <div className="mt-8 lg:mt-0">
-              <p className="max-w-[30em] text-[19px] sm:text-[23px] leading-[1.45] text-[#dbe6fb]">It isn&apos;t a company, and there&apos;s no team behind the door. It&apos;s separate from my day job, and everything here is my own work and my own view. If you write, it comes straight to me.</p>
+              <p className="max-w-[30em] text-[19px] sm:text-[23px] leading-[1.45] text-[#dbe6fb]">It isn&apos;t a company, and there&apos;s no team behind the door. It&apos;s separate from my day job, and the views here are my own. I designed and built this site with Claude, as an experiment to see how far one person could take it. If you write, it comes straight to me.</p>
               <a href="/#contact" className="mt-9 inline-flex items-center px-8 min-h-[56px] rounded-full text-[17px] font-medium bg-white text-[#0a3d8f] hover:bg-[#dbe6fb] transition-colors">Write to the office</a>
             </div>
           </div>
