@@ -5,10 +5,14 @@ import { logo } from "./logo.js";
 export const PAGE = { width: 595.28, height: 841.89 }; // A4, in points
 export const ADDRESS = "contact@farnworth.org.uk";
 export const LOGO = logo;
+// Written out in full, for letters that are printed.
+const OFFICE = "www.farnworth.org.uk/office-of-zak-farnworth";
 
 const INK = "#1d1d1f";
 const GREY = "#6e6e73";
 const BLUE = logo.bar.colour;
+// The same blue, dark enough for small words.
+const DEEP = "#1f6a9c";
 const SIDE = 62;
 const RIGHT = PAGE.width - SIDE;
 const LAST = PAGE.height - 92;
@@ -112,8 +116,13 @@ export function layOut({ name, email, text, signature = null, date = new Date() 
     page = sheet;
     box(SIDE, PAGE.height - 56.7, RIGHT - SIDE, 0.7, "#d2d2d7");
     const at = PAGE.height - 40;
-    write("Office of Zak Farnworth", { at, size: 8.5, colour: GREY });
-    write(pages.length > 1 ? `Page ${i + 1} of ${pages.length}` : "www.farnworth.org.uk", { at, size: 8.5, colour: GREY, right: true });
+    const size = 8.5;
+    const about = "Learn more about the Office of Zak Farnworth at ";
+    write(about, { at, size, colour: GREY });
+    const x = SIDE + measure(about, size, false);
+    write(OFFICE, { x, at, size, colour: DEEP });
+    page.push({ kind: "link", x, y: at - size, width: measure(OFFICE, size, false), height: size * 1.4, href: `https://${OFFICE}` });
+    if (pages.length > 1) write(`Page ${i + 1} of ${pages.length}`, { at, size, colour: GREY, right: true });
   });
   return pages;
 }

@@ -2,7 +2,7 @@
 // in the emails Zak gets, and the PDF itself.
 import { readFile } from 'node:fs/promises';
 import fontkit from '@pdf-lib/fontkit';
-import { PDFDocument, rgb } from 'pdf-lib';
+import { PDFDocument, PDFString, rgb } from 'pdf-lib';
 import { LOGO, layOut, PAGE } from '../src/letter/layout.js';
 import { seal, unseal } from './seal.js';
 
@@ -55,6 +55,10 @@ export async function makeLetter({ signature = null, ...letter }) {
       if (kind === 'text') page.drawText(thing.words, { x, y: up, size: thing.size, font: fontOf(thing.bold), color: colour(thing.colour) });
       if (kind === 'box') page.drawRectangle({ x, y: up - height, width, height, color: colour(thing.colour) });
       if (kind === 'logo') page.drawSvgPath(LOGO.words, { x, y: up, scale: thing.scale, color: rgb(0, 0, 0) });
+      if (kind === 'link') {
+        const area = { Type: 'Annot', Subtype: 'Link', Rect: [x, up - height, x + width, up], Border: [0, 0, 0] };
+        page.node.addAnnot(pdf.context.register(pdf.context.obj({ ...area, A: { Type: 'Action', S: 'URI', URI: PDFString.of(thing.href) } })));
+      }
       if (kind === 'signature') page.drawImage(picture, { x, y: up - height, width, height });
     }
   }

@@ -54,6 +54,8 @@ export default function LetterPreview({ person, text, signature }) {
                   {thing.words}
                 </text>
               );
+            // Only the PDF can be pressed.
+            if (kind === "link") return null;
             if (kind === "box") return <rect key={key} x={x} y={y} width={width} height={height} fill={thing.colour} />;
             if (kind === "logo") return <path key={key} d={LOGO.words} transform={`translate(${x} ${y}) scale(${thing.scale})`} />;
             return <image key={key} href={signature} x={x} y={y} width={width} height={height} />;
