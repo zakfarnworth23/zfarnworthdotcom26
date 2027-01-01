@@ -3,7 +3,9 @@ import { ChevronRight, Facebook, Linkedin, Mail } from "lucide-react";
 import Blocks, { COLUMN, Cover, LinkedPost, WIDE } from "./Blocks.jsx";
 import Countdown, { ukTime, useArrived } from "./Countdown.jsx";
 import PostCards from "./PostCards.jsx";
-import posts, { categories } from "virtual:posts";
+import { SeriesParts, SeriesStrip } from "./Series.jsx";
+import posts, { categories, seriesNames } from "virtual:posts";
+import { partsOf, together } from "../series.js";
 import { editable, expiresAt, formatDate, goLiveAt, opensAt, postType, readLink } from "../storyblok.js";
 
 function Share({ title }) {
@@ -32,12 +34,12 @@ function Share({ title }) {
 }
 
 // Up to three other posts: the same category first, then the same kind.
-function related(href, type, category) {
+function related(href, type, category, series) {
   const score = (post) =>
     (category && post.category?.value === category ? 2 : 0) +
     ((post.type === "project") === (type === "project") ? 1 : 0);
-  return posts
-    .filter((post) => post.href !== href)
+  // The other parts of its own series have a list to themselves.
+  return together(posts.filter((post) => post.href !== href && !(series && post.series?.value === series)))
     .sort((a, b) => score(b) - score(a))
     .slice(0, 3);
 }
@@ -71,7 +73,12 @@ export default function PostView({ story, preview = false }) {
   const date = content.date || story.date || goLive?.toISOString() || story.first_published_at;
   const category = categories[content.category];
   const title = content.title || story.name;
-  const more = related(`/${story.full_slug}`, type, content.category);
+  const href = `/${story.full_slug}`;
+  const seriesName = seriesNames[content.series];
+  // In the editor, this may not be among the posts on the site yet.
+  const parts = seriesName ? partsOf(posts, content.series, { href, title, series: { value: content.series, at: date || "9" } }) : [];
+  const at = parts.findIndex((part) => part.href === href);
+  const more = related(href, type, content.category, seriesName && content.series);
 
   return (
     <main className="safe-x">
@@ -86,6 +93,7 @@ export default function PostView({ story, preview = false }) {
                 UK time, once published. Visitors don&apos;t see this note.
               </p>
             )}
+            {seriesName && <SeriesStrip name={seriesName} parts={parts} at={at} />}
             <h1 className={`${WIDE} ${ruled} text-[28px] sm:text-[clamp(2.25rem,3.6vw,3.25rem)]`}>{title}</h1>
             {((date && !counting) || category) && (
               <p className="mt-7 sm:mt-10 text-center text-[15px] text-apple-subtext">
@@ -140,6 +148,8 @@ export default function PostView({ story, preview = false }) {
         </article>
 
         {!preview && <Share title={title} />}
+
+        {parts.length > 1 && <SeriesParts name={seriesName} parts={parts} at={at} />}
 
         {more.length > 0 && (
           <section className={`${WIDE} mt-14 sm:mt-20`}>
