@@ -1,6 +1,7 @@
 import React from "react";
 import Blocks from "./Blocks.jsx";
 import Code from "./Code.jsx";
+import Credit from "./Credit.jsx";
 import { imageProps, linkUrl, safeUrl } from "../storyblok.js";
 
 // Everything on the toolbar of Storyblok's text editor has a match here.
@@ -98,7 +99,10 @@ function render(node, key) {
       return <ol key={key} start={attrs.order > 1 ? attrs.order : undefined}>{children}</ol>;
     case "image": {
       const props = imageProps({ filename: attrs.src, alt: attrs.alt }, "(min-width: 800px) 760px, 100vw");
-      return props && <img key={key} {...props} loading="lazy" />;
+      const picture = props && <img key={key} {...props} loading="lazy" />;
+      return picture && attrs.copyright ? (
+        <span key={key} className="relative block w-fit mx-auto">{picture}<Credit photo={{ filename: attrs.src, copyright: attrs.copyright }} /></span>
+      ) : picture;
     }
     case "emoji":
       return <React.Fragment key={key}>{attrs.emoji}</React.Fragment>;

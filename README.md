@@ -131,6 +131,11 @@ The app needs one more permission, for that mailbox alone:
 New-ManagementRoleAssignment -App $object -Role "Application Contacts.ReadWrite" -CustomResourceScope "Website mailbox"
 ```
 
+## Photo credits
+
+A photo in a post shows its Copyright box from Storyblok in its bottom right
+corner. Left empty, it shows nothing. Cards never show one.
+
 ## The Office of Zak Farnworth
 
 `/office-of-zak-farnworth`, with a way in from the home page. Both open with the
