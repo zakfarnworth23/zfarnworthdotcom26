@@ -7,8 +7,8 @@ import { usePhotoViewer } from "../components/PhotoViewer.jsx";
 import { office } from "virtual:posts";
 import { latest, projects } from "../data/posts.js";
 import Ending from "../scene/Ending.jsx";
-import { readOffice, useClock, useScene } from "../scene/office.js";
-import OfficeScene, { SceneSwitch } from "../scene/OfficeScene.jsx";
+import { readOffice, useClock } from "../scene/office.js";
+import OfficeScene from "../scene/OfficeScene.jsx";
 import { imageProps } from "../storyblok.js";
 
 const wide = "max-w-[1680px] mx-auto px-4 sm:px-10 lg:px-16";
@@ -52,8 +52,7 @@ const makes = [
 
 /** What the Office of Zak Farnworth is: one person, working at home. */
 export default function TheOffice({ saved = office }) {
-  const { first, photos } = readOffice(saved);
-  const [scene, setScene] = useScene(first);
+  const { scene, photos } = readOffice(saved);
   const { time, hour } = useClock();
   const { openAt, viewer } = usePhotoViewer(photos);
   return (
@@ -69,21 +68,19 @@ export default function TheOffice({ saved = office }) {
               <span aria-hidden="true" className="flex-none w-[0.075em] my-[0.09em] bg-[#2f89c3]" />
               <span><span className="block">Office of</span> <span className={`block ${scene === "desk" ? "lg:w-min" : ""}`}>Zak Farnworth</span></span>
             </h1>
-            <div className="mt-6 sm:mt-8 flex flex-wrap items-center justify-between gap-x-10 gap-y-4 text-[17px] sm:text-[20px] leading-[1.4]">
-              <p>One person, one desk, at home. <span className="text-white/75 whitespace-nowrap">It&apos;s <time className="tabular-nums">{time}</time> here.</span></p>
-              <SceneSwitch scene={scene} onChange={setScene} className="pointer-events-auto" />
-            </div>
+            <p className="mt-6 sm:mt-8 text-[17px] sm:text-[20px] leading-[1.4]">One person, one desk, at home. <span className="text-white/75 whitespace-nowrap">It&apos;s <time className="tabular-nums">{time}</time> here.</span></p>
           </div>
         </section>
 
         <section className="safe-x text-white bg-black">
-          <div className={`py-28 sm:py-48 ${wide}`}>
+          <div className={`pt-24 sm:pt-40 pb-20 sm:pb-32 ${wide}`}>
             <Lit text="It sounds grand. It’s a home office. The Office of Zak Farnworth is simply the name I put on what I make there: projects, films, writing and the odd letter." />
           </div>
         </section>
 
         <section className="safe-x">
-          <div className={`pt-20 sm:pt-32 ${wide}`}>
+          {/* In dark mode this runs on from the black above, which has room enough. */}
+          <div className={`pt-20 sm:pt-32 dark:pt-0 ${wide}`}>
             <h2 className="text-[clamp(2.75rem,6vw,6rem)] leading-none font-semibold tracking-[-0.045em]">What comes out of it.</h2>
             <Reveal as="ul" className="mt-10 sm:mt-16 border-b border-apple-border">
               {makes.map(([name, words, href], at) => (

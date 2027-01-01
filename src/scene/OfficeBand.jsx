@@ -1,12 +1,11 @@
 import React from "react";
 import { usePhotoViewer } from "../components/PhotoViewer.jsx";
-import { readOffice, useClock, useScene } from "./office.js";
-import OfficeScene, { SceneSwitch } from "./OfficeScene.jsx";
+import { readOffice, useClock } from "./office.js";
+import OfficeScene from "./OfficeScene.jsx";
 
 /** The way into the Office page, for the home page. */
 export default function OfficeBand({ saved }) {
-  const { onHome, first, photos } = readOffice(saved);
-  const [scene, setScene] = useScene(first);
+  const { onHome, scene, photos } = readOffice(saved);
   const { hour } = useClock();
   const { openAt, viewer } = usePhotoViewer(photos);
   if (!onHome) return null;
@@ -21,7 +20,6 @@ export default function OfficeBand({ saved }) {
           <a href="/office-of-zak-farnworth" className="mt-6 inline-flex items-center px-7 min-h-[52px] rounded-full text-[17px] font-medium text-black bg-white hover:bg-white/85 transition-colors">Come in</a>
         </div>
       </div>
-      <SceneSwitch scene={scene} onChange={setScene} className="absolute right-4 top-4 lg:top-auto lg:bottom-9 lg:right-10" />
       {viewer}
     </section>
   );

@@ -20,31 +20,9 @@ export function readOffice(saved) {
   const photos = (saved?.photos || []).filter((one) => one?.filename);
   return {
     onHome: saved?.show_on_home !== false,
-    first: saved?.first === "window" ? "window" : "desk",
+    scene: saved?.first === "window" ? "window" : "desk",
     photos: photos.length ? photos : PHOTOS,
   };
-}
-
-const KEY = "office-scene";
-/** The scene showing, and a way to change it that is remembered. */
-export function useScene(first) {
-  const [scene, setScene] = useState(() => {
-    try {
-      const chosen = localStorage.getItem(KEY);
-      return ["desk", "window"].includes(chosen) ? chosen : first;
-    } catch {
-      return first;
-    }
-  });
-  const choose = (next) => {
-    setScene(next);
-    try {
-      localStorage.setItem(KEY, next);
-    } catch {
-      // Storage is switched off: it lasts until the page is left.
-    }
-  };
-  return [scene, choose];
 }
 
 const clock = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });

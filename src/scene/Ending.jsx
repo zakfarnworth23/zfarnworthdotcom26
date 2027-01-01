@@ -17,16 +17,21 @@ export default function Ending() {
   return (
     <Reveal as="section" className="ending safe-x text-white bg-black">
       <div className="max-w-[1680px] mx-auto px-4 sm:px-10 lg:px-16 py-24 sm:py-36">
-        <svg role="img" aria-label="The skyline of Bolton, drawn in gold" viewBox="0 15 1600 290" className="block w-full">
+        <svg role="img" aria-label="The skyline of Bolton, drawn in gold" viewBox="0 5 1600 300" className="block w-full">
           <g fill="none" stroke="#c79a45" strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke">
             <path className="ending-line" pathLength="1" d={TOWN} />
             <path className="ending-line" pathLength="1" d={MAST} />
           </g>
           <circle className="ending-light" style={light(2.1)} cx="196" cy="186" r="14" fill="#ffe0a0" />
-          {[30, 76, 122].map((y, at) => <circle key={y} className="ending-light" style={light(2.3 + at * 0.25)} cx="1160" cy={y} r="5" fill="#ff5a5a" />)}
+          <defs>
+            <radialGradient id="mast-glow"><stop offset="0" stopColor="#ff3030" stopOpacity="0.9" /><stop offset="0.35" stopColor="#ff3030" stopOpacity="0.35" /><stop offset="1" stopColor="#ff3030" stopOpacity="0" /></radialGradient>
+          </defs>
+          <g className="ending-mast">
+            {[30, 76, 122].map((y) => <React.Fragment key={y}><circle cx="1160" cy={y} r="22" fill="url(#mast-glow)" /><circle cx="1160" cy={y} r="5.5" fill="#ff3b3b" /></React.Fragment>)}
+          </g>
           {windows.map(({ x, y, wait }, at) => <rect key={at} className="ending-light" style={light(wait)} x={x} y={y} width="4.5" height="7" fill="#ffd68a" />)}
         </svg>
-        <p className="ending-light mt-12 sm:mt-16 text-center text-[clamp(1.75rem,3.4vw,3.25rem)] font-semibold tracking-[-0.035em]" style={light(3.9)}>The office will return.</p>
+        <p className="ending-light mt-12 sm:mt-16 text-center text-[clamp(1.75rem,3.4vw,3.25rem)] font-semibold tracking-[-0.035em]" style={light(3.9)}>So, now you know.</p>
       </div>
     </Reveal>
   );

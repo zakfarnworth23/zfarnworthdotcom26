@@ -56,12 +56,3 @@ function Desk({ hour, photos, onPhoto }) {
 export default function OfficeScene({ scene, hour, photos, onPhoto }) {
   return scene === "window" ? <WindowLight hour={hour} /> : <Desk hour={hour} photos={photos} onPhoto={onPhoto} />;
 }
-
-const NAMES = { desk: "Desk", window: "Window" };
-export const SceneSwitch = ({ scene, onChange, className = "" }) => (
-  <div role="group" aria-label="Show the" className={`flex gap-0.5 p-1 rounded-full text-white bg-black/60 ${className}`}>
-    {Object.entries(NAMES).map(([key, name]) => (
-      <button key={key} type="button" onClick={() => onChange(key)} aria-pressed={scene === key} className={`px-4 min-h-[40px] rounded-full text-[14px] font-medium transition-colors ${scene === key ? "bg-white text-black" : "hover:bg-white/15"}`}>{name}</button>
-    ))}
-  </div>
-);

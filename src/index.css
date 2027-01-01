@@ -921,7 +921,7 @@ html.lenis {
     animation: desk-twinkle 6s steps(6) infinite;
   }
   .desk-mast {
-    animation: desk-blink 2.4s steps(1) infinite;
+    animation: mast 2.8s ease-in-out infinite;
   }
   .desk-bus {
     animation: desk-drive 26s linear infinite;
@@ -950,6 +950,12 @@ html.lenis {
     stroke-dashoffset: 0;
     transition: stroke-dashoffset 2.6s ease-in-out;
   }
+  .ending-mast {
+    opacity: 0;
+  }
+  .ending.is-revealed .ending-mast {
+    animation: mast 2.8s ease-in-out 2.6s infinite;
+  }
   .ending.is-revealed .ending-light {
     opacity: 1;
     transition: opacity 0.8s ease-out var(--wait);
@@ -966,8 +972,10 @@ html.lenis {
 @keyframes desk-twinkle {
   50% { opacity: 0.2; }
 }
-@keyframes desk-blink {
-  60% { opacity: 0.25; }
+/* The red lights on the mast at Winter Hill. */
+@keyframes mast {
+  0%, 45%, 100% { opacity: 1; }
+  65%, 85% { opacity: 0.05; }
 }
 @keyframes desk-drive {
   from { transform: translateX(420px); }

@@ -118,10 +118,10 @@ New-ManagementRoleAssignment -App $object -Role "Application Contacts.ReadWrite"
 ## The Office of Zak Farnworth
 
 `/office-of-zak-farnworth`, with a way in from the home page. Both open with the
-same scene (`src/scene/`), which visitors can switch: the desk, drawn in
-`desk.js`, or the light through a window. Either follows the time in the UK.
+same scene (`src/scene/`): the desk, drawn in `desk.js`, or the light through a
+window. Either follows the time in the UK.
 
-In Storyblok, "Office page" sets which one shows first, whether it is on the home
+In Storyblok, "Office page" sets which one shows, whether it is on the home
 page, and the photos: the first six hang on the wall and the seventh stands on
 the desk. Until there are some, those in `src/scene/photos` are used.
 
