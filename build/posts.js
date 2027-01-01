@@ -5,6 +5,7 @@ import { expandLink, linkPreview } from './link-preview.js';
 import { askStoryblok } from './storyblok-api.js';
 import { SITE } from './site.js';
 import { heroSlides } from '../src/hero.js';
+import { detailsOf, withDetails } from '../src/photos.js';
 import { placeOf } from '../src/series.js';
 import { cardPictures, expiresAt, goLiveAt, isVideoPost, opensAt, postType, readLink } from '../src/storyblok.js';
 
@@ -16,11 +17,12 @@ const FOLDERS = ['projects', 'news'];
 async function fetchStories(token, version) {
   const stories = [];
   for (let page = 1; ; page++) {
-    const response = await askStoryblok('stories', { token, version, per_page: '100', page: String(page) });
+    const response = await askStoryblok('stories', { token, version, per_page: '100', page: String(page), resolve_assets: '1' });
     // Stop the build rather than publish a site with its posts missing.
     if (!response.ok) throw new Error(`Storyblok answered ${response.status}; posts not loaded`);
-    const batch = (await response.json()).stories;
-    stories.push(...batch);
+    const { stories: batch, assets } = await response.json();
+    const details = detailsOf(assets);
+    stories.push(...batch.map((story) => ({ ...story, content: withDetails(story.content, details) })));
     if (batch.length < 100) return stories;
   }
 }
