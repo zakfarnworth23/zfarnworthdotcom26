@@ -5,6 +5,7 @@ import { invitation, OFFICE_PICTURE } from '../build/email.js';
 import { checkIssue } from '../build/issue.js';
 import { forgetIssue, isThisMonth, keepIssue, keptIssue, markOf } from '../build/latest-issue.js';
 import { send } from '../build/mail.js';
+import { otherPosts } from '../build/posts.js';
 import { seal } from '../build/seal.js';
 import { endSession, signedIn } from '../build/session.js';
 import { canSendNews, hasOffice, HOME, SITE } from '../build/site.js';
@@ -41,6 +42,15 @@ async function latest(site) {
   return response.json();
 }
 
+/** The newest posts on the site, and then any others, drafts among them. */
+async function everyPost(site) {
+  const newest = await latest(site);
+  const others = await otherPosts(newest.map(({ url }) => url)).catch((error) => console.error(error.message));
+  return [...newest, ...(others || [])];
+}
+
+const used = ({ blocks = [] } = {}) => new Set((Array.isArray(blocks) ? blocks : []).flatMap((block) => block?.urls || block?.url || []).filter(Boolean));
+
 export async function POST(request) {
   if (!hasOffice) return new Response('Not found', { status: 404 });
   if (!canSendNews) return refuse(503, "The newsletter isn't switched on for this site yet.");
@@ -65,7 +75,7 @@ export async function POST(request) {
     if (data.action === 'open') {
       const [people, posts, kept] = await Promise.all([
         subscribers(),
-        latest(site),
+        everyPost(site),
         keptIssue().catch((error) => console.error(error.message)),
       ]);
       return reply(200, { ok: true, user, posts, join: `${site}/newsletter`, joiners: kept && isThisMonth(kept.time) ? kept : null, people: people.map(({ email, name, confirmed }) => ({ email, name, confirmed })) });
@@ -111,8 +121,12 @@ export async function POST(request) {
       return reply(200, { ok: true, ...results });
     }
 
-    const posts = await latest(site);
+    let posts = await latest(site);
+    if ([...used(data.issue || undefined)].some((url) => !posts.some((post) => post.url === url))) posts = await everyPost(site);
     const clean = checkIssue(data.issue, posts);
+    // A test may have them, but nobody else could open the link.
+    const early = data.action !== 'test' && posts.find((post) => post.draft && used(clean).has(post.url));
+    if (early) return refuse(400, `“${early.title}” isn't published yet, so nobody could open it. Publish it first, then send this.`);
     const issue = { ...clean, posts };
 
     if (data.action === 'test') {
@@ -122,8 +136,7 @@ export async function POST(request) {
     }
     // For people who join later this month (api/newsletter.js).
     if (data.action === 'keep') {
-      const used = new Set(clean.blocks.flatMap(({ url, urls }) => urls || url || []));
-      const joiners = await keepIssue({ ...clean, posts: posts.filter(({ url }) => used.has(url)) }, markOf(clean));
+      const joiners = await keepIssue({ ...clean, posts: posts.filter(({ url }) => used(clean).has(url)) }, markOf(clean));
       return reply(200, { ok: true, joiners });
     }
     if (data.action !== 'send') return refuse(400, 'Unknown action.');

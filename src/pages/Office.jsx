@@ -255,6 +255,11 @@ export default function Office() {
     return { ...issue, subject: issue.subject.trim() || usual, preview: issue.preview.trim() || first.slice(0, 150) };
   }, [issue, usual]);
   const problems = useMemo(() => (view === "send" && office ? problemsIn(ready, office.posts) : []), [view, ready, office]);
+  // Posts in it that nobody can open yet.
+  const waiting = useMemo(() => {
+    if (view !== "send" || !office) return [];
+    return issue.blocks.flatMap((block) => [...(block.urls || []), block.url].filter(Boolean).flatMap((url) => office.posts.filter((post) => post.draft && post.url === url).map(({ title }) => ({ id: block.id, title }))));
+  }, [view, issue, office]);
   const arrives = useMemo(() => (view === "send" && office ? readable({ issue: ready, date: Date.now() }, office.posts, "Zak") : ""), [view, ready, office]);
 
   if (state.signIn) return <SignIn title="Newsletter." href="/api/signin">Sign in to write the newsletter. Only Zak&apos;s account can.</SignIn>;
@@ -272,6 +277,14 @@ export default function Office() {
       setState({ error: "That didn't work. Check your connection and try again." });
       return null;
     }
+  };
+  // Looks again at which posts are out.
+  const refresh = async () => {
+    setState({ busy: "posts" });
+    const answer = await attempt(() => ask("open"));
+    if (!answer) return;
+    setOffice((now) => ({ ...now, ...answer }));
+    setState({});
   };
   const test = async () => {
     setState({ busy: "test" });
@@ -375,7 +388,9 @@ export default function Office() {
     <div className="h-[100dvh] flex flex-col bg-apple-card text-apple-text font-sans">
       {view === "send" ? (
         <SendPage
-          {...{ issue, ready, usual, problems, toJoiners }}
+          {...{ issue, ready, usual, problems, waiting, toJoiners }}
+          looking={state.busy === "posts"}
+          onLook={refresh}
           html={arrives}
           people={count}
           user={office.user}

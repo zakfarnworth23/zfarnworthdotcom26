@@ -110,6 +110,9 @@ the email.
 `[name]` in a newsletter becomes each reader's first name, or nothing for anyone who
 didn't give one.
 
+Drafts can be chosen too, but it can't be sent until every post in it can be opened on
+the live site.
+
 Each month has a template (`src/office/months.js`), with its colours in `THEMES` in
 `build/issue.js`. Its picture travels inside the email too. The latest one
 is also kept in the mailbox (`build/latest-issue.js`), in a folder called

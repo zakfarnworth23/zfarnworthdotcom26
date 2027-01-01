@@ -25,7 +25,8 @@ const used = (blocks) => blocks.flatMap((block) => block.urls || block.url || []
 /** A new block. Posts that aren't in the newsletter yet are filled in first. */
 export function newBlock(type, { blocks = [], posts = [] } = {}, more) {
   const taken = used(blocks);
-  const urls = posts.map(({ url }) => url);
+  // Drafts are only ever chosen by hand.
+  const urls = posts.filter(({ draft }) => !draft).map(({ url }) => url);
   const free = [...urls.filter((url) => !taken.includes(url)), ...urls.filter((url) => taken.includes(url))];
   return { id: id(), type: KINDS[type].type || type, align: "left", ground: "white", space: "normal", ...KINDS[type].start(free), ...more };
 }
@@ -36,7 +37,8 @@ const month = () => new Date().toLocaleDateString("en-GB", { month: "long" });
 export const STARTS = {
   latest: {
     name: "Latest posts",
-    make: (posts) => {
+    make: (all) => {
+      const posts = all.filter(({ draft }) => !draft);
       const blocks = [
         newBlock("heading", {}, { words: say(`My ${month()} news.`), size: "large" }),
         newBlock("text", {}, { words: say("Hello [name],\n\nHere’s what I’ve been up to.") }),

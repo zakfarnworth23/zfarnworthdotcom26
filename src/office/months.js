@@ -48,7 +48,8 @@ const layouts = {
 };
 
 /** A month's newsletter. `picture` is the address, or the data, of its picture. */
-function make(key, posts, picture) {
+function make(key, all, picture) {
+  const posts = all.filter(({ draft }) => !draft);
   const [name, heading, layout] = MONTHS[key];
   const dark = DARK.includes(key);
   const ground = dark ? "deep" : "white";

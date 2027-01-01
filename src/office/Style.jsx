@@ -31,7 +31,12 @@ const Pick = ({ name, posts, value, onChange }) => (
     {name}
     <select value={value || ""} onChange={(event) => onChange(event.target.value)} className={field}>
       {!posts.some(({ url }) => url === value) && <option value="">Choose a post</option>}
-      {posts.map((post) => <option key={post.url} value={post.url}>{post.title}</option>)}
+      {posts.filter(({ draft }) => !draft).map((post) => <option key={post.url} value={post.url}>{post.title}</option>)}
+      {posts.some(({ draft }) => draft) && (
+        <optgroup label="Drafts, to publish before you send">
+          {posts.filter(({ draft }) => draft).map((post) => <option key={post.url} value={post.url}>{post.title}</option>)}
+        </optgroup>
+      )}
     </select>
   </label>
 );
@@ -77,7 +82,7 @@ function Picture({ block, posts, onChange }) {
 
 // More cards take the newest posts that aren't there already.
 const fill = (urls, count, posts) => {
-  const spare = posts.map(({ url }) => url).filter((url) => !urls.includes(url));
+  const spare = posts.filter(({ url, draft }) => !draft && !urls.includes(url)).map(({ url }) => url);
   return Array.from({ length: count }, (_, at) => urls[at] || spare.shift() || "");
 };
 
