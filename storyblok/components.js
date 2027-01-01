@@ -72,7 +72,7 @@ const postBlocks = [
   }),
   block('quote', 'Quote', { text: { type: 'textarea', required: true }, by: { type: 'text', display_name: 'Who said it' } }),
   block('image', 'Image', {
-    image: { ...image, required: true },
+    image,
     caption: { type: 'text' },
     wide: { type: 'boolean', display_name: 'Full width' },
   }),
@@ -108,6 +108,49 @@ const postBlocks = [
     title: { type: 'text', description: 'Shows "Built with" if left empty' },
     items: { type: 'textarea', description: 'One per line' },
   }),
+  block('in_short', 'In short', {
+    points: { type: 'textarea', display_name: 'Main points', description: 'One per line. Two or three short sentences work best, as they show big' },
+    label: { type: 'text', display_name: 'Small heading', description: 'Shows "In short" if left empty' },
+    note: { type: 'text', description: 'Optional. Under the small heading, such as "The one minute version"' },
+  }),
+  block('compare', 'Before and after', {
+    before: { ...image, display_name: 'Before', description: 'Shows on the left. Use two pictures of the same size. Phones trim the sides, so keep what matters in the middle' },
+    after: { ...image, display_name: 'After' },
+    before_label: { type: 'text', display_name: 'Name of the first', description: 'Shows "Before" if left empty' },
+    after_label: { type: 'text', display_name: 'Name of the second', description: 'Shows "After" if left empty' },
+    caption: { type: 'text', description: 'Optional. Shows underneath' },
+  }),
+  block('steps', 'Steps', {
+    heading: { type: 'text', description: 'Optional, such as "How we built it."' },
+    items: { type: 'bloks', display_name: 'Steps', restrict_components: true, component_whitelist: ['step'], description: 'Drag to reorder. They number themselves' },
+  }),
+  block('questions', 'Questions', {
+    heading: { type: 'text', description: 'Shows "Good question." if left empty' },
+    text: { type: 'text', description: 'Optional. A line under the heading' },
+    items: { type: 'bloks', display_name: 'Questions', restrict_components: true, component_whitelist: ['question'], description: 'The first one starts open' },
+  }),
+  block('photo_card', 'Photo card', {
+    image: { ...image, display_name: 'Photo', description: 'Best size: 1600 x 1200 pixels' },
+    photo: {
+      type: 'option',
+      display_name: 'Photo on the',
+      default_value: 'left',
+      exclude_empty_option: true,
+      options: [{ name: 'Left', value: 'left' }, { name: 'Right', value: 'right' }],
+    },
+    colour: {
+      type: 'option',
+      display_name: 'Colour of the panel',
+      default_value: 'navy',
+      exclude_empty_option: true,
+      options: [{ name: 'Navy', value: 'navy' }, { name: 'Black', value: 'black' }, { name: 'Light grey', value: 'light' }],
+    },
+    label: { type: 'text', display_name: 'Small heading', description: 'Optional. Small capitals above the heading' },
+    heading: { type: 'text' },
+    text: { type: 'textarea' },
+    button: { type: 'text', display_name: 'Button', description: 'Optional. It needs a link too' },
+    link: { type: 'multilink', display_name: 'Button link', allow_target_blank: false, email_link_type: true },
+  }),
   block('buttons', 'Buttons', {
     items: { type: 'bloks', restrict_components: true, component_whitelist: ['button'] },
   }),
@@ -117,6 +160,17 @@ const button = block('button', 'Button', {
   label: { type: 'text', required: true },
   link: { type: 'multilink', allow_target_blank: false, email_link_type: true },
   quiet: { type: 'boolean', display_name: 'Show as a plain link' },
+});
+
+const step = block('step', 'Step', {
+  title: { type: 'text' },
+  text: { type: 'textarea' },
+  image: { ...image, display_name: 'Picture', description: 'Optional. Shows beside the steps while this one is open' },
+});
+
+const question = block('question', 'Question', {
+  question: { type: 'text' },
+  answer: { type: 'richtext' },
 });
 
 const post = {
@@ -142,6 +196,26 @@ const post = {
       source: 'internal',
       datasource_slug: 'categories',
       description: 'What the post is about. Add or rename categories under Datasources',
+    },
+    series: {
+      type: 'option',
+      source: 'internal',
+      datasource_slug: 'series',
+      description: 'Optional. For posts that belong together. Add or rename series under Datasources',
+    },
+    // Hidden until a series is chosen. It has no lowest number, as Storyblok counts
+    // an empty box as 0 and would then not let the post be saved.
+    part: {
+      type: 'number',
+      display_name: 'Part number',
+      description: 'Optional. 1, 2, 3 and so on, to put the series in order. Left empty, parts go by date, oldest first',
+      conditional_settings: [
+        {
+          modifications: [{ display: 'hide' }],
+          rule_match: 'all',
+          rule_conditions: [{ validated_object: { type: 'field', field_key: 'series', field_attr: 'value' }, validation: 'empty', value: null }],
+        },
+      ],
     },
     link: {
       type: 'text',
@@ -372,4 +446,4 @@ const newsPage = {
   }),
 };
 
-export const components = [button, ...postBlocks, post, heroSlide, homeHero, aboutPage, newsSection, newsPage, welcomeScreen];
+export const components = [button, step, question, ...postBlocks, post, heroSlide, homeHero, aboutPage, newsSection, newsPage, welcomeScreen];

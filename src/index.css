@@ -567,6 +567,12 @@ body.menu-edges {
   @apply mt-4 sm:mt-5;
 }
 
+/* The bigger blocks (src/components/Features.jsx) get more room around them. */
+.post-blocks > * + :is([data-block="in_short"], [data-block="compare"], [data-block="steps"], [data-block="questions"], [data-block="photo_card"]),
+.post-blocks > :is([data-block="in_short"], [data-block="compare"], [data-block="steps"], [data-block="questions"], [data-block="photo_card"]) + * {
+  @apply mt-12 sm:mt-16;
+}
+
 /* The "Space above" setting on a block, which overrides the gaps above. */
 .post-blocks > * + [data-block][data-space="none"] {
   @apply mt-0;
