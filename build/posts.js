@@ -230,26 +230,31 @@ function inBrief(story) {
 }
 
 /**
- * For the newsletter: posts that aren't among the newest on the site, drafts
- * included. `draft` is true for those that visitors can't open at the moment.
+ * For the newsletter: `newest`, the posts from the site's latest.json, and then
+ * any others, drafts included. `draft` is true for those that visitors can't open
+ * at the moment, and `series` says which one a post is part of.
  */
-export async function otherPosts(known) {
+export async function allPosts(newest) {
   const token = process.env.STORYBLOK_TOKEN;
-  if (!token) return [];
-  const others = (await fetchStories(token, 'draft'))
+  if (!token) return newest;
+  const [stories, names] = await Promise.all([fetchStories(token, 'draft'), fetchNames(token, 'series')]);
+  const mine = stories
     .filter(isPost)
-    .filter(({ content, full_slug }) => !linksAway({ link: readLink(content.link), content }) && !known.includes(`${SITE}/${full_slug}`))
+    .filter(({ content }) => !linksAway({ link: readLink(content.link), content }))
     .sort((a, b) => dateOf(b).localeCompare(dateOf(a)))
-    .slice(0, 30)
-    .map((story) => inBrief({ ...story, link: null }));
-  // Asking the site itself is the only sure way to know.
-  return Promise.all(
+    .map((story) => ({ ...story, link: null, series: names[story.content.series] || null }))
+    .map((story) => ({ ...inBrief(story), series: summarise(story).series }));
+  const known = newest.map((post) => ({ ...post, series: mine.find(({ url }) => url === post.url)?.series }));
+  const others = mine.filter(({ url }) => !known.some((post) => post.url === url)).slice(0, 30);
+  // Asking the site itself is the only sure way to know what is out.
+  const checked = await Promise.all(
     others.map(async (post) => {
       const address = (process.env.LIVE_URL || SITE) + post.url.slice(SITE.length);
       const there = await fetch(address, { method: 'HEAD', signal: AbortSignal.timeout(5000) }).catch(() => null);
       return there?.ok ? post : { ...post, draft: true };
     })
   );
+  return [...known, ...checked];
 }
 
 function postHtml(template, story) {

@@ -1,6 +1,8 @@
 // A newsletter, as blocks. The designer (src/office/) and the email itself are
 // both drawn from here, so that they match. Nothing in a block is ever HTML:
 // words are kept as pieces, { text, bold, italic, href }, and written out safely.
+import { partsOf } from '../src/series.js';
+import { comingSoon } from '../src/storyblok.js';
 import { escape, FONT, layout, link, office, officeRow, row, story } from './email.js';
 
 const SITE = 'https://www.farnworth.org.uk';
@@ -54,6 +56,39 @@ const missing = '<div style="padding:34px 20px;background:#f5f5f7;border:1px das
 const groundOf = (block) => block && (block.type === 'picture' && block.wide ? 'picture' : block.ground || 'white');
 export const around = (blocks, at) => ({ above: groundOf(blocks[at - 1]), below: groundOf(blocks[at + 1]) });
 
+/** The parts of a series in order. `out` says whether anyone can read it yet. */
+export const partsIn = (posts, value) =>
+  value ? partsOf(posts, value).map((part, at) => ({ ...part, number: at + 1, out: !part.draft && !comingSoon(part.opens) })) : [];
+
+/** Every series there is, as { value: name }. */
+export const seriesNames = (posts) => Object.fromEntries(posts.filter(({ series }) => series).map(({ series }) => [series.value, series.name]));
+
+/** What to say of parts that aren't out: nothing, that there are more, or their titles. */
+const AHEAD = ['none', 'number', 'title'];
+
+function seriesBlock(block, posts, { dark, button }) {
+  const all = partsIn(posts, block.series);
+  if (!all.length) return missing.replace('a post', 'a series');
+  // It can't be sent before one part is out, so until then it is shown with the first.
+  const parts = all.some((part) => part.out) ? all : all.map((part, at) => ({ ...part, out: !at }));
+  const out = parts.filter((part) => part.out);
+  const shown = parts.filter((part) => part.out || (block.ahead || 'number') !== 'none');
+  const go = (block.to === 'newest' ? out.at(-1) : out[0]) || parts[0];
+  const pictured = [go, ...out, ...parts].find(({ image }) => image);
+  const [strong, soft, faint, line] = dark ? ['#ffffff', '#dbe6fb', '#b9cdf3', 'rgba(255,255,255,0.35)'] : ['#1d1d1f', '#424245', '#6e6e73', '#d2d2d7'];
+  const rows = shown.map((part) => {
+    const title = part.out || block.ahead === 'title' ? escape(part.title) : 'More to come';
+    const edge = `border-top:1px solid ${line};padding:13px 0;font-size:17px;line-height:1.35;`;
+    return `<tr><td width="30" valign="top" style="${edge}color:${faint};">${part.number}</td><td valign="top" style="${edge}color:${part.out ? strong : faint};">${part.out ? link(part.url, title, `color:${strong};`) : title}</td><td align="right" valign="top" style="${edge}padding-left:14px;font-size:14px;white-space:nowrap;color:${faint};">${part.out ? link(part.url, 'Read', button.link) : 'Coming soon'}</td></tr>`;
+  });
+  const words = block.to === 'newest' && out.length > 1 ? `Read part ${go.number}` : 'Start with part 1';
+  return `${pictured ? `<a href="${escape(go.url)}"><img src="${escape(pictured.image)}" width="552" alt="${escape(pictured.alt || '')}" style="display:block;width:100%;height:auto;border:0;"></a>` : ''}
+<div style="padding-top:20px;font-size:13px;font-weight:600;letter-spacing:0.14em;color:${faint};">SERIES</div>
+<div style="padding-top:8px;padding-bottom:18px;font-size:28px;line-height:1.16;font-weight:600;letter-spacing:-0.03em;">${link(go.url, escape(go.series.name), `color:${strong};`)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${FONT};color:${soft};">${rows.join('')}</table>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:8px;"><tr><td style="background:${button.face};padding:14px 28px;${FONT};font-size:16px;font-weight:500;">${link(go.url, words, `color:${button.ink};`)}</td></tr></table>`;
+}
+
 /**
  * One block, as a row of the email. `posts` is the site's own list. `source`
  * turns a picture into the address the email uses for it, and `above` and
@@ -72,6 +107,7 @@ export function blockRow(block, posts, { source = (src) => src, theme: month, ab
   const words = (css, name = '') =>
     `<div data-edit${name && ` class="${name}"`} style="margin:0;word-break:break-word;${css}">${piecesHtml(block.words, linkColour)}</div>`;
 
+  const [face, ink] = theme?.dark ? [theme.accent, '#111111'] : dark ? ['#ffffff', theme?.deep || '#0a3d8f'] : [theme?.accent || '#0066cc', '#ffffff'];
   if (type === 'heading') {
     const [size, name] = SIZES.heading[block.size || 'normal'];
     return row(words(`font-size:${size}px;line-height:1.05;font-weight:600;letter-spacing:-0.042em;`, name), style);
@@ -83,7 +119,6 @@ export function blockRow(block, posts, { source = (src) => src, theme: month, ab
     return row(`<div style="${bar}">${words(`font-size:${SIZES.quote[block.size || 'normal'][0]}px;line-height:1.3;font-weight:500;letter-spacing:-0.025em;`)}${by}</div>`, style);
   }
   if (type === 'button') {
-    const [face, ink] = theme?.dark ? [theme.accent, '#111111'] : dark ? ['#ffffff', theme?.deep || '#0a3d8f'] : [theme?.accent || '#0066cc', '#ffffff'];
     const inner = `<span data-edit="plain" style="display:inline-block;min-width:20px;">${piecesHtml(block.words.map(({ text }) => ({ text })))}</span>`;
     return row(
       `<table role="presentation" cellpadding="0" cellspacing="0"${align === 'center' ? ' align="center"' : ''}><tr><td style="background:${face};border-radius:99px;padding:14px 28px;${FONT};font-size:16px;font-weight:500;"><a href="${escape(block.href || SITE)}" style="color:${ink};text-decoration:none;">${inner}</a></td></tr></table>`,
@@ -114,6 +149,7 @@ export function blockRow(block, posts, { source = (src) => src, theme: month, ab
       style
     );
   }
+  if (type === 'series') return row(seriesBlock(block, posts, { dark, button: { face, ink, link: `color:${linkColour};` } }), style);
   if (type === 'posts') {
     const urls = block.urls || [];
     const pairs = [];
@@ -275,6 +311,9 @@ export function checkIssue(issue, posts) {
       }
       case 'post':
         return { type: 'post', ...look, url: known(block.url), look: oneOf(block.look, ['large', 'side'], 'large') };
+      case 'series':
+        if (!partsIn(posts, block.series).length) throw wrong('One series block has no series chosen.');
+        return { type: 'series', ...look, series: block.series, ahead: oneOf(block.ahead, AHEAD, 'number'), to: oneOf(block.to, ['first', 'newest'], 'first') };
       case 'posts':
         // Cards that were left empty are closed up.
         return { type: 'posts', ...look, urls: [...new Set((Array.isArray(block.urls) ? block.urls : []).slice(0, 6).filter(Boolean))].map(known) };

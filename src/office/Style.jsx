@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { GROUNDS, THEMES } from "../../build/issue.js";
+import { GROUNDS, seriesNames, THEMES } from "../../build/issue.js";
 import { plain } from "../letter/Shell.jsx";
 import { kindOf } from "./blocks.js";
 import { readPicture } from "./pictures.js";
@@ -100,6 +100,20 @@ export default function Style({ block, posts, theme, onChange }) {
         <>
           <Pick name="Which post" posts={posts} value={block.url} onChange={(url) => onChange({ url })} />
           <Choice name="Picture" options={{ large: "Large", side: "At the side" }} value={block.look} onChange={(look) => onChange({ look })} />
+        </>
+      )}
+      {type === "series" && (
+        <>
+          <label className={label}>
+            Which series
+            <select value={block.series} onChange={(event) => onChange({ series: event.target.value })} className={field}>
+              {!seriesNames(posts)[block.series] && <option value="">Choose a series</option>}
+              {Object.entries(seriesNames(posts)).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+            </select>
+            {!Object.keys(seriesNames(posts)).length && <span className="mt-1.5 block text-[13px] font-normal">No post is in a series yet. Choose one on a post in Storyblok first.</span>}
+          </label>
+          <Choice name="Parts that aren't out yet" options={{ none: "Hide", number: "No title", title: "Title" }} value={block.ahead} onChange={(ahead) => onChange({ ahead })} />
+          <Choice name="The button opens" options={{ first: "Part 1", newest: "Newest part" }} value={block.to} onChange={(to) => onChange({ to })} />
         </>
       )}
       {type === "posts" && (

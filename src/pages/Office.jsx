@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Redo2, Undo2 } from "lucide-react";
-import { checkIssue, newsletter } from "../../build/issue.js";
+import { checkIssue, newsletter, partsIn } from "../../build/issue.js";
 import { Account, blue, Card, Logo, note, plain, SignIn } from "../letter/Shell.jsx";
 import Tabs from "../letter/Tabs.jsx";
 import { copyOf, newBlock, STARTS } from "../office/blocks.js";
@@ -258,7 +258,12 @@ export default function Office() {
   // Posts in it that nobody can open yet.
   const waiting = useMemo(() => {
     if (view !== "send" || !office) return [];
-    return issue.blocks.flatMap((block) => [...(block.urls || []), block.url].filter(Boolean).flatMap((url) => office.posts.filter((post) => post.draft && post.url === url).map(({ title }) => ({ id: block.id, title }))));
+    const begun = (value) => partsIn(office.posts, value).some(({ out }) => out);
+    const notBegun = issue.blocks.filter(({ type, series }) => type === "series" && partsIn(office.posts, series).length && !begun(series));
+    return [
+      ...notBegun.map(({ id, series }) => ({ id, message: `No part of “${partsIn(office.posts, series)[0].series.name}” is out yet.` })),
+      ...issue.blocks.flatMap((block) => [...(block.urls || []), block.url].filter(Boolean).flatMap((url) => office.posts.filter((post) => post.draft && post.url === url).map(({ title }) => ({ id: block.id, message: `“${title}” is still a draft.` })))),
+    ];
   }, [view, issue, office]);
   const arrives = useMemo(() => (view === "send" && office ? readable({ issue: ready, date: Date.now() }, office.posts, "Zak") : ""), [view, ready, office]);
 

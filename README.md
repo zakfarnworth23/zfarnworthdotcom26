@@ -110,8 +110,9 @@ the email.
 `[name]` in a newsletter becomes each reader's first name, or nothing for anyone who
 didn't give one.
 
-Drafts can be chosen too, but it can't be sent until every post in it can be opened on
-the live site.
+Drafts can be chosen too, but it can't be sent until every post in it, and at least
+one part of any series, can be opened on the live site. In a test, links to drafts
+go to the preview site.
 
 Each month has a template (`src/office/months.js`), with its colours in `THEMES` in
 `build/issue.js`. Its picture travels inside the email too. The latest one

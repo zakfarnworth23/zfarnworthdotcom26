@@ -1,4 +1,5 @@
-import { AlignLeft, Columns2, Grid2x2, Heading, Image, LayoutPanelTop, Minus, Quote, RectangleHorizontal } from "lucide-react";
+import { AlignLeft, Columns2, Grid2x2, Heading, Image, LayoutPanelTop, ListOrdered, Minus, Quote, RectangleHorizontal } from "lucide-react";
+import { partsIn, seriesNames } from "../../build/issue.js";
 
 const say = (text) => [{ text }];
 const id = () => Math.random().toString(36).slice(2, 10);
@@ -12,6 +13,15 @@ export const KINDS = {
   post: { name: "Post", icon: LayoutPanelTop, start: (free) => ({ url: free[0] || "", look: "large" }) },
   posts: { name: "Two posts", icon: Columns2, start: (free) => ({ urls: [free[0] || "", free[1] || ""] }) },
   cards: { name: "Four posts", icon: Grid2x2, type: "posts", start: (free) => ({ urls: [0, 1, 2, 3].map((at) => free[at] || "") }) },
+  series: {
+    name: "Series",
+    icon: ListOrdered,
+    // One that has begun, if there is one.
+    start: (_, posts) => {
+      const all = Object.keys(seriesNames(posts));
+      return { series: all.find((value) => partsIn(posts, value).some(({ out }) => out)) || all[0] || "", ahead: "number", to: "first" };
+    },
+  },
   button: { name: "Button", icon: RectangleHorizontal, start: () => ({ words: say("Visit my website"), href: SITE }) },
   quote: { name: "Quote", icon: Quote, start: () => ({ words: say("Something worth repeating."), by: "" }) },
   line: { name: "Line", icon: Minus, start: () => ({}) },
@@ -28,7 +38,7 @@ export function newBlock(type, { blocks = [], posts = [] } = {}, more) {
   // Drafts are only ever chosen by hand.
   const urls = posts.filter(({ draft }) => !draft).map(({ url }) => url);
   const free = [...urls.filter((url) => !taken.includes(url)), ...urls.filter((url) => taken.includes(url))];
-  return { id: id(), type: KINDS[type].type || type, align: "left", ground: "white", space: "normal", ...KINDS[type].start(free), ...more };
+  return { id: id(), type: KINDS[type].type || type, align: "left", ground: "white", space: "normal", ...KINDS[type].start(free, posts), ...more };
 }
 export const copyOf = (block) => ({ ...block, id: id() });
 

@@ -184,7 +184,7 @@ export default function Designer({ issue, posts, last, fix, onChange, onBegin })
   const add = (type) => {
     const at = now.current.blocks.findIndex(({ id }) => id === chosen);
     place(fresh(type), at < 0 ? now.current.blocks.length : at + 1);
-    setSheet(["picture", "post", "posts", "cards"].includes(type) ? "style" : null);
+    setSheet(["picture", "post", "posts", "cards", "series"].includes(type) ? "style" : null);
   };
   const move = (id, to) => {
     const { blocks } = now.current;
