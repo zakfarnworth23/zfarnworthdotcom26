@@ -179,7 +179,7 @@ export default function NewsView({ config, items, posts, type: first = null, onS
   const find = (id) => posts.find((post) => post.id === id);
   const list = together(inType.filter((post) => !shown.category || post.category?.value === shown.category));
   const chosen = find(config?.lead);
-  const lead = chosen && (!filtered || inType.includes(chosen)) ? chosen : list[0];
+  const lead = chosen && (!filtered || (inType.includes(chosen) && (!shown.category || chosen.category?.value === shown.category))) ? chosen : list[0];
   // Storyblok's sections are for the whole page, not for a part of it.
   const sections = (filtered ? [] : config?.sections || [])
     .map((blok) => ({ blok, posts: (blok.posts || []).map(find).filter(Boolean) }))
