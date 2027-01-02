@@ -4,17 +4,22 @@ import Blocks, { COLUMN, Cover, LinkedPost, WIDE } from "./Blocks.jsx";
 import Countdown, { ukTime, useArrived } from "./Countdown.jsx";
 import PostCards from "./PostCards.jsx";
 import { SeriesParts, SeriesStrip } from "./Series.jsx";
+import { Facts, factsOf, hasSide, SideBlocks } from "./SideLayout.jsx";
 import posts, { categories, seriesNames } from "virtual:posts";
 import { partsOf, placeOf, together } from "../series.js";
 import { editable, expiresAt, formatDate, goLiveAt, opensAt, postType, readLink } from "../storyblok.js";
 
-function Share({ title }) {
+function sharePlaces(title) {
   const url = encodeURIComponent(window.location.origin + window.location.pathname);
-  const places = [
+  return [
     ["LinkedIn", Linkedin, `https://www.linkedin.com/sharing/share-offsite/?url=${url}`],
     ["Facebook", Facebook, `https://www.facebook.com/sharer/sharer.php?u=${url}`],
     ["email", Mail, `mailto:?subject=${encodeURIComponent(title)}&body=${url}`],
   ];
+}
+
+function Share({ title }) {
+  const places = sharePlaces(title);
   return (
     <div className={`${COLUMN} mt-10 sm:mt-12 flex items-center gap-1 text-[17px]`}>
       <span className="mr-2">Share this article:</span>
@@ -43,6 +48,18 @@ function related(href, type, category, series) {
     .sort((a, b) => score(b) - score(a))
     .slice(0, 3);
 }
+
+// The same, in the slim column.
+const ShareBeside = ({ title }) => (
+  <div>
+    <p className="text-[15px] font-semibold">Share</p>
+    <p className="mt-1 flex flex-wrap gap-x-4 text-[15px]">
+      {sharePlaces(title).map(([name, , href]) => (
+        <a key={name} href={href} {...(href.startsWith("http") && { target: "_blank", rel: "noreferrer" })} aria-label={`Share by ${name}`} className="min-h-[32px] inline-flex items-center capitalize text-apple-blue hover:underline underline-offset-4">{name}</a>
+      ))}
+    </p>
+  </div>
+);
 
 const ruled = "pb-4 border-b border-apple-text/40 font-semibold tracking-[-0.025em] leading-[1.15] break-words";
 
@@ -74,6 +91,11 @@ export default function PostView({ story, preview = false, series = null }) {
   const date = content.date || story.date || goLive?.toISOString() || story.first_published_at;
   const category = categories[content.category];
   const title = content.title || story.name;
+  const side = hasSide(content);
+  const categoryLink =
+    category &&
+    (type === "project" ? category : <a href={`/news?category=${encodeURIComponent(content.category)}`} className="text-apple-blue hover:underline underline-offset-4">{category}</a>);
+  const facts = factsOf(content.facts);
   const href = `/${story.full_slug}`;
   const seriesName = series?.name || seriesNames[content.series];
   // In the editor, this post goes by what is in it now, rather than when last saved.
@@ -83,7 +105,7 @@ export default function PostView({ story, preview = false, series = null }) {
   const more = related(href, type, content.category, seriesName && content.series);
 
   return (
-    <main className="safe-x">
+    <main className={`safe-x ${side ? "post-side" : ""}`}>
       <div className="px-4 lg:px-16 pt-8 sm:pt-14 pb-14 sm:pb-24">
         <article {...editable(content)}>
           <header>
@@ -98,20 +120,21 @@ export default function PostView({ story, preview = false, series = null }) {
             {seriesName && <SeriesStrip name={seriesName} parts={parts} at={at} />}
             <h1 className={`${WIDE} ${ruled} text-[28px] sm:text-[clamp(2.25rem,3.6vw,3.25rem)]`}>{title}</h1>
             {((date && !counting) || category) && (
-              <p className="mt-7 sm:mt-10 text-center text-[15px] text-apple-subtext">
-                {category &&
-                  (type === "project" ? (
-                    category
-                  ) : (
-                    <a href={`/news?category=${encodeURIComponent(content.category)}`} className="text-apple-blue hover:underline underline-offset-4">
-                      {category}
-                    </a>
-                  ))}
+              <p className={`mt-7 sm:mt-10 text-center text-[15px] text-apple-subtext ${side ? "lg:hidden" : ""}`}>
+                {categoryLink}
                 {date && !counting && category && " · "}
                 {date && !counting && <>Published <time dateTime={date.slice(0, 10)}>{formatDate(date)}</time></>}
               </p>
             )}
-            {content.summary && (
+            {side ? (
+              <div className="post-run lg:mt-10">
+                <p className="hidden lg:block text-[15px] leading-[1.5] text-apple-subtext">
+                  {date && !counting && <time dateTime={date.slice(0, 10)} className="block font-semibold text-apple-text">{formatDate(date)}</time>}
+                  {categoryLink}
+                </p>
+                {content.summary && <p className="mt-6 sm:mt-7 lg:mt-0 text-[19px] sm:text-[23px] lg:text-[25px] leading-[1.5] lg:leading-[1.42] font-semibold lg:tracking-[-0.012em] sm:text-pretty">{content.summary}</p>}
+              </div>
+            ) : content.summary && (
               <p className={`${COLUMN} mt-6 sm:mt-7 text-[19px] sm:text-[23px] lg:text-[21px] leading-[1.5] font-semibold sm:text-pretty`}>
                 {content.summary}
               </p>
@@ -136,20 +159,29 @@ export default function PostView({ story, preview = false, series = null }) {
             </div>
           )}
 
-          {!counting && content.body?.length > 0 && (
+          {!counting && facts.length > 0 && (
+            <div className={`${COLUMN} mt-8 sm:mt-10 ${side ? "lg:hidden" : ""}`}><Facts facts={facts} /></div>
+          )}
+
+          {!counting && content.body?.length > 0 && (side ? (
+            <SideBlocks body={body} facts={facts}>
+              {seriesName && <p className="text-[15px] leading-[1.5] text-apple-subtext"><span className="block font-semibold text-apple-text">{seriesName}</span>Part {at + 1}{parts.length > 1 && ` of ${parts.length}`}</p>}
+              {!preview && <ShareBeside title={title} />}
+            </SideBlocks>
+          ) : (
             <div className="post-blocks mt-8 sm:mt-10">
               <Blocks bloks={body} />
             </div>
-          )}
+          ))}
 
           {!counting && link && !has("linkedin") && (
-            <div className="mt-8 sm:mt-10">
+            <div className={`mt-8 sm:mt-10 ${side ? "post-side-end" : ""}`}>
               <LinkedPost link={link} />
             </div>
           )}
         </article>
 
-        {!preview && <Share title={title} />}
+        {!preview && <div className={side ? "post-side-end" : ""}><Share title={title} /></div>}
 
         {parts.length > 1 && <SeriesParts name={seriesName} parts={parts} at={at} />}
 

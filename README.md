@@ -139,6 +139,12 @@ The app needs one more permission, for that mailbox alone:
 New-ManagementRoleAssignment -App $object -Role "Application Contacts.ReadWrite" -CustomResourceScope "Website mailbox"
 ```
 
+## The side column
+
+Posts in Technology and History have a slim column on the left on a laptop
+(`src/components/SideLayout.jsx`). The Layout box on a post turns it off, or on for
+any other post. At a glance holds its key facts.
+
 ## Photo credits
 
 A photo in a post shows its Source box from Storyblok in its bottom right

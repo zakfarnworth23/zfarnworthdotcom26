@@ -262,6 +262,16 @@ const post = {
       description: 'Optional. Press Publish as usual and the site hides the post from this time. It stays here in Storyblok. Clear the box and publish to bring it back',
     },
     summary: { type: 'textarea', description: 'One or two sentences, shown under the title and in lists' },
+    layout: {
+      type: 'option',
+      description: 'Left empty, Technology and History posts have a slim column on the left on a laptop, with the date, headings and facts. Other posts have the usual layout',
+      options: [{ name: 'Usual', value: 'usual' }, { name: 'Side column', value: 'side' }],
+    },
+    facts: {
+      type: 'textarea',
+      display_name: 'At a glance',
+      description: 'Optional. Key facts, one per line, such as "Where: Westminster, London". Shows in the slim column, or above the text',
+    },
     card_pictures: {
       type: 'section',
       display_name: 'Card pictures',

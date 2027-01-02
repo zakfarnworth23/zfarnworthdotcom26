@@ -573,6 +573,40 @@ body.menu-edges {
   @apply mt-12 sm:mt-16;
 }
 
+/* The layout with a slim column on the left (src/components/SideLayout.jsx). */
+@media (min-width: 1024px) {
+  .post-side {
+    --aside: clamp(180px, 21%, 270px);
+    --words: min(max(760px, 58%), 100% - clamp(180px, 21%, 270px) - 48px);
+  }
+  /* As wide as the widest blocks, so that it all lines up on a big screen. */
+  .post-side > div {
+    max-width: calc(1552px + 8rem);
+    margin-inline: auto;
+  }
+  .post-run {
+    --column: none;
+    display: grid;
+    grid-template-columns: var(--aside) var(--words);
+    justify-content: space-between;
+  }
+  .post-side-end {
+    --column: none;
+    width: var(--words);
+    margin-left: auto;
+  }
+  /* Taller than the window, it scrolls by itself. */
+  .post-aside {
+    max-height: calc(100vh - 110px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+}
+.post-side h2 {
+  scroll-margin-top: 84px;
+}
+
 /* The "Space above" setting on a block, which overrides the gaps above. */
 .post-blocks > * + [data-block][data-space="none"] {
   @apply mt-0;

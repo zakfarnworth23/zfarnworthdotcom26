@@ -198,7 +198,7 @@ const wordsIn = (node) =>
 const searchWords = ({ content }) =>
   opensAt(content) > Date.now()
     ? ''
-    : (content.body || [])
+    : [{ text: content.facts }, ...(content.body || [])]
         // Steps and questions have their own words inside.
         .flatMap((block) => [block, ...(Array.isArray(block.items) ? block.items : [])])
         .flatMap(({ text, content: rich, heading, caption, title, items, by, label, note, points, question, answer }) => [text, rich, heading, caption, title, items, by, label, note, points, question, answer])
