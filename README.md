@@ -122,6 +122,9 @@ Drafts can be chosen too, but it can't be sent until every post in it, and at le
 one part of any series, can be opened on the live site. In a test, links to drafts
 go to the preview site.
 
+Words on a picture, and its crop, are drawn into it in the browser
+(`src/office/compose.js`), as Outlook can't put words over a picture.
+
 Each month has a template (`src/office/months.js`), with its colours in `THEMES` in
 `build/issue.js`. Its picture travels inside the email too. The latest one
 is also kept in the mailbox (`build/latest-issue.js`), in a folder called

@@ -75,8 +75,13 @@ export async function GET(request) {
   const slug = (params.get('slug') || '').replace(/^\/|\/$/g, '');
   if (!/^[\w-]+(\/[\w-]+)*$/.test(slug)) return reply(400, { error: 'Unknown post' });
 
-  const response = await askStoryblok(`stories/${slug}`, { token, version: 'draft', resolve_assets: '1' });
+  // Posts say who wrote them, which is on the About page.
+  const [response, about] = await Promise.all([
+    askStoryblok(`stories/${slug}`, { token, version: 'draft', resolve_assets: '1' }),
+    askStoryblok('stories/about-page', { token, version: 'draft' }),
+  ]);
   if (!response.ok) return reply(response.status, { error: 'Storyblok could not find this post' });
   const { story, assets } = await response.json();
-  return reply(200, { story, photos: detailsOf(assets) });
+  const author = about.ok ? (await about.json()).story.content : null;
+  return reply(200, { story, photos: detailsOf(assets), author });
 }

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Redo2, Undo2 } from "lucide-react";
 import { checkIssue, newsletter, partsIn } from "../../build/issue.js";
+import { useComposed } from "../office/compose.js";
 import { Account, blue, Card, Logo, note, plain, SignIn } from "../letter/Shell.jsx";
 import Tabs from "../letter/Tabs.jsx";
 import { copyOf, newBlock, STARTS } from "../office/blocks.js";
@@ -110,9 +111,12 @@ function Subscribers({ list, onRemove }) {
   );
 }
 
+const NONE = [];
+
 /** One saved or sent newsletter, which can be read, opened and deleted. */
 function Kept({ one, note, posts, use, onUse, onDelete }) {
   const [open, setOpen] = useState(false);
+  const blocks = useComposed(open ? one.issue.blocks : NONE);
   const name = one.issue.subject || headingOf(one.issue) || "Without a heading";
   const button = "min-h-[44px] hover:underline underline-offset-4";
   return (
@@ -125,7 +129,7 @@ function Kept({ one, note, posts, use, onUse, onDelete }) {
           <button onClick={onDelete} aria-label={`Delete ${name}`} className={`${button} text-[#c5221f] dark:text-[#ff6b63]`}>Delete</button>
         </span>
       </div>
-      {open && <iframe title={name} sandbox="allow-popups" srcDoc={readable(one, posts)} className="mt-3 w-full h-[70vh] border border-apple-border" />}
+      {open && <iframe title={name} sandbox="allow-popups" srcDoc={readable({ ...one, issue: { ...one.issue, blocks } }, posts)} className="mt-3 w-full h-[70vh] border border-apple-border" />}
     </li>
   );
 }
@@ -249,11 +253,13 @@ export default function Office() {
 
   const usual = (issue && headingOf(issue)) || "My latest news";
   // Without a subject or a line beside it, the newsletter's own first words are used.
+  const looks = useComposed(issue?.blocks || NONE);
+  const drawn = JSON.stringify(looks.map((block) => block.drawn?.slice(-60)));
   const ready = useMemo(() => {
     if (!issue) return null;
     const first = plainWords(issue.blocks.find(({ type }) => type === "text")?.words);
-    return { ...issue, subject: issue.subject.trim() || usual, preview: issue.preview.trim() || first.slice(0, 150) };
-  }, [issue, usual]);
+    return { ...issue, blocks: looks, subject: issue.subject.trim() || usual, preview: issue.preview.trim() || first.slice(0, 150) };
+  }, [issue, usual, drawn]);
   const problems = useMemo(() => (view === "send" && office ? problemsIn(ready, office.posts) : []), [view, ready, office]);
   // Posts in it that nobody can open yet.
   const waiting = useMemo(() => {

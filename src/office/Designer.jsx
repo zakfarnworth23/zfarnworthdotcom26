@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, GripVertical, Plus } from "lucide-react";
 import { officeRow, PHONE } from "../../build/email.js";
 import { around, blockRow, endRow, NAME, safeLink, THEMES, topRow } from "../../build/issue.js";
 import { copyOf, KINDS, kindOf, newBlock, STARTS } from "./blocks.js";
+import { useComposed } from "./compose.js";
 import Gallery from "./Gallery.jsx";
 import { months } from "./months.js";
 import { readPicture } from "./pictures.js";
@@ -168,6 +169,8 @@ export default function Designer({ issue, posts, last, fix, onChange, onBegin })
   const gallery = useRef(null);
   const year = useMemo(() => months(posts), [posts]);
   const block = issue.blocks.find(({ id }) => id === chosen);
+  // As they look, with the words on any pictures.
+  const looks = useComposed(issue.blocks);
   const fresh = (type, more) => newBlock(type, { blocks: now.current.blocks, posts }, { ...(DARK[now.current.theme] && { ground: "deep" }), ...more });
 
   const set = (blocks, name) => onChange({ ...now.current, blocks }, name);
@@ -305,7 +308,7 @@ export default function Designer({ issue, posts, last, fix, onChange, onBegin })
               <React.Fragment key={one.id}>
                 {at === index && <Landing />}
                 <div data-block={one.id} onPointerDown={() => setChosen(one.id)} onFocus={() => setChosen(one.id)} className={`group relative ${drag?.id === one.id ? "opacity-35" : ""}`}>
-                  <Drawn block={one} posts={posts} theme={issue.theme} {...around(issue.blocks, index)} onWords={words} />
+                  <Drawn block={looks[index]} posts={posts} theme={issue.theme} {...around(issue.blocks, index)} onWords={words} />
                   <div aria-hidden="true" className={`absolute inset-x-1 inset-y-0 rounded-md border-2 pointer-events-none ${one.id === chosen ? "border-[#0066cc] shadow-[0_0_0_1px_#fff]" : "border-transparent group-hover:border-[#0066cc]/30"}`} />
                   <button type="button" onPointerDown={(event) => { event.stopPropagation(); setChosen(one.id); grab(event, { id: one.id }); }} aria-label={`Move ${kindOf(one).name.toLowerCase()}, ${index + 1} of ${issue.blocks.length}. Use the up and down arrow keys.`} className={`hidden lg:grid absolute -left-9 top-2 w-7 h-10 place-items-center rounded-lg bg-[#0066cc] text-white touch-none cursor-grab focus-visible:opacity-100 ${one.id === chosen ? "" : "opacity-0 group-hover:opacity-100"}`}><GripVertical className="w-[18px] h-[18px]" /></button>
                   {one.id === chosen && !drag && <Tools block={one} onCopy={copy} onDelete={remove} onLinked={(id, next) => change(id, { words: next })} />}

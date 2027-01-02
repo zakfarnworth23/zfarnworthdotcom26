@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import Fitted, { isFitted } from "./Fitted.jsx";
 import TheOffice from "./TheOffice.jsx";
 import posts, { categories } from "virtual:posts";
 import AboutView, { chosenPosts } from "../components/AboutView.jsx";
@@ -36,10 +37,16 @@ const welcomeNote = (welcome) =>
     ended: "Its time has passed, so visitors don't see it now.",
   })[welcomeStatus(welcome)];
 
-/** The page the Storyblok editor shows. It redraws as you edit. */
+/** The page the Storyblok editor shows. */
 export default function Preview() {
+  return window.self === window.top || isFitted() ? <Page /> : <Fitted />;
+}
+
+/** The page itself. It redraws as you edit. */
+function Page() {
   const [story, setStory] = useState(null);
   const [photos, setPhotos] = useState({});
+  const [author, setAuthor] = useState(null);
   const [message, setMessage] = useState("Loading…");
 
   useEffect(() => {
@@ -48,6 +55,7 @@ export default function Preview() {
       .then((data) => {
         if (!data.story) return setMessage(data.error);
         setPhotos(data.photos || {});
+        setAuthor(data.author);
         setStory(data.story);
       })
       .catch(() => setMessage("This page only works on the Vercel site"));
@@ -57,7 +65,7 @@ export default function Preview() {
     const script = document.createElement("script");
     script.src = "https://app.storyblok.com/f/storyblok-v2-latest.js";
     script.onload = () => {
-      const bridge = new window.StoryblokBridge();
+      const bridge = new window.StoryblokBridge({ customParent: window.location.origin });
       bridge.on("input", (event) => setStory(event.story));
       bridge.on(["published", "change"], () => window.location.reload());
     };
@@ -179,7 +187,7 @@ export default function Preview() {
   return (
     <Layout page="projects">
       {story?.content?.component === "post" ? (
-        <PostView story={shown} preview series={series} />
+        <PostView story={shown} preview series={series} author={author} />
       ) : (
         <main className="min-h-[70vh] grid place-items-center px-6 text-center text-[21px] text-apple-subtext">
           {story ? "Choose a post to preview it here" : message}
