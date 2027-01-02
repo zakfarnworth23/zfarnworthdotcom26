@@ -2,8 +2,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { EDGES, panelLook, Prompt } from "./Features.jsx";
 import { editable } from "../storyblok.js";
 
-const TIME = 1900;
-
 /** "£1,200 a year" as its parts, or null if there is no number in it. */
 function read(text) {
   const [, front, digits, back] = String(text || "").match(/^([^\d]*)(\d[\d,]*(?:\.\d+)?)([\s\S]*)$/) || [];
@@ -13,46 +11,93 @@ function read(text) {
 const write = ({ front, back, commas, places }, value) =>
   front + value.toLocaleString("en-GB", { useGrouping: commas, minimumFractionDigits: places, maximumFractionDigits: places }) + back;
 
-/** A number that counts up, or down, from what it was `before` once it is on screen. */
-function Counting({ text, before, still }) {
+// Whether something has come on screen yet. True from the start for anyone who has
+// animations switched off.
+function useSeen(ref) {
+  const [seen, setSeen] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useEffect(() => {
+    if (seen) return;
+    const watch = new IntersectionObserver(([entry]) => entry.isIntersecting && setSeen(true), { rootMargin: "0px 0px -15% 0px" });
+    watch.observe(ref.current);
+    return () => watch.disconnect();
+  }, [seen]);
+  return seen;
+}
+
+/** Counts up, or down, from what it was `before`. */
+function Count({ text, before, delay }) {
   const ref = useRef(null);
+  const seen = useSeen(ref);
   const end = read(text);
   const start = read(before)?.value ?? 0;
-  const [now, setNow] = useState(null);
+  const [done, setDone] = useState(() => (seen || !end ? 1 : 0));
   useEffect(() => {
-    if (!end || still || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setNow(null);
-    setNow(start);
+    if (!seen || done) return;
     let frame;
-    const watch = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        watch.disconnect();
-        let began;
-        const step = (time) => {
-          began ??= time;
-          const done = Math.min(1, (time - began) / TIME);
-          // Quick to begin with, then settling.
-          setNow(done < 1 ? start + (end.value - start) * (1 - (1 - done) ** 4) : null);
-          if (done < 1) frame = requestAnimationFrame(step);
-        };
-        frame = requestAnimationFrame(step);
-      },
-      { rootMargin: "0px 0px -15% 0px" }
-    );
-    watch.observe(ref.current);
-    return () => {
-      watch.disconnect();
-      cancelAnimationFrame(frame);
+    let began;
+    const step = (time) => {
+      began ??= time + delay;
+      const part = Math.max(0, Math.min(1, (time - began) / 1900));
+      // Quick to begin with, then settling.
+      setDone(1 - (1 - part) ** 4);
+      if (part < 1) frame = requestAnimationFrame(step);
     };
-  }, [text, before, still]);
-  // The finished number holds the space, and is the one read out. Digits have a
-  // little room before them, which the margin takes off to line them up.
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [seen]);
+  const moving = end && done < 1;
+  // The finished number holds the space, and is the one read out.
   return (
-    <span ref={ref} className="relative inline-block -ml-[0.05em] tabular-nums">
-      <span className={now === null ? "" : "opacity-0"}>{text}</span>
-      {now !== null && <span aria-hidden="true" className="absolute inset-0 whitespace-nowrap">{write(end, now)}</span>}
+    <span ref={ref} className="relative inline-block">
+      <span className={moving ? "opacity-0" : ""}>{text}</span>
+      {moving && <span aria-hidden="true" className="absolute inset-0 whitespace-nowrap">{write(end, start + (end.value - start) * done)}</span>}
     </span>
   );
+}
+
+/** Each digit rolls round to its place, or rises into it. The motion is in src/index.css. */
+function Digits({ text, roll, delay }) {
+  const ref = useRef(null);
+  const seen = useSeen(ref);
+  return (
+    <span ref={ref} className={`number-digits relative inline-block whitespace-nowrap ${seen ? "is-seen" : ""}`}>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true">
+        {[...text].map((letter, i) => {
+          const turns = roll && /\d/.test(letter) ? [...Array(11 + Number(letter)).keys()] : null;
+          return (
+            <span key={i} className={`number-slot ${/[,;]/.test(letter) ? "has-tail" : ""} ${turns ? "is-rolling" : ""}`} style={{ "--wait": `${delay + i * 90}ms`, "--time": `${roll ? 1500 + i * 130 : 800}ms`, "--turns": turns?.length - 1 || 0 }}>
+              <span className={turns ? "invisible" : "number-rise"}>{letter === " " ? "\u00a0" : letter}</span>
+              {turns && <span className="number-strip">{turns.map((turn) => <span key={turn}>{turn % 10}</span>)}</span>}
+            </span>
+          );
+        })}
+      </span>
+    </span>
+  );
+}
+
+/** Sharpens from a blur. */
+function Focus({ text, delay }) {
+  const ref = useRef(null);
+  const seen = useSeen(ref);
+  return <span ref={ref} style={{ transitionDelay: `${delay}ms` }} className={`number-focus inline-block ${seen ? "is-seen" : ""}`}>{text}</span>;
+}
+
+// Each way a number can arrive, as chosen in Storyblok.
+const WAYS = {
+  count: Count,
+  roll: (props) => <Digits {...props} roll />,
+  rise: Digits,
+  focus: Focus,
+  none: ({ text }) => text,
+};
+
+// Digits have a little room before them, which the margin takes off to line them up
+// with the words.
+function Figure({ item, way, at = 0 }) {
+  const Way = WAYS[way] || Count;
+  return <span className="inline-block -ml-[0.05em] tabular-nums"><Way text={item.value.trim()} before={item.before} delay={at * 140} /></span>;
 }
 
 const Was = ({ children, className }) => (children ? <span className={`block font-normal ${className}`}>Was {children}</span> : null);
@@ -63,15 +108,17 @@ export default function Numbers({ blok }) {
   if (!items.length) return <Prompt blok={blok}>Add your first number</Prompt>;
   const panel = panelLook(blok.colour || "navy", blok.own_colour);
   const [lead, ...others] = items;
-  const still = Boolean(blok._editable);
+  const way = blok.animation || "count";
+  const longest = Math.max(3, ...others.map(({ value }) => value.trim().length));
   const columns = { 1: "", 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "sm:grid-cols-2 lg:grid-cols-4" }[others.length] || "sm:grid-cols-2 lg:grid-cols-3";
   return (
-    <section aria-label={blok.heading || "In numbers"} style={panel.style} className={`${EDGES} px-5 sm:px-10 lg:px-[60px] pt-10 sm:pt-14 lg:pt-16 pb-9 sm:pb-12 lg:pb-14 ${panel.className || ""}`}>
+    // In the editor, choosing another animation plays it.
+    <section key={way} aria-label={blok.heading || "In numbers"} style={panel.style} className={`${EDGES} px-5 sm:px-10 lg:px-[60px] pt-10 sm:pt-14 lg:pt-16 pb-9 sm:pb-12 lg:pb-14 ${panel.className || ""}`}>
       {blok.heading && <h2 className="text-[23px] sm:text-[27px] leading-[1.2] font-semibold tracking-[-0.022em] text-balance">{blok.heading}</h2>}
       <div className={`numbers-lead ${blok.heading ? "mt-5 sm:mt-6" : ""}`} {...editable(lead)}>
         {/* As big as fits on one line. */}
         <p className="font-semibold leading-[0.92] tracking-[-0.06em] whitespace-nowrap" style={{ fontSize: `min(${Math.round(150 / Math.max(3, lead.value.trim().length))}cqi, clamp(7rem, 22cqi, 17rem))` }}>
-          <Counting text={lead.value.trim()} before={lead.before} still={still} />
+          <Figure item={lead} way={way} />
         </p>
         {(lead.label || lead.before) && (
           <p className="mt-4 sm:mt-6 max-w-[640px] text-[23px] sm:text-[30px] leading-[1.2] font-medium tracking-[-0.022em] text-balance break-words">
@@ -82,9 +129,9 @@ export default function Numbers({ blok }) {
       </div>
       {others.length > 0 && (
         <ul className={`mt-10 sm:mt-14 grid gap-x-8 lg:gap-x-12 gap-y-7 sm:gap-y-10 ${columns}`}>
-          {others.map((item) => (
-            <li key={item._uid} className="relative pt-5 sm:pt-6 before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-current before:opacity-30" {...editable(item)}>
-              <p className="text-[52px] sm:text-[56px] lg:text-[72px] leading-none font-semibold tracking-[-0.05em] break-words"><Counting text={item.value.trim()} before={item.before} still={still} /></p>
+          {others.map((item, i) => (
+            <li key={item._uid} className="numbers-other relative pt-5 sm:pt-6 before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-current before:opacity-30" {...editable(item)}>
+              <p className="leading-none font-semibold tracking-[-0.05em] whitespace-nowrap" style={{ fontSize: `min(${Math.round(160 / longest)}cqi, clamp(3.25rem, 5.6vw, 4.5rem))` }}><Figure item={item} way={way} at={i + 1} /></p>
               {(item.label || item.before) && (
                 <p className="mt-2.5 sm:mt-3 text-[17px] sm:text-[19px] leading-[1.35] break-words">
                   {item.label}

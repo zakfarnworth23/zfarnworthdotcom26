@@ -156,6 +156,19 @@ const postBlocks = [
     items: { type: 'bloks', display_name: 'Numbers', restrict_components: true, component_whitelist: ['number'], description: 'The first one shows enormous, and the others in a row below. Four or five in all look best. Drag to reorder' },
     colour: { type: 'option', display_name: 'Colour of the panel', default_value: 'navy', exclude_empty_option: true, options: colours },
     own_colour: ownColour('colour'),
+    animation: {
+      type: 'option',
+      description: 'Plays once, when people scroll to it. It also plays here when you change it',
+      default_value: 'count',
+      exclude_empty_option: true,
+      options: [
+        { name: 'Count up', value: 'count' },
+        { name: 'Roll like a counter', value: 'roll' },
+        { name: 'Rise into place', value: 'rise' },
+        { name: 'Come into focus', value: 'focus' },
+        { name: 'None', value: 'none' },
+      ],
+    },
   }),
   block('questions', 'Questions', {
     heading: { type: 'text', description: 'Shows "Good question." if left empty' },
@@ -234,9 +247,9 @@ const step = block('step', 'Step', {
 });
 
 const number = block('number', 'Number', {
-  value: { type: 'text', required: true, display_name: 'Number', description: 'Such as 14,200 or £50 or 99%. Keep it short. It counts up when people scroll to it' },
+  value: { type: 'text', required: true, display_name: 'Number', description: 'Such as 14,200 or £50 or 99%. Keep it short' },
   label: { type: 'text', display_name: 'What it is', description: 'Such as "lines of code"' },
-  before: { type: 'text', display_name: 'What it was before', description: 'Optional, such as 832. It counts from there, and shows "Was 832"' },
+  before: { type: 'text', display_name: 'What it was before', description: 'Optional, such as 832. Shows "Was 832", and Count up starts from there' },
 });
 
 const question = block('question', 'Question', {
