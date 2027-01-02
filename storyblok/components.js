@@ -389,7 +389,7 @@ const aboutPage = {
     },
     author_photo: { ...image, display_name: 'Your photo for posts', description: 'Shows small and round, so a close-up of your face works best. Change it here and every post follows' },
     author_name: { type: 'text', display_name: 'Your name for posts', description: 'Shows "Zak Farnworth" if left empty' },
-    author_line: { type: 'text', display_name: 'A line under your name', description: 'Optional, such as "Workplace Engineer at Capgemini"' },
+    author_line: { type: 'text', display_name: 'A line under your name', description: 'Optional, such as "Office of Zak Farnworth"' },
   }),
 };
 
