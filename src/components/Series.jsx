@@ -13,8 +13,8 @@ export const SeriesStrip = ({ name, parts, at }) => (
   </p>
 );
 
-/** Under a post: every part of its series, and a way on to the next. */
-export function SeriesParts({ name, parts, at }) {
+/** Under a post: every part of its series, and a way on to the next unless `brief`. */
+export function SeriesParts({ name, parts, at, brief }) {
   const next = parts[at + 1];
   const soon = next && comingSoon(next.opens);
   return (
@@ -39,7 +39,7 @@ export function SeriesParts({ name, parts, at }) {
           );
         })}
       </ol>
-      {next && (
+      {next && !brief && (
         <a href={next.href} className="group mt-8 sm:mt-10 flex items-center justify-between gap-6 px-5 sm:px-8 py-6 sm:py-8 text-white bg-[#0a3d8f] hover:bg-[#0c4bb0] transition-colors">
           <span className="min-w-0">
             <span className="block text-[14px] sm:text-[15px] text-[#cfe0fb]">{soon ? "Coming soon" : "Next"}, part {at + 2}</span>

@@ -66,7 +66,7 @@ function useHeadings(area, body) {
   const [now, setNow] = useState(null);
   useEffect(() => {
     const used = new Set();
-    const found = [...area.current.querySelectorAll("h2")].filter((heading) => heading.textContent.trim() && !heading.closest('.post-aside, nav, [data-block="in_short"], [data-block="photo_card"]'));
+    const found = [...area.current.querySelectorAll("h2")].filter((heading) => heading.textContent.trim() && !heading.closest('.post-aside, nav, [data-block="in_short"], [data-block="photo_card"], [data-block="next_time"]'));
     setHeadings(
       found.map((heading) => {
         const words = heading.textContent.trim();

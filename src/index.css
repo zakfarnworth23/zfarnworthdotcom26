@@ -568,8 +568,8 @@ body.menu-edges {
 }
 
 /* The bigger blocks (src/components/Features.jsx) get more room around them. */
-.post-blocks > * + :is([data-block="in_short"], [data-block="compare"], [data-block="steps"], [data-block="questions"], [data-block="numbers"]),
-.post-blocks > :is([data-block="in_short"], [data-block="compare"], [data-block="steps"], [data-block="questions"], [data-block="numbers"]) + * {
+.post-blocks > * + :is([data-block="in_short"], [data-block="compare"], [data-block="steps"], [data-block="questions"], [data-block="numbers"], [data-block="next_time"]),
+.post-blocks > :is([data-block="in_short"], [data-block="compare"], [data-block="steps"], [data-block="questions"], [data-block="numbers"], [data-block="next_time"]) + * {
   @apply mt-12 sm:mt-16;
 }
 
