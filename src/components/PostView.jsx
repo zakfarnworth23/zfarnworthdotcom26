@@ -10,8 +10,8 @@ import posts, { categories, seriesNames } from "virtual:posts";
 import { partsOf, placeOf, together } from "../series.js";
 import { editable, expiresAt, formatDate, goLiveAt, opensAt, postType, readLink } from "../storyblok.js";
 
-function sharePlaces(title) {
-  const url = encodeURIComponent(window.location.origin + window.location.pathname);
+function sharePlaces(title, path) {
+  const url = encodeURIComponent(window.location.origin + path);
   return [
     ["LinkedIn", Linkedin, `https://www.linkedin.com/sharing/share-offsite/?url=${url}`],
     ["Facebook", Facebook, `https://www.facebook.com/sharer/sharer.php?u=${url}`],
@@ -19,8 +19,8 @@ function sharePlaces(title) {
   ];
 }
 
-function Share({ title }) {
-  const places = sharePlaces(title);
+function Share({ title, path }) {
+  const places = sharePlaces(title, path);
   return (
     <div className={`${COLUMN} mt-10 sm:mt-12 flex items-center gap-1 text-[17px]`}>
       <span className="mr-2">Share this article:</span>
@@ -51,11 +51,11 @@ function related(href, type, category, series) {
 }
 
 // The same, in the slim column.
-const ShareBeside = ({ title }) => (
+const ShareBeside = ({ title, path }) => (
   <div>
     <p className="text-[15px] font-semibold">Share</p>
     <p className="mt-1 flex flex-wrap gap-x-4 text-[15px]">
-      {sharePlaces(title).map(([name, , href]) => (
+      {sharePlaces(title, path).map(([name, , href]) => (
         <a key={name} href={href} {...(href.startsWith("http") && { target: "_blank", rel: "noreferrer" })} aria-label={`Share by ${name}`} className="min-h-[32px] inline-flex items-center capitalize text-apple-blue hover:underline underline-offset-4">{name}</a>
       ))}
     </p>
@@ -67,9 +67,9 @@ const ruled = "pb-4 border-b border-apple-text/40 font-semibold tracking-[-0.025
 /**
  * A whole post: title, date, summary, cover picture, design blocks, then share
  * links and related posts. The Storyblok editor shows it with `preview`, and with
- * `series` as { name, parts }, drafts included.
+ * `series` as { name, parts } and `author` as the About page, drafts included.
  */
-export default function PostView({ story, preview = false, series = null }) {
+export default function PostView({ story, preview = false, series = null, author }) {
   const { content } = story;
   const type = postType(story);
   const link = readLink(content.link);
@@ -89,7 +89,7 @@ export default function PostView({ story, preview = false, series = null }) {
   const [peeked, setPeeked] = useState(false);
   const counting = !arrived && !peeked;
   const mine = preview || window.__content;
-  const date = content.date || story.date || goLive?.toISOString() || story.first_published_at;
+  const date = content.date || story.date || goLive?.toISOString() || story.first_published_at || (preview ? story.created_at : undefined);
   const category = categories[content.category];
   const title = content.title || story.name;
   const side = hasSide(content);
@@ -140,7 +140,7 @@ export default function PostView({ story, preview = false, series = null }) {
                 {content.summary}
               </p>
             )}
-            <div className={side ? "" : COLUMN}><Byline className="mt-6 sm:mt-7" /></div>
+            <div className={side ? "" : COLUMN}><Byline saved={author} className="mt-6 sm:mt-7" /></div>
           </header>
 
           {counting && (
@@ -168,7 +168,7 @@ export default function PostView({ story, preview = false, series = null }) {
           {!counting && content.body?.length > 0 && (side ? (
             <SideBlocks body={body} facts={facts}>
               {seriesName && <p className="text-[15px] leading-[1.5] text-apple-subtext"><span className="block font-semibold text-apple-text">{seriesName}</span>Part {at + 1}{parts.length > 1 && ` of ${parts.length}`}</p>}
-              {!preview && <ShareBeside title={title} />}
+              <ShareBeside title={title} path={href} />
             </SideBlocks>
           ) : (
             <div className="post-blocks mt-8 sm:mt-10">
@@ -183,7 +183,7 @@ export default function PostView({ story, preview = false, series = null }) {
           )}
         </article>
 
-        {!preview && <div className={side ? "post-side-end" : ""}><Share title={title} /></div>}
+        <div className={side ? "post-side-end" : ""}><Share title={title} path={href} /></div>
 
         {parts.length > 1 && <SeriesParts name={seriesName} parts={parts} at={at} />}
 
