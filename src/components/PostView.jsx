@@ -160,7 +160,7 @@ export default function PostView({ story, preview = false, series = null }) {
           )}
 
           {!counting && facts.length > 0 && (
-            <div className={`${COLUMN} mt-8 sm:mt-10 ${side ? "lg:hidden" : ""}`}><Facts facts={facts} /></div>
+            <div className={`${COLUMN} mt-8 sm:mt-10 ${side ? "lg:hidden" : ""}`}><Facts facts={facts} className="py-5 border-y border-apple-border" /></div>
           )}
 
           {!counting && content.body?.length > 0 && (side ? (

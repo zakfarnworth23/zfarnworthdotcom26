@@ -24,12 +24,12 @@ const title = "text-[15px] font-semibold";
 
 export const Facts = ({ facts, className = "" }) => (
   <section aria-label="At a glance" className={className}>
-    <h2 className={title}>At a glance</h2>
-    <dl className="mt-2.5 border-t border-apple-text">
+    <h2 className="sr-only">At a glance</h2>
+    <dl className="space-y-4 text-[17px] lg:text-[15px] leading-[1.5]">
       {facts.map(([name, fact], i) => (
-        <div key={i} className="py-3 border-b border-apple-border">
-          {name && <dt className="text-[12px] font-semibold tracking-[0.12em] uppercase text-apple-subtext">{name}</dt>}
-          <dd className="mt-0.5 text-[16px] leading-[1.45] break-words">{fact}</dd>
+        <div key={i}>
+          {name && <dt className="font-semibold">{name}</dt>}
+          <dd className="text-apple-subtext break-words">{fact}</dd>
         </div>
       ))}
     </dl>
