@@ -589,9 +589,66 @@ body.menu-edges {
   @apply mt-14 sm:mt-20;
 }
 
-/* The biggest number is sized by the panel it is in (src/components/Numbers.jsx). */
-.numbers-lead {
+/* Numbers are as big as the space they have allows (src/components/Numbers.jsx). */
+.numbers-lead,
+.numbers-other {
   container-type: inline-size;
+}
+
+/* A digit's own space, which hides it above and below. */
+.number-slot {
+  position: relative;
+  display: inline-block;
+  line-height: 1;
+  clip-path: inset(0 -0.15em);
+}
+.number-slot.has-tail {
+  clip-path: inset(0 -0.15em -0.2em);
+}
+.number-slot.is-rolling {
+  /* The fade stops at the edge of the slot, and digits are a little wider than it. */
+  padding-right: 0.15em;
+  margin-right: -0.15em;
+  mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+}
+.number-strip {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transition: transform var(--time) cubic-bezier(0.16, 1, 0.3, 1) var(--wait);
+}
+.number-strip > span {
+  display: block;
+  height: 1em;
+}
+.number-rise {
+  display: inline-block;
+  transform: translateY(1.2em);
+  transition: transform var(--time) cubic-bezier(0.16, 1, 0.3, 1) var(--wait);
+}
+.is-seen .number-strip {
+  transform: translateY(calc(var(--turns) * -1em));
+}
+.is-seen .number-rise {
+  transform: none;
+}
+.number-focus {
+  opacity: 0;
+  filter: blur(0.16em);
+  transform: scale(1.06);
+  transform-origin: 0 60%;
+  transition: opacity 1s ease-out, filter 1.3s ease-out, transform 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.number-focus.is-seen {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .number-strip,
+  .number-rise,
+  .number-focus {
+    transition: none;
+  }
 }
 
 /* The layout with a slim column on the left (src/components/SideLayout.jsx). */
