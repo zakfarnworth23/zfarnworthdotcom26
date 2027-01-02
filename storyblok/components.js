@@ -151,6 +151,12 @@ const postBlocks = [
     heading: { type: 'text', description: 'Optional, such as "How we built it."' },
     items: { type: 'bloks', display_name: 'Steps', restrict_components: true, component_whitelist: ['step'], description: 'Drag to reorder. They number themselves' },
   }),
+  block('numbers', 'Numbers', {
+    heading: { type: 'text', description: 'Optional, such as "Ten days of work."' },
+    items: { type: 'bloks', display_name: 'Numbers', restrict_components: true, component_whitelist: ['number'], description: 'The first one shows enormous, and the others in a row below. Four or five in all look best. Drag to reorder' },
+    colour: { type: 'option', display_name: 'Colour of the panel', default_value: 'navy', exclude_empty_option: true, options: colours },
+    own_colour: ownColour('colour'),
+  }),
   block('questions', 'Questions', {
     heading: { type: 'text', description: 'Shows "Good question." if left empty' },
     text: { type: 'text', description: 'Optional. A line under the heading' },
@@ -225,6 +231,12 @@ const step = block('step', 'Step', {
   title: { type: 'text' },
   text: { type: 'textarea' },
   image: { ...image, display_name: 'Picture', description: 'Optional. Shows beside the steps while this one is open' },
+});
+
+const number = block('number', 'Number', {
+  value: { type: 'text', required: true, display_name: 'Number', description: 'Such as 14,200 or £50 or 99%. Keep it short. It counts up when people scroll to it' },
+  label: { type: 'text', display_name: 'What it is', description: 'Such as "lines of code"' },
+  before: { type: 'text', display_name: 'What it was before', description: 'Optional, such as 832. It counts from there, and shows "Was 832"' },
 });
 
 const question = block('question', 'Question', {
@@ -542,4 +554,4 @@ const newsPage = {
   }),
 };
 
-export const components = [button, step, question, ...postBlocks, postRow, post, webPage, heroSlide, homeHero, aboutPage, newsSection, newsPage, welcomeScreen];
+export const components = [button, step, number, question, ...postBlocks, postRow, post, webPage, heroSlide, homeHero, aboutPage, newsSection, newsPage, welcomeScreen];

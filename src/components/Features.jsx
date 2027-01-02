@@ -8,7 +8,7 @@ import { editable, imageProps, linkUrl } from "../storyblok.js";
 
 // The bigger design blocks. They take the whole width of the page on a laptop,
 // and some reach the edges of the screen on a phone.
-const EDGES = "-mx-4 sm:mx-auto max-w-[1552px]";
+export const EDGES = "-mx-4 sm:mx-auto max-w-[1552px]";
 const big = "text-[34px] lg:text-[clamp(2.5rem,4vw,3.5rem)] leading-[1.06] font-semibold tracking-[-0.035em] text-balance";
 
 const lines = (text) => (text || "").split("\n").map((line) => line.trim()).filter(Boolean);
@@ -17,7 +17,7 @@ const lines = (text) => (text || "").split("\n").map((line) => line.trim()).filt
 const shapeOf = ({ width, height }, tallest, thinnest) => (width > 0 ? Math.min(thinnest, Math.max(tallest, width / height)) : 16 / 9);
 
 // Only the Storyblok editor marks blocks `_editable`.
-const Prompt = ({ blok, children }) =>
+export const Prompt = ({ blok, children }) =>
   blok._editable ? <p className={`${WIDE} py-12 px-6 text-center bg-apple-bg text-apple-subtext`}>{children}</p> : null;
 
 export const InShort = ({ blok }) => {
@@ -208,7 +208,7 @@ export const Questions = ({ blok }) => {
 
 // The light grey panel goes dark with the rest of the page in dark mode.
 const DIM = "bg-[#ececf0] text-[#1d1d1f] dark:bg-[#1d1d1f] dark:text-white";
-function panelLook(name, own) {
+export function panelLook(name, own) {
   const colour = chosen(name, own) || COLOURS.navy;
   return name === "grey" ? { colour, className: DIM } : { colour, style: { background: colour, color: inkOn(colour) } };
 }

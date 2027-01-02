@@ -206,7 +206,7 @@ const searchWords = ({ content }) =>
     : [{ text: content.facts }, ...(content.body || [])]
         // Steps and questions have their own words inside.
         .flatMap((block) => [block, ...(Array.isArray(block.items) ? block.items : [])])
-        .flatMap(({ text, content: rich, heading, caption, title, items, by, label, note, points, question, answer }) => [text, rich, heading, caption, title, items, by, label, note, points, question, answer])
+        .flatMap(({ text, content: rich, heading, caption, title, items, by, label, note, points, question, answer, value }) => [value, text, rich, heading, caption, title, items, by, label, note, points, question, answer])
         .map((part) => (typeof part === 'string' ? part : part?.type ? wordsIn(part) : ''))
         .join(' ').replace(/\s+/g, ' ').trim();
 
