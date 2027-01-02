@@ -189,9 +189,10 @@ export default function PostView({ story, preview = false, series = null, profil
           )}
         </article>
 
-        <div className={side ? "post-side-end" : ""}><Share title={title} path={href} /></div>
+        {/* Next time has its own way on to the next part. */}
+        {parts.length > 1 && <div className={side ? "post-side-end" : ""}><SeriesParts name={seriesName} parts={parts} at={at} brief={!counting && has("next_time")} /></div>}
 
-        {parts.length > 1 && <SeriesParts name={seriesName} parts={parts} at={at} brief={Boolean(next) && !counting && has("next_time")} />}
+        <div className={side ? "post-side-end" : ""}><Share title={title} path={href} /></div>
 
         {more.length > 0 && (
           <section className={`${WIDE} mt-14 sm:mt-20`}>
