@@ -46,7 +46,7 @@ export default function Preview() {
 function Page() {
   const [story, setStory] = useState(null);
   const [photos, setPhotos] = useState({});
-  const [author, setAuthor] = useState(null);
+  const [profiles, setProfiles] = useState({});
   const [message, setMessage] = useState("Loading…");
 
   useEffect(() => {
@@ -55,7 +55,7 @@ function Page() {
       .then((data) => {
         if (!data.story) return setMessage(data.error);
         setPhotos(data.photos || {});
-        setAuthor(data.author);
+        setProfiles(data.profiles || {});
         setStory(data.story);
       })
       .catch(() => setMessage("This page only works on the Vercel site"));
@@ -187,7 +187,7 @@ function Page() {
   return (
     <Layout page="projects">
       {story?.content?.component === "post" ? (
-        <PostView story={shown} preview series={series} author={author} />
+        <PostView story={shown} preview series={series} profiles={profiles} />
       ) : (
         <main className="min-h-[70vh] grid place-items-center px-6 text-center text-[21px] text-apple-subtext">
           {story ? "Choose a post to preview it here" : message}

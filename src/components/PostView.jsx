@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ChevronRight, Facebook, Linkedin, Mail } from "lucide-react";
 import Blocks, { COLUMN, Cover, LinkedPost, WIDE } from "./Blocks.jsx";
+import { authorOf } from "../author.js";
 import Byline from "./Byline.jsx";
 import Countdown, { ukTime, useArrived } from "./Countdown.jsx";
 import PostCards from "./PostCards.jsx";
@@ -67,9 +68,9 @@ const ruled = "pb-4 border-b border-apple-text/40 font-semibold tracking-[-0.025
 /**
  * A whole post: title, date, summary, cover picture, design blocks, then share
  * links and related posts. The Storyblok editor shows it with `preview`, and with
- * `series` as { name, parts } and `author` as the About page, drafts included.
+ * `series` as { name, parts } (drafts included) and the `profiles` there are.
  */
-export default function PostView({ story, preview = false, series = null, author }) {
+export default function PostView({ story, preview = false, series = null, profiles }) {
   const { content } = story;
   const type = postType(story);
   const link = readLink(content.link);
@@ -140,7 +141,7 @@ export default function PostView({ story, preview = false, series = null, author
                 {content.summary}
               </p>
             )}
-            <div className={side ? "" : COLUMN}><Byline saved={author} className="mt-6 sm:mt-7" /></div>
+            <div className={side ? "" : COLUMN}><Byline author={preview ? authorOf(content, profiles) : story.author} className="mt-6 sm:mt-7" /></div>
           </header>
 
           {counting && (

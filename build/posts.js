@@ -1,6 +1,7 @@
 // Build step for Projects & News: fetches posts from Storyblok, gives the
 // pages a list of them, and writes one HTML file per post so each has its own
 // address, title and link preview.
+import { authorOf } from '../src/author.js';
 import { expandLink, linkPreview } from './link-preview.js';
 import { askStoryblok } from './storyblok-api.js';
 import { SITE } from './site.js';
@@ -60,14 +61,15 @@ export async function loadPosts({ drafts = false } = {}) {
   const token = process.env.STORYBLOK_TOKEN;
   // Without a token the site still builds, just with no Projects section.
   const version = drafts ? 'draft' : 'published';
-  const [stories, categories, seriesNames, live] = token
+  const [stories, categories, seriesNames, profiles, live] = token
     ? await Promise.all([
         fetchStories(token, version),
         fetchNames(token, 'categories'),
         fetchNames(token, 'series'),
+        fetchNames(token, 'profiles'),
         drafts ? fetchStories(token, 'published') : [],
       ])
-    : [[], {}, {}, []];
+    : [[], {}, {}, {}, []];
   const hero = settings(stories, 'home-hero', 'home_hero');
   const about = settings(stories, 'about-page', 'about_page');
   const newsPage = settings(stories, 'news-page', 'news_page');
@@ -111,6 +113,7 @@ export async function loadPosts({ drafts = false } = {}) {
         preview: look ? await linkPreview(link) : null,
         category: categories[content.category] || null,
         series: seriesNames[content.series] || null,
+        author: authorOf(content, profiles),
         status: drafts ? statusOf(story, live, now) : undefined,
       };
     })
@@ -288,7 +291,7 @@ function postHtml(template, story) {
   const { name, full_slug } = story;
   // The page shows the same headline and summary as its card.
   const content = { ...story.content, title, summary };
-  const data = JSON.stringify({ name, full_slug, content, date: dateOf(story) }).replace(/</g, '\\u003c');
+  const data = JSON.stringify({ name, full_slug, content, date: dateOf(story), author: story.author }).replace(/</g, '\\u003c');
   return template
     .replace(/<title>.*?<\/title>/, () => meta.join('\n    '))
     .replace('</body>', () => `  <script type="application/json" id="story">${data}</script>\n  </body>`);
@@ -310,7 +313,7 @@ export function siteContent({ posts, categories, seriesNames, hero, about, newsP
       posts.map((story) => {
         const { title, summary, status } = summarise(story);
         const { name, full_slug, content } = story;
-        return [`/${full_slug}`, { name, full_slug, status, content: { ...content, title, summary }, date: dateOf(story) }];
+        return [`/${full_slug}`, { name, full_slug, status, content: { ...content, title, summary }, date: dateOf(story), author: story.author }];
       })
     ),
   };

@@ -606,6 +606,13 @@ body.menu-edges {
     overscroll-behavior: contain;
     scrollbar-width: none;
   }
+  .post-spare {
+    transition: opacity 0.25s, visibility 0.25s;
+  }
+  .post-spare.is-spare {
+    opacity: 0;
+    visibility: hidden;
+  }
 }
 .post-side h2 {
   scroll-margin-top: 84px;
