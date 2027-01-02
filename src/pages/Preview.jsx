@@ -6,6 +6,8 @@ import AboutView, { chosenPosts } from "../components/AboutView.jsx";
 import HomeHero from "../components/HomeHero.jsx";
 import Layout from "../components/Layout.jsx";
 import NewsView from "../components/NewsView.jsx";
+import PageView from "../components/PageView.jsx";
+import { ExtraPosts } from "../components/PostRow.jsx";
 import PostView from "../components/PostView.jsx";
 import { heroSlides } from "../hero.js";
 import { WelcomeView } from "../components/Welcome.jsx";
@@ -99,6 +101,7 @@ function Page() {
   const chosen = {
     home_hero: () => (content.slides || []).map(({ post }) => post),
     about_page: () => content.posts || [],
+    web_page: () => (content.body || []).flatMap(({ component, show, posts: picks }) => (component === "post_row" && show === "chosen" && picks) || []),
     news_page: () => [content.lead, ...(content.sections || []).flatMap(({ posts: picks }) => picks || [])],
   }[content?.component];
   const wanted = chosen ? chosen().filter(Boolean).join(",") : "";
@@ -148,6 +151,14 @@ function Page() {
 
   if (content?.component === "office_page") {
     return <div {...editable(content)}><TheOffice saved={content} /></div>;
+  }
+
+  if (content?.component === "web_page") {
+    return (
+      <Layout page={story.full_slug}>
+        <ExtraPosts.Provider value={drafts}><PageView page={shown} preview /></ExtraPosts.Provider>
+      </Layout>
+    );
   }
 
   if (content?.component === "welcome_screen") {

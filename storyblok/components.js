@@ -179,6 +179,42 @@ const postBlocks = [
   }),
 ].map((item) => ({ ...item, schema: { ...item.schema, space: { pos: 20, ...space } } }));
 
+// Only for pages: a post already shows others at its foot.
+const postRow = block('post_row', 'Posts', {
+  heading: { type: 'text', description: 'Optional, such as "Latest projects."' },
+  show: {
+    type: 'option',
+    display_name: 'Which posts',
+    default_value: 'newest',
+    exclude_empty_option: true,
+    options: [
+      { name: 'The newest', value: 'newest' },
+      { name: 'The newest in a category', value: 'category' },
+      { name: 'All of a series', value: 'series' },
+      { name: 'Ones I choose', value: 'chosen' },
+    ],
+    description: 'All but the last keep themselves up to date. Only published posts appear to visitors',
+  },
+  category: { type: 'option', source: 'internal', datasource_slug: 'categories', ...hiddenUnless('show', 'category') },
+  series: { type: 'option', source: 'internal', datasource_slug: 'series', ...hiddenUnless('show', 'series') },
+  posts: { type: 'options', source: 'internal_stories', filter_content_type: ['post'], max_options: 12, description: 'In the order you pick them', ...hiddenUnless('show', 'chosen') },
+  count: {
+    type: 'option',
+    display_name: 'How many',
+    description: 'For the newest ones',
+    default_value: '3',
+    exclude_empty_option: true,
+    options: ['1', '2', '3', '4', '7', '10'].map((value) => ({ name: value, value })),
+  },
+  look: {
+    type: 'option',
+    default_value: 'cards',
+    exclude_empty_option: true,
+    options: [{ name: 'Large picture cards', value: 'cards' }, { name: 'Small cards, words underneath', value: 'small' }],
+  },
+  space: { pos: 20, ...space },
+});
+
 const button = block('button', 'Button', {
   label: { type: 'text', required: true },
   link: { type: 'multilink', allow_target_blank: false, email_link_type: true },
@@ -321,6 +357,26 @@ const post = {
       display_name: 'Design blocks',
       restrict_components: true,
       component_whitelist: postBlocks.map(({ name }) => name),
+    },
+  }),
+};
+
+// A page of its own, at the address Storyblok gives it. See src/own-page.js.
+const webPage = {
+  name: 'web_page',
+  display_name: 'Web page',
+  is_root: true,
+  is_nestable: false,
+  schema: fields({
+    title: { type: 'text', description: 'Big, at the top, so keep it short. Left empty, the name of this page is used' },
+    intro: { type: 'textarea', description: 'Optional. A sentence or two under the title. Also shows when the page is shared' },
+    photo: { ...image, display_name: 'Photo at the top', description: 'Optional. Best size: 2400 x 1400 pixels. The title goes over the bottom of it. Left empty, the title is on its own' },
+    photo_phone: { ...image, display_name: 'Photo at the top for phones', description: 'Optional, and best upright: 1200 x 1500 pixels' },
+    body: {
+      type: 'bloks',
+      display_name: 'Design blocks',
+      restrict_components: true,
+      component_whitelist: [...postBlocks.map(({ name }) => name).filter((name) => name !== 'cover'), 'post_row'],
     },
   }),
 };
@@ -486,4 +542,4 @@ const newsPage = {
   }),
 };
 
-export const components = [button, step, question, ...postBlocks, post, heroSlide, homeHero, aboutPage, newsSection, newsPage, welcomeScreen];
+export const components = [button, step, question, ...postBlocks, postRow, post, webPage, heroSlide, homeHero, aboutPage, newsSection, newsPage, welcomeScreen];
