@@ -12,6 +12,10 @@
     {
       "source": "/:folder(projects|news)/:slug+",
       "destination": "/post"
+    },
+    {
+      "source": "/:page([\\w-]+)",
+      "destination": "/post"
     }
   ],
   "redirects": [

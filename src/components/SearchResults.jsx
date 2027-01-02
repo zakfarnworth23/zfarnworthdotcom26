@@ -1,17 +1,17 @@
 import React, { useEffect, useState } from "react";
-import posts from "virtual:posts";
+import posts, { ownPages } from "virtual:posts";
 import { search } from "../search.js";
 import { comingSoon, formatDate, typeNames } from "../storyblok.js";
 
 /** What matches `query`. With nothing typed yet, `idle` is shown instead. */
 export default function SearchResults({ query, idle = null, onFollow }) {
-  // The words of every post, fetched only once someone opens a search.
+  // The words of every post and page, fetched only once someone opens a search.
   const [bodies, setBodies] = useState(window.__content?.words);
   useEffect(() => {
     if (!bodies) fetch("/search.json").then((response) => response.json()).then(setBodies).catch(() => {});
   }, []);
   const asked = query.trim();
-  const found = search(query, posts, bodies);
+  const found = search(query, [...posts, ...ownPages], bodies);
   return (
     <>
       <p role="status" className={asked ? "mt-6 text-[17px] text-apple-subtext" : "sr-only"}>

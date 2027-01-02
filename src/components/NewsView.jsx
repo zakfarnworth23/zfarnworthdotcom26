@@ -26,7 +26,7 @@ function About({ post }) {
 
 // Pictures with the words underneath, three to a row. One on its own is large,
 // with its words beside it, unless it is a `row` under a large one already.
-function SmallStories({ posts, row }) {
+export function SmallStories({ posts, row }) {
   const alone = posts.length === 1 && !row;
   const columns = alone ? "" : "sm:grid-cols-2 lg:grid-cols-3";
   const sizes = alone ? "(min-width: 768px) 62vw, 100vw" : "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw";

@@ -7,6 +7,7 @@ import Embed from "./Embed.jsx";
 import { BigQuote, Compare, InShort, PhotoCard, Questions, Steps } from "./Features.jsx";
 import { seeOn } from "../storyblok.js";
 import { usePhotoViewer } from "./PhotoViewer.jsx";
+import PostRow from "./PostRow.jsx";
 import RichText from "./RichText.jsx";
 import { editable, imageProps, linkUrl, readLink, safeUrl, unlocksAt } from "../storyblok.js";
 
@@ -318,6 +319,7 @@ const blocks = {
   steps: Steps,
   questions: Questions,
   photo_card: PhotoCard,
+  post_row: PostRow,
   buttons: Buttons,
   button: Button,
 };

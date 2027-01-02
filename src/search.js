@@ -1,4 +1,4 @@
-// Pages that aren't posts, with words people might look for.
+// The site's own pages, with words people might look for.
 const pages = [
   { title: "About", href: "/about", summary: "Who I am and what I do.", words: "profile biography skills" },
   { title: "Experience", href: "/#experience", summary: "Where I have worked, and what I did there.", words: "career jobs roles work cv workplace engineer capgemini technician" },
@@ -12,7 +12,8 @@ const plain = (text = "") => text.normalize("NFD").replace(/\p{M}/gu, "").toLowe
 /**
  * Everything that has all the words typed, best first: words in a title count
  * for more than ones in a summary, and those for more than the rest. `bodies`
- * holds the words of each post, by its address.
+ * holds the words of each post, by its address. `posts` can have pages made in
+ * Storyblok among them.
  */
 export function search(query, posts, bodies = {}) {
   const wanted = plain(query).split(" ").filter(Boolean);

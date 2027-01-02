@@ -573,6 +573,22 @@ body.menu-edges {
   @apply mt-12 sm:mt-16;
 }
 
+/* Pages put together in Storyblok (src/components/PageView.jsx) are roomier than
+   posts, and give pictures and cards more width than the words. */
+.page-blocks > :is([data-block="image"], [data-block="video"], [data-block="media"], [data-block="photo_card"], [data-block="specs"]) {
+  --column: 1152px;
+}
+.page-blocks > [data-block="headline"] h2 {
+  @apply text-[32px] sm:text-[44px] leading-[1.08] tracking-[-0.035em];
+}
+.page-blocks .prose:not(.prose-small, .prose-large) {
+  @apply text-[19px] sm:text-[20px] leading-[1.6];
+}
+.post-blocks > * + [data-block="post_row"],
+.post-blocks > [data-block="post_row"] + * {
+  @apply mt-14 sm:mt-20;
+}
+
 /* The layout with a slim column on the left (src/components/SideLayout.jsx). */
 @media (min-width: 1024px) {
   /* The words take all the space beside the column, in a size to suit. */

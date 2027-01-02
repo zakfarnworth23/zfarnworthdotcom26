@@ -7,6 +7,7 @@ import { askStoryblok } from './storyblok-api.js';
 import { SITE } from './site.js';
 import { heroSlides } from '../src/hero.js';
 import { detailsOf, withDetails } from '../src/photos.js';
+import { isOwnPage, pageTitle } from '../src/own-page.js';
 import { placeOf } from '../src/series.js';
 import { cardPictures, expiresAt, goLiveAt, isVideoPost, opensAt, postType, readLink } from '../src/storyblok.js';
 
@@ -118,7 +119,8 @@ export async function loadPosts({ drafts = false } = {}) {
       };
     })
   );
-  return { posts: loaded, categories, seriesNames, hero, about, newsPage, office, welcome, next: waiting[0]?.toISOString() ?? null };
+  const ownPages = stories.filter(isOwnPage).map((story) => ({ ...story, status: drafts ? statusOf(story, live, now) : undefined }));
+  return { posts: loaded, ownPages, categories, seriesNames, hero, about, newsPage, office, welcome, next: waiting[0]?.toISOString() ?? null };
 }
 
 // A post that is only a link has no page for a countdown to be on.
@@ -208,7 +210,11 @@ const searchWords = ({ content }) =>
         .map((part) => (typeof part === 'string' ? part : part?.type ? wordsIn(part) : ''))
         .join(' ').replace(/\s+/g, ' ').trim();
 
-const wordsByPage = (posts) => Object.fromEntries(posts.map((story) => [summarise(story).href, searchWords(story)]));
+const wordsByPage = (posts, ownPages) =>
+  Object.fromEntries([...posts.map((story) => [summarise(story).href, searchWords(story)]), ...ownPages.map((page) => [`/${page.full_slug}`, searchWords(page)])]);
+
+// A page made from blocks, as the Search page lists it.
+const asResult = (page) => ({ href: `/${page.full_slug}`, title: pageTitle(page), summary: page.content.intro || '' });
 
 function describe({ content }, summary) {
   const words = content.body?.filter(({ component }) => component === 'text').map((block) => wordsIn(block.content));
@@ -264,43 +270,62 @@ export async function allPosts(newest) {
   return [...known, ...checked];
 }
 
-function postHtml(template, story) {
-  const { title, summary, cover: wide, coverPhone } = summarise(story);
-  // Shared links show the post's cover, or else whatever its card shows.
-  const cover = story.content.cover?.filename ? story.content.cover : wide || coverPhone;
-  const description = escapeHtml(describe(story, summary));
+// A page's own title, link preview and content, put into the template.
+function fill(template, { title, description, address, tags = [], cover, story }) {
   const meta = [
     `<title>${escapeHtml(title)} - Zak Farnworth</title>`,
-    `<meta name="description" content="${description}" />`,
-    `<link rel="canonical" href="${SITE}/${story.full_slug}" />`,
+    `<meta name="description" content="${escapeHtml(description)}" />`,
+    `<link rel="canonical" href="${SITE}/${address}" />`,
     `<meta name="author" content="Office of Zak Farnworth" />`,
     `<meta property="og:site_name" content="Zak Farnworth" />`,
-    `<meta property="og:type" content="article" />`,
-    `<meta property="article:published_time" content="${escapeHtml(publishedAt(story))}" />`,
+    ...tags,
     `<meta property="og:title" content="${escapeHtml(title)}" />`,
-    `<meta property="og:description" content="${description}" />`,
+    `<meta property="og:description" content="${escapeHtml(description)}" />`,
   ];
-  if (story.category) meta.push(`<meta property="article:section" content="${escapeHtml(story.category)}" />`);
-  if (cover?.filename.startsWith('https://')) {
+  if (cover?.filename?.startsWith('https://')) {
     meta.push(
       `<meta property="og:image" content="${escapeHtml(shareImage(cover))}" />`,
       `<meta property="og:image:alt" content="${escapeHtml(cover.alt || title)}" />`,
       `<meta name="twitter:card" content="summary_large_image" />`
     );
   }
-  const { name, full_slug } = story;
-  // The page shows the same headline and summary as its card.
-  const content = { ...story.content, title, summary };
-  const data = JSON.stringify({ name, full_slug, content, date: dateOf(story), author: story.author }).replace(/</g, '\\u003c');
+  const data = JSON.stringify(story).replace(/</g, '\\u003c');
   return template
     .replace(/<title>.*?<\/title>/, () => meta.join('\n    '))
     .replace('</body>', () => `  <script type="application/json" id="story">${data}</script>\n  </body>`);
 }
 
+function postHtml(template, story) {
+  const { title, summary, cover: wide, coverPhone } = summarise(story);
+  const tags = [
+    `<meta property="og:type" content="article" />`,
+    `<meta property="article:published_time" content="${escapeHtml(publishedAt(story))}" />`,
+  ];
+  if (story.category) tags.push(`<meta property="article:section" content="${escapeHtml(story.category)}" />`);
+  const { name, full_slug } = story;
+  return fill(template, {
+    title,
+    description: describe(story, summary),
+    address: full_slug,
+    tags,
+    // Shared links show the post's cover, or else whatever its card shows.
+    cover: story.content.cover?.filename ? story.content.cover : wide || coverPhone,
+    // The page shows the same headline and summary as its card.
+    story: { name, full_slug, content: { ...story.content, title, summary }, date: dateOf(story), author: story.author },
+  });
+}
+
+function pageHtml(template, page) {
+  const { name, full_slug, content } = page;
+  const cover = [content.photo, content.photo_phone].find((photo) => photo?.filename);
+  return fill(template, { title: pageTitle(page), description: describe(page, content.intro), address: full_slug, tags: [`<meta property="og:type" content="website" />`], cover, story: { name, full_slug, content } });
+}
+
 /** What the pages need, as sent to the preview site by api/content.js. */
-export function siteContent({ posts, categories, seriesNames, hero, about, newsPage, office, welcome }) {
+export function siteContent({ posts, ownPages, categories, seriesNames, hero, about, newsPage, office, welcome }) {
   return {
     posts: posts.map(summarise),
+    ownPages: ownPages.map(asResult),
     categories,
     seriesNames,
     hero,
@@ -308,14 +333,15 @@ export function siteContent({ posts, categories, seriesNames, hero, about, newsP
     newsPage,
     office,
     welcome,
-    words: wordsByPage(posts),
-    stories: Object.fromEntries(
-      posts.map((story) => {
+    words: wordsByPage(posts, ownPages),
+    stories: Object.fromEntries([
+      ...ownPages.map(({ name, full_slug, status, content }) => [`/${full_slug}`, { name, full_slug, status, content }]),
+      ...posts.map((story) => {
         const { title, summary, status } = summarise(story);
         const { name, full_slug, content } = story;
         return [`/${full_slug}`, { name, full_slug, status, content: { ...content, title, summary }, date: dateOf(story), author: story.author }];
-      })
-    ),
+      }),
+    ]),
   };
 }
 
@@ -330,7 +356,7 @@ export function previewPages() {
     resolveId: (source) => (source === id ? `\0${id}` : null),
     load: (source) =>
       source === `\0${id}`
-        ? `const { posts = [], categories = {}, seriesNames = {}, hero = null, about = null, newsPage = null, office = null, welcome = null } = window.__content || {};\nexport { categories, seriesNames, hero, about, newsPage, office, welcome };\nexport default posts;`
+        ? `const { posts = [], ownPages = [], categories = {}, seriesNames = {}, hero = null, about = null, newsPage = null, office = null, welcome = null } = window.__content || {};\nexport { ownPages, categories, seriesNames, hero, about, newsPage, office, welcome };\nexport default posts;`
         : null,
     transformIndexHtml: () => [
       { tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' }, injectTo: 'head' },
@@ -339,14 +365,15 @@ export function previewPages() {
   };
 }
 
-export function postPages({ posts, categories, seriesNames, hero, about, newsPage, office, welcome, next }) {
+export function postPages({ posts, ownPages, categories, seriesNames, hero, about, newsPage, office, welcome, next }) {
   const id = 'virtual:posts';
   return {
     name: 'post-pages',
     enforce: 'post',
     resolveId: (source) => (source === id ? `\0${id}` : null),
     load: (source) =>
-      source === `\0${id}` ? `export const categories = ${JSON.stringify(categories)};
+      source === `\0${id}` ? `export const ownPages = ${JSON.stringify(ownPages.map(asResult))};
+export const categories = ${JSON.stringify(categories)};
 export const seriesNames = ${JSON.stringify(seriesNames)};
 export const hero = ${JSON.stringify(hero)};
 export const about = ${JSON.stringify(about)};
@@ -365,6 +392,9 @@ export default ${JSON.stringify(posts.map(summarise))};` : null,
           source: postHtml(String(template.source), story),
         });
       }
+      for (const page of ownPages) {
+        this.emitFile({ type: 'asset', fileName: `${page.full_slug}.html`, source: pageHtml(String(template.source), page) });
+      }
       if (!posts.length) delete bundle['projects.html'];
       if (!posts.some((story) => postType(story) !== 'project')) delete bundle['news.html'];
       // Black from the very first moment, so the slideshow has no white flash
@@ -380,14 +410,14 @@ export default ${JSON.stringify(posts.map(summarise))};` : null,
           // src/components/Layout.jsx puts these back once past the picture.
           .replace(/(name="theme-color" content=")([^"]+)"/g, '$1#000000" data-usual="$2"');
       }
-      this.emitFile({ type: 'asset', fileName: 'search.json', source: JSON.stringify(wordsByPage(posts)) });
+      this.emitFile({ type: 'asset', fileName: 'search.json', source: JSON.stringify(wordsByPage(posts, ownPages)) });
       // For the contact form's thank-you, and the newsletter (build/email.js).
       const newest = posts.slice(0, 12).map(inBrief);
       this.emitFile({ type: 'asset', fileName: 'latest.json', source: JSON.stringify(newest) });
       // The addresses for search engines to look at.
       const addresses = [
         ...['index', 'about', 'projects', 'news', 'office-of-zak-farnworth', 'privacy', 'cookies'].filter((page) => bundle[`${page}.html`]).map((page) => ({ at: page === 'index' ? '' : page })),
-        ...posts.filter((post) => !linksAway(post)).map(({ full_slug, published_at }) => ({ at: full_slug, changed: published_at })),
+        ...[...ownPages, ...posts.filter((post) => !linksAway(post))].map(({ full_slug, published_at }) => ({ at: full_slug, changed: published_at })),
       ];
       this.emitFile({
         type: 'asset',
@@ -404,11 +434,12 @@ export default ${JSON.stringify(posts.map(summarise))};` : null,
       server.middlewares.use(async (req, res, next) => {
         const path = req.url.split('?')[0];
         const story = posts.find((post) => !linksAway(post) && path === `/${post.full_slug}`);
-        if (!story) return next();
+        const page = ownPages.find(({ full_slug }) => path === `/${full_slug}`);
+        if (!story && !page) return next();
         const { readFile } = await import('node:fs/promises');
         const template = await readFile('post.html', 'utf8');
         res.setHeader('Content-Type', 'text/html');
-        res.end(await server.transformIndexHtml(req.url, postHtml(template, story)));
+        res.end(await server.transformIndexHtml(req.url, page ? pageHtml(template, page) : postHtml(template, story)));
       });
     },
   };
