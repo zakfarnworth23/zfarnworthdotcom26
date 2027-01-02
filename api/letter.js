@@ -65,7 +65,10 @@ export async function POST(request) {
     // A name with letters the font lacks still gets its letter.
     const strange = await unprintable(person.name);
     const name = [...person.name].filter((c) => !strange.includes(c)).join('').trim() || person.email;
-    pdf = await makeLetter({ ...person, name, text, signature });
+    // An old letter opens with the day it was sent. One being sent is always today.
+    const past = data.action === 'preview' && fresh ? Number(data.date) : 0;
+    const date = past > Date.UTC(2025, 0) && past < Date.now() ? new Date(past) : new Date();
+    pdf = await makeLetter({ ...person, name, text, signature, date });
   } catch (error) {
     console.error(`Letter: ${error.message}`);
     return refuse(500, "The letter couldn't be made. Try it without the signature.");

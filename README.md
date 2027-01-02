@@ -79,7 +79,9 @@ one is saved. The words of both emails are in `build/email.js`.
 
 `/letter` on `stage` writes letters to anyone, and sends them as a PDF on headed
 paper (`build/letter.js`). The email about each contact message has a "Reply with a
-letter" button too, which opens the same page for that person alone. Whoever opens it has to sign in with
+letter" button too, which opens the same page for that person alone. Sent
+letters are listed there from the device they were written on (`src/letter/sent.js`).
+Whoever opens it has to sign in with
 Microsoft as `LETTER_USER`, using the same app: in Entra, under Authentication, it
 needs `https://stage.farnworth.org.uk/api/signin` as a Web redirect address. This
 page and `/office` are only on `stage`, whichever site the message came from. The link holds their details, sealed with the
