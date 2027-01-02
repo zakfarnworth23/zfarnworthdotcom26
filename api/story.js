@@ -75,13 +75,12 @@ export async function GET(request) {
   const slug = (params.get('slug') || '').replace(/^\/|\/$/g, '');
   if (!/^[\w-]+(\/[\w-]+)*$/.test(slug)) return reply(400, { error: 'Unknown post' });
 
-  // Posts say who wrote them, which is on the About page.
-  const [response, about] = await Promise.all([
+  const [response, names] = await Promise.all([
     askStoryblok(`stories/${slug}`, { token, version: 'draft', resolve_assets: '1' }),
-    askStoryblok('stories/about-page', { token, version: 'draft' }),
+    askStoryblok('datasource_entries', { token, datasource: 'profiles', per_page: '1000' }),
   ]);
   if (!response.ok) return reply(response.status, { error: 'Storyblok could not find this post' });
   const { story, assets } = await response.json();
-  const author = about.ok ? (await about.json()).story.content : null;
-  return reply(200, { story, photos: detailsOf(assets), author });
+  const entries = names.ok ? (await names.json()).datasource_entries : [];
+  return reply(200, { story, photos: detailsOf(assets), profiles: Object.fromEntries(entries.map(({ name, value }) => [value, name])) });
 }
