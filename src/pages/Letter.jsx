@@ -3,6 +3,7 @@ import LetterPreview from "../letter/LetterPreview.jsx";
 import SignatureBox from "../letter/SignatureBox.jsx";
 import { Account, blue, Card, Logo, note, plain, SignIn } from "../letter/Shell.jsx";
 import Tabs from "../letter/Tabs.jsx";
+import { dearTo } from "../letter/greeting.js";
 import { cantPrint } from "../letter/layout.js";
 
 // Who it is for, in the link from a contact form email. Without one it is a new
@@ -56,12 +57,7 @@ function showPdf(fields) {
   form.remove();
 }
 
-// "Sam Jones" is "Sam", and "Dr Sam Jones" is "Dr Jones".
-const greet = (name) => {
-  const words = name.trim().split(/\s+/);
-  const title = /^(mr|mrs|ms|miss|mx|dr|prof|professor|rev|cllr)\.?$/i.test(words[0]) && words.length > 1;
-  return `Dear ${title ? `${words[0]} ${words.at(-1)}` : words[0]}`.trim();
-};
+const greet = (name) => `Dear ${dearTo(name)}`.trim();
 const blank = (name) => `${greet(name)},\n\n${fresh ? "" : "Thank you for getting in touch."}\n\n\n\nYours sincerely,`;
 const field = "w-full min-h-[48px] bg-transparent outline-none text-[16px] placeholder:text-apple-subtext/70";
 
