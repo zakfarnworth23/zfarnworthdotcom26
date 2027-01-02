@@ -42,7 +42,7 @@ export const Facts = ({ facts, className = "" }) => (
 
 // Blocks that take the whole width of the page, so nothing can be beside them.
 const isWide = (blok) =>
-  ["cover", "in_short", "compare", "questions", "numbers"].includes(blok.component) ||
+  ["cover", "in_short", "questions", "numbers"].includes(blok.component) ||
   (blok.component === "gallery" && Boolean(blok.images?.length)) ||
   (["image", "media"].includes(blok.component) && blok.wide) ||
   (blok.component === "steps" && (blok.items || []).some(({ image }) => image?.filename));
@@ -66,7 +66,7 @@ function useHeadings(area, body) {
   const [now, setNow] = useState(null);
   useEffect(() => {
     const used = new Set();
-    const found = [...area.current.querySelectorAll("h2")].filter((heading) => heading.textContent.trim() && !heading.closest('.post-aside, nav, [data-block="in_short"], [data-block="photo_card"]'));
+    const found = [...area.current.querySelectorAll("h2")].filter((heading) => heading.textContent.trim() && !heading.closest('.post-aside, nav, [data-block="in_short"], [data-block="photo_card"], [data-block="next_time"]'));
     setHeadings(
       found.map((heading) => {
         const words = heading.textContent.trim();

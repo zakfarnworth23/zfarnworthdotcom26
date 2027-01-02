@@ -142,7 +142,7 @@ const postBlocks = [
   }),
   block('compare', 'Before and after', {
     heading: { type: 'text', description: 'Optional, such as "The home page."' },
-    text: { type: 'textarea', description: 'Optional. A sentence or two beside the heading' },
+    text: { type: 'textarea', description: 'Optional. A sentence or two under the heading' },
     before: { ...image, display_name: 'Before', description: 'Shows on the left. Use two pictures of the same size. Phones trim the sides, so keep what matters in the middle' },
     after: { ...image, display_name: 'After' },
     before_label: { type: 'text', display_name: 'Name of the first', description: 'Shows "Before" if left empty' },
@@ -171,6 +171,14 @@ const postBlocks = [
         { name: 'None', value: 'none' },
       ],
     },
+  }),
+  block('next_time', 'Next time', {
+    question: { type: 'textarea', required: true, description: 'Shows big. The question your next part answers, such as "Whose website is it, really?"' },
+    title: { type: 'text', display_name: 'Name of the next part', description: 'Optional. Used until the next part of the series is out, and then its own title takes over' },
+    when: { type: 'text', display_name: 'When it is out', description: 'Optional, such as "Out in January". Goes by itself once the next part is out' },
+    label: { type: 'text', display_name: 'Small heading', description: 'Shows "Next time" if left empty' },
+    colour: { type: 'option', display_name: 'Colour of the panel', default_value: 'navy', exclude_empty_option: true, options: colours },
+    own_colour: ownColour('colour'),
   }),
   block('questions', 'Questions', {
     heading: { type: 'text', description: 'Shows "Good question." if left empty' },
@@ -403,7 +411,7 @@ const webPage = {
       type: 'bloks',
       display_name: 'Design blocks',
       restrict_components: true,
-      component_whitelist: [...postBlocks.map(({ name }) => name).filter((name) => name !== 'cover'), 'post_row'],
+      component_whitelist: [...postBlocks.map(({ name }) => name).filter((name) => !['cover', 'next_time'].includes(name)), 'post_row'],
     },
   }),
 };

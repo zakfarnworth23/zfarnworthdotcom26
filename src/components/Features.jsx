@@ -85,10 +85,11 @@ export function Compare({ blok }) {
   const picture = "absolute inset-0 w-full h-full object-cover";
   return (
     <figure className={WIDE}>
+      {/* In line with the words of the post, and the same size. */}
       {(blok.heading || blok.text) && (
-        <div className={`mb-6 sm:mb-8 ${blok.heading && blok.text ? "lg:grid lg:grid-cols-2 lg:gap-16 lg:items-end" : ""}`}>
-          {blok.heading && <h2 className={big}>{blok.heading}</h2>}
-          {blok.text && <p className={`${blok.heading ? "mt-3 sm:mt-4 lg:mt-0" : ""} max-w-[760px] text-[19px] sm:text-[21px] leading-[1.5] text-apple-subtext whitespace-pre-line sm:text-pretty`}>{blok.text}</p>}
+        <div className={`${COLUMN} mb-6 sm:mb-8`}>
+          {blok.heading && <h2 className="text-[26px] sm:text-[34px] leading-[1.15] font-semibold tracking-[-0.025em] text-balance">{blok.heading}</h2>}
+          {blok.text && <div className={`prose ${blok.heading ? "mt-4 sm:mt-5" : ""}`}><p className="whitespace-pre-line">{blok.text}</p></div>}
         </div>
       )}
       <div className="-mx-4 sm:mx-0">

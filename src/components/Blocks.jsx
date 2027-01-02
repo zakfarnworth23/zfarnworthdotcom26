@@ -7,6 +7,7 @@ import Embed from "./Embed.jsx";
 import { BigQuote, Compare, InShort, PhotoCard, Questions, Steps } from "./Features.jsx";
 import { seeOn } from "../storyblok.js";
 import { usePhotoViewer } from "./PhotoViewer.jsx";
+import NextTime from "./NextTime.jsx";
 import Numbers from "./Numbers.jsx";
 import PostRow from "./PostRow.jsx";
 import RichText from "./RichText.jsx";
@@ -319,6 +320,7 @@ const blocks = {
   compare: Compare,
   steps: Steps,
   numbers: Numbers,
+  next_time: NextTime,
   questions: Questions,
   photo_card: PhotoCard,
   post_row: PostRow,
