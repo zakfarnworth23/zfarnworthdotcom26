@@ -7,6 +7,7 @@ import Gallery from "./Gallery.jsx";
 import { months } from "./months.js";
 import { readPicture } from "./pictures.js";
 import Style from "./Style.jsx";
+import { useDrag } from "./useDrag.js";
 import { readWords } from "./words.js";
 
 // The email's own rules for phones, for when it is shown as one.
@@ -158,14 +159,12 @@ const Tile = ({ type, onPick, onGrab }) => {
  */
 export default function Designer({ issue, posts, last, fix, onChange, onBegin }) {
   const [chosen, setChosen] = useState(fix);
-  const [drag, setDrag] = useState(null);
   const [sheet, setSheet] = useState(fix ? "style" : null);
   const [said, setSaid] = useState("");
   const now = useRef(issue);
   now.current = issue;
   const canvas = useRef(null);
   const view = useRef(null);
-  const dragged = useRef(false);
   const gallery = useRef(null);
   const year = useMemo(() => months(posts), [posts]);
   const block = issue.blocks.find(({ id }) => id === chosen);
@@ -203,60 +202,15 @@ export default function Designer({ issue, posts, last, fix, onChange, onBegin })
   };
   const copy = () => place(copyOf(block), issue.blocks.indexOf(block) + 1);
 
-  // Where something let go of at this height would land. null is off the page.
-  const landing = (x, y) => {
-    const page = canvas.current.getBoundingClientRect();
-    const pane = view.current.getBoundingClientRect();
-    if (x < page.left - 60 || x > page.right + 20 || y < pane.top || y > pane.bottom) return null;
-    const rows = [...canvas.current.querySelectorAll("[data-block]")];
-    const at = rows.findIndex((row) => {
-      const { top, height } = row.getBoundingClientRect();
-      return y < top + height / 2;
-    });
-    return at < 0 ? rows.length : at;
-  };
-  // Dragging works the same with a mouse, a trackpad, a pen or a finger.
-  const grab = (event, what) => {
-    if (event.button || event.pointerType === "touch" && window.innerWidth < 1024) return;
-    const from = { x: event.clientX, y: event.clientY };
-    let point = null;
-    let frame = 0;
-    dragged.current = false;
-    const scroll = () => {
-      const pane = view.current.getBoundingClientRect();
-      const edge = point.y < pane.top + 70 ? -1 : point.y > pane.bottom - 70 ? 1 : 0;
-      if (edge && point.x > pane.left && point.x < pane.right) {
-        view.current.scrollTop += edge * 11;
-        setDrag({ ...what, ...point, at: landing(point.x, point.y) });
-      }
-      frame = requestAnimationFrame(scroll);
-    };
-    const moved = (next) => {
-      if (!point && Math.hypot(next.clientX - from.x, next.clientY - from.y) < 5) return;
-      next.preventDefault();
-      if (!point) {
-        dragged.current = true;
-        window.getSelection()?.removeAllRanges();
-        frame = requestAnimationFrame(scroll);
-      }
-      point = { x: next.clientX, y: next.clientY };
-      setDrag({ ...what, ...point, at: landing(point.x, point.y) });
-    };
-    const stop = (end) => {
-      if (end.type === "keydown" && end.key !== "Escape") return;
-      cancelAnimationFrame(frame);
-      for (const [name, handle] of handles) window.removeEventListener(name, handle);
-      setDrag(null);
-      setTimeout(() => (dragged.current = false), 0);
-      const at = point && end.type === "pointerup" ? landing(end.clientX, end.clientY) : null;
-      if (at === null) return;
+  const { drag, dragged, grab, landing } = useDrag({
+    view,
+    page: canvas,
+    onDrop: (what, at) => {
       if (what.type) return place(fresh(what.type), at);
       const old = now.current.blocks.findIndex(({ id }) => id === what.id);
       move(what.id, at > old ? at - 1 : at);
-    };
-    const handles = [["pointermove", moved], ["pointerup", stop], ["pointercancel", stop], ["keydown", stop]];
-    for (const [name, handle] of handles) window.addEventListener(name, handle, { passive: false });
-  };
+    },
+  });
 
   // Pictures can be dropped in from the desktop.
   const [over, setOver] = useState(null);

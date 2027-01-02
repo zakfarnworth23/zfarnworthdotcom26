@@ -77,9 +77,17 @@ six settings are all there, so it never runs without bot protection.
 The secret runs out on the date chosen in step 1, and the form stops until a new
 one is saved. The words of both emails are in `build/email.js`.
 
-The email about each message has a "Reply with a letter" button. It opens
-`/letter`, which sends the reply as a PDF on headed paper (`build/letter.js`) and
-can only write to that person. Whoever opens it has to sign in with
+`/letter` on `stage` writes letters to anyone, and sends them as a PDF on headed
+paper (`build/letter.js`). The email about each contact message has a "Reply with a
+letter" button too, which opens the same page for that person alone. Sent
+letters are listed there from the device they were written on (`src/letter/sent.js`).
+
+A letter is a list of blocks (`src/letter/blocks.js`), written on the page itself
+(`Editor.jsx`). `layout.js` has the two letterheads and decides where everything
+goes, for both the preview and the PDF. Templates are in `templates.js`, and any
+saved ones are kept on the device.
+
+Whoever opens it has to sign in with
 Microsoft as `LETTER_USER`, using the same app: in Entra, under Authentication, it
 needs `https://stage.farnworth.org.uk/api/signin` as a Web redirect address. This
 page and `/office` are only on `stage`, whichever site the message came from. The link holds their details, sealed with the
@@ -130,6 +138,12 @@ The app needs one more permission, for that mailbox alone:
 ```powershell
 New-ManagementRoleAssignment -App $object -Role "Application Contacts.ReadWrite" -CustomResourceScope "Website mailbox"
 ```
+
+## The side column
+
+Posts in Technology and History have a slim column on the left on a laptop
+(`src/components/SideLayout.jsx`). The Layout box on a post turns it off, or on for
+any other post. At a glance holds its key facts.
 
 ## Photo credits
 

@@ -15,7 +15,7 @@ export const blue = `${pill} text-white bg-apple-button hover:bg-apple-buttonHov
 export const plain = `${pill} border border-apple-border hover:border-apple-text`;
 
 /** Who is signed in, with the way out. */
-export function Account({ user, onSignOut }) {
+export function Account({ user, here, onSignOut }) {
   const [open, setOpen] = useState(false);
   const menu = useRef(null);
   useEffect(() => {
@@ -43,6 +43,13 @@ export function Account({ user, onSignOut }) {
               <span className="text-[13.5px] text-apple-subtext">Signed in with Microsoft</span>
             </p>
           </div>
+          <nav aria-label="Your office" className="py-2 border-b border-apple-border">
+            {[["/letter", "Letters"], ["/office", "Newsletter"]].map(([href, name]) => (
+              <a key={href} href={href} aria-current={name === here ? "page" : undefined} className="flex items-center justify-between px-1 min-h-[44px] text-[16px] font-medium hover:text-apple-blue">
+                {name}{name === here && <span className="text-[13.5px] font-normal text-apple-subtext">You&apos;re here</span>}
+              </a>
+            ))}
+          </nav>
           <button onClick={onSignOut} className="mt-2 w-full px-1 min-h-[44px] text-left text-[16px] font-medium hover:text-apple-blue">Sign out</button>
         </div>
       )}

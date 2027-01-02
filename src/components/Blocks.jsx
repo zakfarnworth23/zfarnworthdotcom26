@@ -16,7 +16,7 @@ import { editable, imageProps, linkUrl, readLink, safeUrl, unlocksAt } from "../
 // The full width of the page, and the central column that text sits in.
 export const WIDE = "max-w-[1552px] mx-auto";
 // Phones and tablets use all of it for text too.
-export const COLUMN = "lg:max-w-[760px] mx-auto";
+export const COLUMN = "lg:max-w-[var(--column,760px)] mx-auto";
 const textSizes = { small: "prose-small", large: "prose-large" };
 
 // An empty picture shows a prompt in the Storyblok editor and nothing on the

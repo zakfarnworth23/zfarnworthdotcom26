@@ -428,7 +428,8 @@ export default function Office() {
               <div className="flex-none flex items-center gap-3 lg:gap-4">
                 {designing && touched && <span role="status" className="flex items-center gap-2 text-[14px] text-apple-subtext"><span aria-hidden="true" className={`w-2 h-2 rounded-full ${saved === "yes" ? "bg-[#1f8a4c]" : saved === "no" ? "bg-[#c5221f]" : "bg-[#b0b0b6]"}`} />{{ yes: "Saved", soon: "Saving…", no: "Not saved" }[saved]}</span>}
                 {designing && <button onClick={() => show("send")} disabled={!issue.blocks.length} className={`${blue} h-10 lg:h-11 px-5 lg:px-6 text-[15.5px]`}>Next</button>}
-                <Account user={office.user} onSignOut={() => ask("leave").finally(() => setState({ signIn: true }))} />
+                <a href="/letter" className={`${plain} hidden lg:inline-flex h-11 px-5 text-[15px]`}>Letters</a>
+                <Account here="Newsletter" user={office.user} onSignOut={() => ask("leave").finally(() => setState({ signIn: true }))} />
               </div>
             </div>
             <div className="lg:hidden px-3 pb-2.5">{tabs}</div>
