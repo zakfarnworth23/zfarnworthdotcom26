@@ -94,9 +94,8 @@ export default function PostView({ story, preview = false, series = null, profil
   const category = categories[content.category];
   const title = content.title || story.name;
   const side = hasSide(content);
-  const categoryLink =
-    category &&
-    (type === "project" ? category : <a href={`/news?category=${encodeURIComponent(content.category)}`} className="text-apple-blue hover:underline underline-offset-4">{category}</a>);
+  // To the news and projects that are about the same thing.
+  const categoryLink = category && <a href={`/news?category=${encodeURIComponent(content.category)}`} className="text-apple-blue hover:underline underline-offset-4">{category}</a>;
   const facts = factsOf(content.facts);
   const href = `/${story.full_slug}`;
   const seriesName = series?.name || seriesNames[content.series];
