@@ -9,7 +9,7 @@ const day = (date) => new Date(date).toLocaleDateString("en-GB", { dateStyle: "l
 const begins = (blocks) => wordsOf(blocks).split("\n").map((line) => line.trim()).filter(Boolean)[1] || "";
 
 /** Looks back at the letters that were sent. */
-export default function Sent({ letters, signature, onPdf, onUse, onDelete }) {
+export default function Sent({ letters, signature, onPdf, making, problem, onUse, onDelete }) {
   const [chosen, setChosen] = useState(null);
   const [sure, setSure] = useState(false);
   const one = letters.find(({ id }) => id === chosen);
@@ -54,9 +54,10 @@ export default function Sent({ letters, signature, onPdf, onUse, onDelete }) {
           <button type="button" onClick={() => choose(null)} className="lg:hidden mb-2 -ml-1 inline-flex items-center min-h-[44px] text-[16px] font-medium text-apple-blue"><ChevronLeft className="w-5 h-5" />All letters</button>
           <div className="mb-5 flex flex-wrap items-center gap-2.5">
             <button type="button" onClick={() => onUse(shown)} className={`${blue} h-11 px-5 text-[15px]`}>Use again</button>
-            <button type="button" onClick={() => onPdf(shown)} className={`${plain} h-11 px-5 text-[15px] bg-apple-card`}>Open PDF</button>
+            <button type="button" onClick={() => onPdf(shown)} disabled={making} className={`${plain} h-11 px-5 text-[15px] bg-apple-card`}>{making ? "Making…" : "Download PDF"}</button>
             <button type="button" onClick={() => (sure ? (onDelete(shown.id), choose(null)) : setSure(true))} className="h-11 px-3 text-[15px] font-medium text-[#c5221f] dark:text-[#ff6b63]">{sure ? "Yes, delete it" : "Delete"}</button>
           </div>
+          {problem && <p role="alert" className="mb-4 px-4 py-3 rounded-xl text-[15px] font-medium bg-[#fdecea] text-[#8a1c12]">{problem}</p>}
           <LetterPreview person={person} blocks={shown.blocks} head={shown.head} signature={shown.signed ? signature : null} />
         </div>
       </div>

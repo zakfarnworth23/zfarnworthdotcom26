@@ -64,18 +64,23 @@ const usualHead = () => {
   }
 };
 
-// Opens the PDF in a new tab, straight from the site. See api/letter.js.
-function showPdf(fields) {
-  const form = document.createElement("form");
-  Object.assign(form, { method: "post", action: "/api/letter", target: "_blank", hidden: true });
-  Object.entries(fields).forEach(([name, value]) => {
-    const box = document.createElement("textarea");
-    Object.assign(box, { name, value: value || "" });
-    form.append(box);
+// Saves the PDF as a file. Opened in a tab it couldn't be saved from there, as the
+// browser asks for it a second time and it is only ever made, never kept.
+async function savePdf(name, letter) {
+  const response = await fetch("/api/letter", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...letter, action: "preview" }),
   });
-  document.body.append(form);
-  form.submit();
-  form.remove();
+  if (!(response.headers.get("content-type") || "").startsWith("application/pdf")) return response.json();
+  const address = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  Object.assign(link, { href: address, download: `Letter to ${name.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim()}.pdf` });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(address), 60_000);
+  return { ok: true };
 }
 // What the server needs of a letter's blocks.
 const toSend = (blocks) => blocks.filter((block) => !isEmpty(block)).map(({ type, text, src }) => ({ type, text, src }));
@@ -266,14 +271,21 @@ export default function Letter() {
       setState({ error: "That didn't work. Check your connection and try again." });
     }
   };
-  const openPdf = (letter) => {
+  const downloadPdf = async (letter) => {
     if (fresh && !letter.name.trim()) return setState({ error: "Add a name first." });
-    showPdf({
-      ...(letter.date || fresh ? { fresh: "yes", name: letter.name, email: isAddress(letter.email) ? letter.email : "", date: letter.date } : { to }),
-      blocks: JSON.stringify(toSend(letter.blocks)),
-      head: letter.head,
-      signature: letter.signed === false ? "" : signature,
-    });
+    setState({ making: true });
+    try {
+      const answer = await savePdf(letter.name, {
+        ...(letter.date || fresh ? { fresh: true, name: letter.name, email: isAddress(letter.email) ? letter.email : "", date: letter.date } : { to }),
+        blocks: toSend(letter.blocks),
+        head: letter.head,
+        signature: letter.signed === false ? null : signature,
+      });
+      if (answer.signIn) return setState({ signIn: true });
+      setState(answer.ok ? {} : { error: answer.error });
+    } catch {
+      setState({ error: "The PDF couldn't be made. Check your connection and try again." });
+    }
   };
 
   // Undo and redo from the keyboard, as the browser can't follow moved blocks.
@@ -310,7 +322,7 @@ export default function Letter() {
   const problem = state.error || (odd.length ? `The letter can't print ${odd.slice(0, 5).join(" ")}. Please take ${odd.length > 1 ? "them" : "it"} out.` : "");
   const buttons = (size) => (
     <>
-      <button onClick={() => openPdf({ ...person, head, blocks })} disabled={Boolean(odd.length)} className={`${plain} ${size} order-2 lg:order-1 px-5`}><span className="hidden xl:inline">Open&nbsp;</span>PDF</button>
+      <button onClick={() => downloadPdf({ ...person, head, blocks })} disabled={state.making || Boolean(odd.length)} className={`${plain} ${size} order-2 lg:order-1 px-5`}>{state.making ? "Making…" : <><span className="hidden xl:inline">Download&nbsp;</span>PDF</>}</button>
       <button onClick={check} disabled={state.busy || Boolean(odd.length)} className={`${blue} ${size} order-1 lg:order-2 flex-1 lg:flex-none px-6`}>{state.busy ? "Sending…" : "Send letter"}</button>
     </>
   );
@@ -392,7 +404,7 @@ export default function Letter() {
           <div className="letter-sheets mx-auto px-4 lg:px-6 py-6 lg:py-9"><LetterPreview person={person} blocks={blocks} head={head} signature={signature} /></div>
         </main>
       )}
-      {view === "sent" && <Sent letters={past} signature={signature} onPdf={openPdf} onUse={reuse} onDelete={(id) => setPast(forgetSent(id))} />}
+      {view === "sent" && <Sent letters={past} signature={signature} onPdf={downloadPdf} making={state.making} problem={state.error} onUse={reuse} onDelete={(id) => setPast(forgetSent(id))} />}
 
       {view !== "sent" && (
         <footer className="safe-x lg:hidden flex-none border-t border-apple-border">
