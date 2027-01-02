@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from "react";
 import { ChevronLeft } from "lucide-react";
+import { wordsOf } from "./blocks.js";
 import LetterPreview from "./LetterPreview.jsx";
 import { blue, plain } from "./Shell.jsx";
 
 const day = (date) => new Date(date).toLocaleDateString("en-GB", { dateStyle: "long" });
 // The first line after "Dear …".
-const begins = (text) => text.split("\n").map((line) => line.trim()).filter(Boolean)[1] || "";
+const begins = (blocks) => wordsOf(blocks).split("\n").map((line) => line.trim()).filter(Boolean)[1] || "";
 
 /** Looks back at the letters that were sent. */
 export default function Sent({ letters, signature, onPdf, onUse, onDelete }) {
@@ -34,14 +35,14 @@ export default function Sent({ letters, signature, onPdf, onUse, onDelete }) {
       <div className={`h-full overflow-y-auto overscroll-contain px-4 sm:px-8 lg:px-11 py-6 lg:py-9 ${one ? "hidden lg:block" : ""}`}>
         <h2 className="text-[30px] sm:text-[36px] leading-tight font-semibold tracking-[-0.035em]">Sent letters.</h2>
         <ul className="mt-5 border-t border-apple-border">
-          {letters.map(({ id, name, date, text }) => (
+          {letters.map(({ id, name, date, blocks }) => (
             <li key={id} className="border-b border-apple-border">
               <button type="button" onClick={() => choose(id)} aria-current={shown.id === id || undefined} className="group w-full py-4 text-left lg:aria-[current]:shadow-[inset_3px_0_0_#0066cc] lg:aria-[current]:pl-4 transition-[padding]">
                 <span className="flex items-baseline justify-between gap-4">
                   <span className="min-w-0 truncate text-[17px] font-semibold group-hover:text-apple-blue">{name}</span>
                   <span className="flex-none text-[14px] text-apple-subtext">{day(date)}</span>
                 </span>
-                <span className="block mt-0.5 truncate text-[15px] text-apple-subtext">{begins(text)}</span>
+                <span className="block mt-0.5 truncate text-[15px] text-apple-subtext">{begins(blocks)}</span>
               </button>
             </li>
           ))}
@@ -56,7 +57,7 @@ export default function Sent({ letters, signature, onPdf, onUse, onDelete }) {
             <button type="button" onClick={() => onPdf(shown)} className={`${plain} h-11 px-5 text-[15px] bg-apple-card`}>Open PDF</button>
             <button type="button" onClick={() => (sure ? (onDelete(shown.id), choose(null)) : setSure(true))} className="h-11 px-3 text-[15px] font-medium text-[#c5221f] dark:text-[#ff6b63]">{sure ? "Yes, delete it" : "Delete"}</button>
           </div>
-          <LetterPreview person={person} text={shown.text} signature={shown.signed ? signature : null} />
+          <LetterPreview person={person} blocks={shown.blocks} head={shown.head} signature={shown.signed ? signature : null} />
         </div>
       </div>
     </main>

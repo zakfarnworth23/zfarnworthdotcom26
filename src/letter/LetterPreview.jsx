@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import regularFont from "../../build/fonts/inter-400.ttf?url";
 import boldFont from "../../build/fonts/inter-600.ttf?url";
-import { layOut, LOGO, PAGE } from "./layout.js";
+import { layOut, PAGE } from "./layout.js";
 
 const FONT = "Letter";
 const weight = (bold) => (bold ? 600 : 400);
@@ -24,7 +24,7 @@ function measure(words, size, bold) {
 }
 
 /** The letter as it will arrive, redrawn as it is written. */
-export default function LetterPreview({ person, text, signature }) {
+export default function LetterPreview({ person, blocks, head, signature }) {
   const [ready, setReady] = useState(false);
   const [size, setSize] = useState(null);
   useEffect(() => {
@@ -41,7 +41,7 @@ export default function LetterPreview({ person, text, signature }) {
     };
   }, [signature]);
   const shape = signature ? size : null;
-  const pages = useMemo(() => (ready ? layOut({ ...person, text, signature: shape }, measure) : [[]]), [ready, person, text, shape]);
+  const pages = useMemo(() => (ready ? layOut({ ...person, blocks, head, signature: shape }, measure) : [[]]), [ready, person, blocks, head, shape]);
 
   return (
     <div className="grid gap-6 justify-items-center">
@@ -57,8 +57,8 @@ export default function LetterPreview({ person, text, signature }) {
             // Only the PDF can be pressed.
             if (kind === "link") return null;
             if (kind === "box") return <rect key={key} x={x} y={y} width={width} height={height} fill={thing.colour} />;
-            if (kind === "logo") return <path key={key} d={LOGO.words} transform={`translate(${x} ${y}) scale(${thing.scale})`} />;
-            return <image key={key} href={signature} x={x} y={y} width={width} height={height} />;
+            if (kind === "logo") return <path key={key} d={thing.shape} transform={`translate(${x} ${y}) scale(${thing.scale})`} />;
+            return <image key={key} href={kind === "picture" ? blocks.find(({ id }) => id === thing.id)?.src : signature} x={x} y={y} width={width} height={height} />;
           })}
         </svg>
       ))}

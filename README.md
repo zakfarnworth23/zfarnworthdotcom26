@@ -81,6 +81,12 @@ one is saved. The words of both emails are in `build/email.js`.
 paper (`build/letter.js`). The email about each contact message has a "Reply with a
 letter" button too, which opens the same page for that person alone. Sent
 letters are listed there from the device they were written on (`src/letter/sent.js`).
+
+A letter is a list of blocks (`src/letter/blocks.js`), written on the page itself
+(`Editor.jsx`). `layout.js` has the two letterheads and decides where everything
+goes, for both the preview and the PDF. Templates are in `templates.js`, and any
+saved ones are kept on the device.
+
 Whoever opens it has to sign in with
 Microsoft as `LETTER_USER`, using the same app: in Entra, under Authentication, it
 needs `https://stage.farnworth.org.uk/api/signin` as a Web redirect address. This

@@ -164,21 +164,22 @@ export function notice({ name, email, message, letter }) {
 }
 
 /** Goes with a letter, which is attached as a PDF. */
-export function covering({ name, fresh }) {
+export function covering({ name, fresh, head }) {
+  const mine = head === 'personal';
   return {
     subject: 'A letter from Zak Farnworth',
     html: layout({
       preview: 'Your letter is attached as a PDF.',
       title: 'A letter from Zak Farnworth',
       rows: [
-        row(link(SITE, 'Office of Zak Farnworth', 'color:#1d1d1f;'), 'border-left:5px solid #2f89c3;padding-top:26px;padding-bottom:26px;font-size:19px;font-weight:700;letter-spacing:0.02em;'),
+        row(link(SITE, mine ? 'Zak Farnworth' : 'Office of Zak Farnworth', 'color:#1d1d1f;'), 'border-left:5px solid #2f89c3;padding-top:26px;padding-bottom:26px;font-size:19px;font-weight:700;letter-spacing:0.02em;'),
         row(
           `<p style="margin:0 0 18px;">Dear ${escape(dearTo(name) || name)},</p>
 <p style="margin:0 0 18px;">${fresh ? 'I have written you a letter. It is attached, and opens as a PDF.' : 'Thank you for your message. My reply is attached as a letter, which opens as a PDF.'}</p>
 <p style="margin:0;">Kind regards,<br><strong>Zak Farnworth</strong></p>`,
           'padding-top:20px;padding-bottom:44px;font-size:17px;line-height:1.6;'
         ),
-        officeRow(),
+        ...(mine ? [] : [officeRow()]),
         row('You can answer by replying to this email.', 'background:#000000;color:#a1a1a6;padding-top:28px;padding-bottom:22px;font-size:14px;'),
       ],
     }),
