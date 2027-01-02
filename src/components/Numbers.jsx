@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { EDGES, panelLook, Prompt } from "./Features.jsx";
+import { useSeen } from "../seen.js";
 import { editable } from "../storyblok.js";
 
 /** "£1,200 a year" as its parts, or null if there is no number in it. */
@@ -10,19 +11,6 @@ function read(text) {
 
 const write = ({ front, back, commas, places }, value) =>
   front + value.toLocaleString("en-GB", { useGrouping: commas, minimumFractionDigits: places, maximumFractionDigits: places }) + back;
-
-// Whether something has come on screen yet. True from the start for anyone who has
-// animations switched off.
-function useSeen(ref) {
-  const [seen, setSeen] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  useEffect(() => {
-    if (seen) return;
-    const watch = new IntersectionObserver(([entry]) => entry.isIntersecting && setSeen(true), { rootMargin: "0px 0px -15% 0px" });
-    watch.observe(ref.current);
-    return () => watch.disconnect();
-  }, [seen]);
-  return seen;
-}
 
 /** Counts up, or down, from what it was `before`. */
 function Count({ text, before, delay }) {

@@ -1,9 +1,10 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { COLUMN, WIDE } from "./Blocks.jsx";
 import Credit from "./Credit.jsx";
 import RichText from "./RichText.jsx";
 import { buttonOn, chosen, COLOURS, inkOn } from "../colours.js";
+import { useSeen } from "../seen.js";
 import { editable, imageProps, linkUrl } from "../storyblok.js";
 
 // The bigger design blocks. They take the whole width of the page on a laptop,
@@ -40,10 +41,31 @@ export const InShort = ({ blok }) => {
   );
 };
 
+// The name of one of the pictures, which goes once there is no room for it.
+const Name = ({ shown, className, children }) => (
+  <span aria-hidden="true" className={`absolute px-3.5 sm:px-4 py-2 sm:py-2.5 bg-black/80 text-white text-[15px] sm:text-[17px] leading-tight font-semibold pointer-events-none transition-opacity duration-300 ${shown ? "" : "opacity-0"} ${className}`}>{children}</span>
+);
+
 /** Two pictures, one over the other, with a handle to drag between them. */
 export function Compare({ blok }) {
-  const [at, setAt] = useState(50);
   const frame = useRef(null);
+  const seen = useSeen(frame, 35);
+  // Opens on the first picture, then glides to the middle to show that it moves.
+  const [at, setAt] = useState(seen ? 50 : 100);
+  const gliding = useRef(0);
+  const stop = () => cancelAnimationFrame(gliding.current);
+  useEffect(() => {
+    if (!seen || at !== 100) return;
+    let began;
+    const step = (time) => {
+      began ??= time + 250;
+      const done = Math.min(1, Math.max(0, (time - began) / 1500));
+      setAt(100 - 50 * (1 - (1 - done) ** 4));
+      if (done < 1) gliding.current = requestAnimationFrame(step);
+    };
+    gliding.current = requestAnimationFrame(step);
+    return stop;
+  }, [seen]);
   const before = imageProps(blok.before);
   const after = imageProps(blok.after);
   if (!before || !after) return <Prompt blok={blok}>Choose both pictures. They should be the same shape</Prompt>;
@@ -55,6 +77,7 @@ export function Compare({ blok }) {
   const start = (event) => {
     // In the editor a click picks the block instead.
     if (event.button || (blok._editable && window.self !== window.top && !event.target.closest("[data-handle]"))) return;
+    stop();
     frame.current.setPointerCapture(event.pointerId);
     if (event.pointerType === "mouse") follow(event);
   };
@@ -62,6 +85,12 @@ export function Compare({ blok }) {
   const picture = "absolute inset-0 w-full h-full object-cover";
   return (
     <figure className={WIDE}>
+      {(blok.heading || blok.text) && (
+        <div className={`mb-6 sm:mb-8 ${blok.heading && blok.text ? "lg:grid lg:grid-cols-2 lg:gap-16 lg:items-end" : ""}`}>
+          {blok.heading && <h2 className={big}>{blok.heading}</h2>}
+          {blok.text && <p className={`${blok.heading ? "mt-3 sm:mt-4 lg:mt-0" : ""} max-w-[760px] text-[19px] sm:text-[21px] leading-[1.5] text-apple-subtext whitespace-pre-line sm:text-pretty`}>{blok.text}</p>}
+        </div>
+      )}
       <div className="-mx-4 sm:mx-0">
         <div
           ref={frame}
@@ -76,13 +105,18 @@ export function Compare({ blok }) {
             <img {...after} loading="lazy" draggable={false} className={picture} />
             <Credit photo={blok.after} />
           </div>
+          <Name shown={at > 22} className="left-0 bottom-0">{names[0]}</Name>
+          <Name shown={at < 78} className={`right-0 ${blok.after.source || blok.after.copyright ? "bottom-8" : "bottom-0"}`}>{names[1]}</Name>
           <input
             type="range"
             min="0"
             max="100"
             step="5"
             value={Math.round(at)}
-            onChange={(event) => setAt(Number(event.target.value))}
+            onChange={(event) => {
+              stop();
+              setAt(Number(event.target.value));
+            }}
             aria-label={`How much of each picture shows: ${names[0]}, then ${names[1]}`}
             aria-valuetext={`${Math.round(at)}% ${names[0]}`}
             className="peer absolute bottom-0 left-0 w-full h-px opacity-0 pointer-events-none"
@@ -93,11 +127,7 @@ export function Compare({ blok }) {
           </span>
         </div>
       </div>
-      <figcaption className="mt-4 grid grid-cols-2 sm:grid-cols-[1fr_auto_1fr] items-baseline gap-x-6 gap-y-2">
-        <span className="text-xl sm:text-2xl font-semibold tracking-[-0.025em]">{names[0]}</span>
-        <span className="order-last sm:order-none col-span-2 sm:col-span-1 text-base sm:text-center text-apple-subtext">{blok.caption}</span>
-        <span className="text-right text-xl sm:text-2xl font-semibold tracking-[-0.025em]">{names[1]}</span>
-      </figcaption>
+      {blok.caption && <figcaption className="mt-4 text-[15px] sm:text-base text-apple-subtext">{blok.caption}</figcaption>}
     </figure>
   );
 }
