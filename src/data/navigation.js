@@ -1,6 +1,7 @@
 import { contacts } from "./contacts.js";
 import { workExperience } from "./experience.js";
 import { news, newsHref, projects } from "./posts.js";
+import { countOf, together } from "../series.js";
 import { formatDate } from "../storyblok.js";
 
 // Left out of the menu until there is something to show.
@@ -13,9 +14,9 @@ const postsItem = (id, label, href, posts) =>
           href,
           panel: {
             title: `Latest ${label}`,
-            links: posts.slice(0, 3).map((post) => ({
+            links: together(posts).slice(0, 3).map((post) => ({
               label: post.title,
-              detail: formatDate(post.date),
+              detail: post.parts ? `Series · ${countOf(post.parts)}` : formatDate(post.date),
               href: post.href,
             })),
           },
