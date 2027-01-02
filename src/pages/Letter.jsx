@@ -58,6 +58,13 @@ function showPdf(fields) {
 }
 
 const greet = (name) => `Dear ${dearTo(name)}`.trim();
+// Puts the greeting right when the name changes, unless it was written by hand.
+// Older drafts have only the first word of the name, such as "Dear The,".
+function regreet(text, was, name) {
+  const first = was.trim().split(/\s+/)[0];
+  const old = [greet(was), `Dear ${first}`.trim()].find((greeting) => text.startsWith(`${greeting},`));
+  return old ? `${greet(name)}${text.slice(old.length)}` : text;
+}
 const blank = (name) => `${greet(name)},\n\n${fresh ? "" : "Thank you for getting in touch."}\n\n\n\nYours sincerely,`;
 const field = "w-full min-h-[48px] bg-transparent outline-none text-[16px] placeholder:text-apple-subtext/70";
 
@@ -80,7 +87,7 @@ export default function Letter() {
         setPerson(answer);
         const kept = draft.get();
         if (fresh && kept) setPerson({ ...answer, name: kept.name || "", email: kept.email || "" });
-        setText(kept?.text || blank(answer.name));
+        setText(!kept?.text ? blank(answer.name) : fresh ? regreet(kept.text, kept.name || "", kept.name || "") : kept.text);
       })
       .catch(() => setState({ closed: "This page couldn't load. Check your connection and refresh." }));
   }, []);
@@ -107,8 +114,7 @@ export default function Letter() {
   const address = (part) => {
     const who = { ...person, ...part };
     // "Dear …" follows the name, until it is written some other way.
-    const old = `${greet(person.name)},`;
-    const next = text.startsWith(old) ? `${greet(who.name)},${text.slice(old.length)}` : text;
+    const next = regreet(text, person.name, who.name);
     setPerson(who);
     setText(next);
     keep(who, next);
