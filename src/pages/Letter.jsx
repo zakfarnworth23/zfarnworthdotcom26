@@ -5,31 +5,37 @@ import { Account, blue, Card, Logo, note, plain, SignIn } from "../letter/Shell.
 import Tabs from "../letter/Tabs.jsx";
 import { cantPrint } from "../letter/layout.js";
 
+// Who it is for, in the link from a contact form email. Without one it is a new
+// letter, to anyone.
 const to = new URLSearchParams(window.location.search).get("to") || "";
+const fresh = !to;
 
 async function ask(action, extra) {
   const response = await fetch("/api/letter", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ to, action, ...extra }),
+    body: JSON.stringify({ ...(fresh ? { fresh } : { to }), action, ...extra }),
   });
   return response.json();
 }
 
-// Kept until the tab is closed, in case the page is refreshed half way through.
-const DRAFT = `letter ${to.slice(0, 32)}`;
+// A reply is kept until the tab is closed, in case the page is refreshed half way
+// through. A new letter is kept on this device until it is sent.
+const DRAFT = fresh ? "letter new" : `letter ${to.slice(0, 32)}`;
 const draft = {
   get: () => {
     try {
-      return sessionStorage.getItem(DRAFT);
+      const kept = (fresh ? localStorage : sessionStorage).getItem(DRAFT);
+      return kept && (fresh ? JSON.parse(kept) : { text: kept });
     } catch {
       return null;
     }
   },
-  set: (text) => {
+  set: (letter) => {
     try {
-      if (text) sessionStorage.setItem(DRAFT, text);
-      else sessionStorage.removeItem(DRAFT);
+      const store = fresh ? localStorage : sessionStorage;
+      if (letter) store.setItem(DRAFT, fresh ? JSON.stringify(letter) : letter.text);
+      else store.removeItem(DRAFT);
     } catch {
       // Storage is off.
     }
@@ -50,9 +56,16 @@ function showPdf(fields) {
   form.remove();
 }
 
-const blank = (name) => `Dear ${name.split(/\s+/)[0]},\n\nThank you for getting in touch.\n\n\n\nYours sincerely,`;
+// "Sam Jones" is "Sam", and "Dr Sam Jones" is "Dr Jones".
+const greet = (name) => {
+  const words = name.trim().split(/\s+/);
+  const title = /^(mr|mrs|ms|miss|mx|dr|prof|professor|rev|cllr)\.?$/i.test(words[0]) && words.length > 1;
+  return `Dear ${title ? `${words[0]} ${words.at(-1)}` : words[0]}`.trim();
+};
+const blank = (name) => `${greet(name)},\n\n${fresh ? "" : "Thank you for getting in touch."}\n\n\n\nYours sincerely,`;
+const field = "w-full min-h-[48px] bg-transparent outline-none text-[16px] placeholder:text-apple-subtext/70";
 
-/** Where Zak writes a letter back, from the button in a contact form email. */
+/** Where Zak writes letters: to anyone, or back to someone who used the contact form. */
 export default function Letter() {
   const [person, setPerson] = useState(null);
   const [text, setText] = useState("");
@@ -69,7 +82,9 @@ export default function Letter() {
         if (answer.signIn) return setState({ signIn: true });
         if (!answer.ok) return setState({ closed: answer.error });
         setPerson(answer);
-        setText(draft.get() || blank(answer.name));
+        const kept = draft.get();
+        if (fresh && kept) setPerson({ ...answer, name: kept.name || "", email: kept.email || "" });
+        setText(kept?.text || blank(answer.name));
       })
       .catch(() => setState({ closed: "This page couldn't load. Check your connection and refresh." }));
   }, []);
@@ -84,22 +99,44 @@ export default function Letter() {
     Object.assign(box.style, { flex: "", height: `${height}px`, minHeight: "" });
   }, [text, person, view, state]);
 
-  const type = (next) => {
-    setText(next);
-    draft.set(next);
+  const keep = (who, next) => {
+    draft.set({ name: who.name, email: who.email, text: next });
     setSaved(true);
     if (state.error) setState({});
   };
+  const type = (next) => {
+    setText(next);
+    keep(person, next);
+  };
+  const address = (part) => {
+    const who = { ...person, ...part };
+    // "Dear …" follows the name, until it is written some other way.
+    const old = `${greet(person.name)},`;
+    const next = text.startsWith(old) ? `${greet(who.name)},${text.slice(old.length)}` : text;
+    setPerson(who);
+    setText(next);
+    keep(who, next);
+  };
+  const again = () => {
+    const who = fresh ? { ...person, name: "", email: "" } : person;
+    setPerson(who);
+    setText(blank(who.name));
+    setSaved(false);
+    setState({});
+  };
+  // The server checks it properly.
+  const missing = !person?.name.trim() ? "Add a name first" : !/^\S+@\S+\.\S+$/.test(person.email.trim()) ? "Add their email address first" : "";
+  const check = () => (missing ? setState({ error: `${missing}.` }) : sure.current.showModal());
 
   const sendLetter = async () => {
     sure.current.close();
     setState({ busy: true });
     try {
-      const answer = await ask("send", { text, signature });
+      const answer = await ask("send", { text, signature, ...(fresh && { name: person.name, email: person.email }) });
       // The draft is kept, so it is still here after signing in.
       if (answer.signIn) return setState({ signIn: true });
       if (!answer.ok) return setState({ error: answer.error });
-      draft.set("");
+      draft.set(null);
       setState({ sent: true });
     } catch {
       setState({ error: "That didn't work. Check your connection and try again." });
@@ -108,14 +145,14 @@ export default function Letter() {
 
   if (state.signIn) {
     return (
-      <SignIn title="Letters." href={`/api/signin?to=${encodeURIComponent(to)}`}>Sign in to write a letter. Only Zak&apos;s account can.</SignIn>
+      <SignIn title="Letters." href={fresh ? "/api/signin?page=letters" : `/api/signin?to=${encodeURIComponent(to)}`}>Sign in to write a letter. Only Zak&apos;s account can.</SignIn>
     );
   }
   if (state.sent) {
     return (
       <Card title="On its way.">
         <p role="status" className={note}>Your letter to {person.name} has been sent. There&apos;s a copy in your Sent Items.</p>
-        <button onClick={() => { setText(blank(person.name)); setState({}); }} className={`${plain} mt-8 px-7 min-h-[52px] text-[17px]`}>Write another</button>
+        <button onClick={again} className={`${plain} mt-8 px-7 min-h-[52px] text-[17px]`}>Write another</button>
       </Card>
     );
   }
@@ -127,8 +164,8 @@ export default function Letter() {
   const problem = state.error || (odd.length ? `The letter can't print ${odd.slice(0, 5).join(" ")}. Please take ${odd.length > 1 ? "them" : "it"} out.` : "");
   const buttons = (size) => (
     <>
-      <button onClick={() => showPdf({ to, text, signature })} disabled={Boolean(odd.length)} className={`${plain} ${size} order-2 lg:order-1 px-5`}><span className="hidden lg:inline">Open&nbsp;</span>PDF</button>
-      <button onClick={() => sure.current.showModal()} disabled={state.busy || Boolean(odd.length)} className={`${blue} ${size} order-1 lg:order-2 flex-1 lg:flex-none px-6`}>{state.busy ? "Sending…" : "Send letter"}</button>
+      <button onClick={() => (fresh && !person.name.trim() ? setState({ error: "Add a name first." }) : showPdf({ ...(fresh ? { fresh: "yes", name: person.name, email: /^\S+@\S+\.\S+$/.test(person.email.trim()) ? person.email : "" } : { to }), text, signature }))} disabled={Boolean(odd.length)} className={`${plain} ${size} order-2 lg:order-1 px-5`}><span className="hidden lg:inline">Open&nbsp;</span>PDF</button>
+      <button onClick={check} disabled={state.busy || Boolean(odd.length)} className={`${blue} ${size} order-1 lg:order-2 flex-1 lg:flex-none px-6`}>{state.busy ? "Sending…" : "Send letter"}</button>
     </>
   );
   return (
@@ -137,13 +174,13 @@ export default function Letter() {
         <div className="h-[60px] lg:h-[68px] px-4 lg:px-6 flex items-center justify-between gap-3">
           <div className="min-w-0 flex items-center gap-5">
             <span className="hidden lg:block"><Logo /></span>
-            <h1 className="min-w-0 truncate text-[16px] lg:text-[15px] font-semibold lg:font-normal lg:pl-5 lg:border-l lg:border-apple-border lg:text-apple-subtext"><span className="sr-only lg:not-sr-only">Letter to </span><span className="lg:font-semibold lg:text-apple-text">{person.name}</span></h1>
+            <h1 className="min-w-0 truncate text-[16px] lg:text-[15px] font-semibold lg:font-normal lg:pl-5 lg:border-l lg:border-apple-border lg:text-apple-subtext">{fresh && !person.name.trim() ? <span className="lg:font-semibold lg:text-apple-text">New letter</span> : <><span className="sr-only lg:not-sr-only">Letter to </span><span className="lg:font-semibold lg:text-apple-text">{person.name}</span></>}</h1>
           </div>
           <div className="lg:hidden flex-none"><Tabs label="Show" options={{ write: "Write", preview: "Preview" }} value={view} onChange={setView} /></div>
           <div className="flex-none flex items-center gap-3">
             <span role="status" className="hidden lg:block mr-1 text-[14px] text-apple-subtext">{saved ? "Draft saved" : ""}</span>
             <div className="hidden lg:flex gap-3">{buttons("h-11 text-[15px]")}</div>
-            <Account user={person.user} onSignOut={() => ask("leave").finally(() => setState({ signIn: true }))} />
+            <Account here="Letters" user={person.user} onSignOut={() => ask("leave").finally(() => setState({ signIn: true }))} />
           </div>
         </div>
       </header>
@@ -151,7 +188,14 @@ export default function Letter() {
       <main className="flex-1 min-h-0 lg:grid lg:grid-cols-2">
         <div className={`h-full overflow-y-auto overscroll-contain ${view === "write" ? "" : "hidden lg:block"}`}>
           <div className="min-h-full px-4 sm:px-8 lg:px-11 pt-5 lg:pt-8 pb-6 flex flex-col">
-            <p className="pb-4 border-b border-apple-border text-[15px] sm:text-[16px] break-words"><span className="mr-2.5 text-[13.5px] font-semibold text-apple-subtext">To</span>{person.name} <span className="text-apple-subtext">{person.email}</span></p>
+            {fresh ? (
+              <div className="border-b border-apple-border divide-y divide-apple-border">
+                <label className="flex items-center gap-4"><span className="flex-none w-11 text-[13.5px] font-semibold text-apple-subtext">To</span><input value={person.name} onChange={(event) => address({ name: event.target.value })} maxLength={100} autoComplete="off" autoCapitalize="words" placeholder="Their name" className={field} /></label>
+                <label className="flex items-center gap-4"><span className="flex-none w-11 text-[13.5px] font-semibold text-apple-subtext">Email</span><input type="email" inputMode="email" value={person.email} onChange={(event) => address({ email: event.target.value })} maxLength={254} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Not needed if you only want the PDF" className={field} /></label>
+              </div>
+            ) : (
+              <p className="pb-4 border-b border-apple-border text-[15px] sm:text-[16px] break-words"><span className="mr-2.5 text-[13.5px] font-semibold text-apple-subtext">To</span>{person.name} <span className="text-apple-subtext">{person.email}</span></p>
+            )}
             <textarea ref={words} aria-label="Your letter" value={text} onChange={(event) => type(event.target.value)} maxLength={12000} spellCheck className="grow shrink-0 min-h-[260px] mt-5 w-full text-[17px] lg:text-[18px] leading-[1.6] bg-transparent outline-none resize-none overflow-hidden" />
             {problem && <p role="alert" className="mt-4 px-4 py-3 rounded-xl text-[15px] font-medium bg-[#fdecea] text-[#8a1c12]">{problem}</p>}
             <div className="mt-6"><SignatureBox onChange={setSignature} /></div>

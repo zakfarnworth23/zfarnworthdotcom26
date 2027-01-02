@@ -87,7 +87,7 @@ export function layOut({ name, email, text, signature = null, date = new Date() 
     write(line, { bold: true });
     y += LINE;
   }
-  for (const line of wrap(email, 10, 300)) {
+  for (const line of email ? wrap(email, 10, 300) : []) {
     write(line, { size: 10, colour: GREY });
     y += LINE;
   }

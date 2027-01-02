@@ -162,7 +162,7 @@ export function notice({ name, email, message, letter }) {
 }
 
 /** Goes with a letter, which is attached as a PDF. */
-export function covering({ name }) {
+export function covering({ name, fresh }) {
   return {
     subject: 'A letter from Zak Farnworth',
     html: layout({
@@ -172,7 +172,7 @@ export function covering({ name }) {
         row(link(SITE, 'Office of Zak Farnworth', 'color:#1d1d1f;'), 'border-left:5px solid #2f89c3;padding-top:26px;padding-bottom:26px;font-size:19px;font-weight:700;letter-spacing:0.02em;'),
         row(
           `<p style="margin:0 0 18px;">Dear ${escape(name)},</p>
-<p style="margin:0 0 18px;">Thank you for your message. My reply is attached as a letter, which opens as a PDF.</p>
+<p style="margin:0 0 18px;">${fresh ? 'I have written you a letter. It is attached, and opens as a PDF.' : 'Thank you for your message. My reply is attached as a letter, which opens as a PDF.'}</p>
 <p style="margin:0;">Kind regards,<br><strong>Zak Farnworth</strong></p>`,
           'padding-top:20px;padding-bottom:44px;font-size:17px;line-height:1.6;'
         ),

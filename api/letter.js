@@ -1,8 +1,8 @@
-// Replies to a contact form message with a letter. The link in the email that
-// Zak gets says who it is for, and can write to nobody else. Zak also has to be
-// signed in with Microsoft (api/signin.js).
+// Sends a letter: a reply to a contact form message, where the link in the email
+// that Zak gets says who it is for and can write to nobody else, or a new one to
+// anyone. For both, Zak has to be signed in with Microsoft (api/signin.js).
 import { covering } from '../build/email.js';
-import { fromHere, reply } from '../build/guard.js';
+import { fromHere, isEmail, reply } from '../build/guard.js';
 import { makeLetter, openLink, unprintable } from '../build/letter.js';
 import { send } from '../build/mail.js';
 import { plainPage } from '../build/page.js';
@@ -38,9 +38,14 @@ export async function POST(request) {
   if (data.action === 'leave') {
     return Response.json({ ok: true }, { headers: { 'Cache-Control': 'no-store', 'Set-Cookie': endSession() } });
   }
-  const person = openLink(data.to, secret);
+  // A form can only send words.
+  const fresh = data.fresh === true || data.fresh === 'yes';
+  const typed = (value, most) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, most) : '');
+  const person = fresh ? { name: typed(data.name, 100), email: typed(data.email, 254) } : openLink(data.to, secret);
   if (!person) return refuse(403, 'This link has run out, or is incomplete. Open it again from the email, or reply by email instead.');
   if (data.action === 'open') return reply(200, { ok: true, ...person, user });
+  if (!person.name) return refuse(400, 'Please say who the letter is to.');
+  if (person.email ? !isEmail(person.email) : data.action === 'send') return refuse(400, "Please check the email address. It doesn't look right.");
 
   const text = typeof data.text === 'string' ? tidy(data.text) : '';
   if (text.length < 10) return refuse(400, 'Please write a little more.');
@@ -73,7 +78,7 @@ export async function POST(request) {
   sent = sent.filter((time) => Date.now() - time < 3_600_000);
   if (sent.length >= 20) return refuse(429, "That's a lot of letters for one hour. Please try again later.");
   try {
-    await send({ to: person, ...covering(person), keep: true, attachments: [{ name: 'Letter from Zak Farnworth.pdf', type: 'application/pdf', bytes: pdf }] });
+    await send({ to: person, ...covering({ ...person, fresh }), keep: true, attachments: [{ name: 'Letter from Zak Farnworth.pdf', type: 'application/pdf', bytes: pdf }] });
   } catch (error) {
     console.error(error.message);
     return refuse(502, "It couldn't be sent just now. Your letter is still here, so please try again.");

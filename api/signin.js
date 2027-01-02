@@ -61,7 +61,8 @@ export async function GET(request) {
       code_challenge_method: 'S256',
       login_hint: allowed,
     });
-    const note = seal({ state, nonce, verifier, to }, { ...flow, until: Date.now() + 10 * MINUTE });
+    const letters = query.get('page') === 'letters';
+    const note = seal({ state, nonce, verifier, to, letters }, { ...flow, until: Date.now() + 10 * MINUTE });
     return go(address.href, [cookie('letter-flow', note, '/api/signin', 600, 'Lax')]);
   }
 
@@ -106,7 +107,7 @@ export async function GET(request) {
     return page(403, 'That account can’t use this page.');
   }
 
-  return go(origin + (started.to ? `/letter?to=${started.to}` : '/office'), [
+  return go(origin + (started.to ? `/letter?to=${started.to}` : started.letters ? '/letter' : '/office'), [
     startSession(),
     cookie('letter-flow', '', '/api/signin', 0, 'Lax'),
   ]);
