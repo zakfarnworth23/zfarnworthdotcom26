@@ -3,6 +3,7 @@ import { buttonColours, GROUNDS, SAYINGS, SHOWN, seriesNames, shows, THEMES, usu
 import { ChevronDown } from "lucide-react";
 import { plain } from "../letter/Shell.jsx";
 import { kindOf } from "./blocks.js";
+import { overOf } from "./over.js";
 import { readPicture } from "./pictures.js";
 
 const label = "block text-[13px] font-semibold text-apple-subtext";
@@ -24,6 +25,14 @@ const Typed = ({ name, value, onChange, hint, ...rest }) => (
     {name}
     <input value={value || ""} onChange={(event) => onChange(event.target.value)} className={field} {...rest} />
     {hint && <span className="mt-1.5 block text-[13px] font-normal">{hint}</span>}
+  </label>
+);
+
+const Slide = ({ name, low, high, value, onChange }) => (
+  <label className={label}>
+    {name}
+    <input type="range" min="0" max="100" value={value} onChange={(event) => onChange(Number(event.target.value))} className="mt-2 block w-full h-8 accent-[#0066cc]" />
+    <span aria-hidden="true" className="flex justify-between text-[12.5px] font-normal"><span>{low}</span><span>{high}</span></span>
   </label>
 );
 
@@ -54,6 +63,8 @@ function Picture({ block, posts, onChange }) {
     if (src) onChange({ src });
     else setProblem("That file couldn't be opened. Try a JPEG or PNG.");
   };
+  const over = overOf(block);
+  const put = (part) => onChange({ over: { ...over, ...part } });
   const ready = posts.filter((post, at) => post.image && posts.findIndex(({ image }) => image === post.image) === at);
   return (
     <>
@@ -73,6 +84,27 @@ function Picture({ block, posts, onChange }) {
             ))}
           </div>
         </div>
+      )}
+      {block.src && (
+        <>
+          <More key={`over ${block.id}`} name="Words on the picture" open>
+            <Typed name="Heading" value={over.title} onChange={(title) => put({ title })} maxLength={80} placeholder="Such as A fresh start." />
+            <Typed name="Smaller words" value={over.text} onChange={(text) => put({ text })} maxLength={160} placeholder="Optional" />
+            {(over.title || over.text) && (
+              <>
+                <Slide name="Move the words" low="Bottom" high="Top" value={over.up} onChange={(up) => put({ up })} />
+                <Choice name="Size of the words" options={{ small: "Small", normal: "Normal", large: "Large" }} value={over.size} onChange={(size) => put({ size })} />
+                <Choice name="Line up the words" options={{ left: "Left", center: "Centre" }} value={over.align} onChange={(align) => put({ align })} />
+                <Choice name="Colour of the words" options={{ white: "White", black: "Black" }} value={over.colour} onChange={(colour) => put({ colour })} />
+                <Choice name="Shading behind them" options={{ yes: "On", no: "Off" }} value={over.shade ? "yes" : "no"} onChange={(value) => put({ shade: value === "yes" })} />
+              </>
+            )}
+          </More>
+          <More key={`shape ${block.id}`} name="Size and position">
+            <Choice name="Shape of the picture" options={{ whole: "Whole", tall: "Tall", wide: "Wide", slim: "Slim" }} value={block.shape || "whole"} onChange={(shape) => onChange({ shape })} />
+            {block.shape && block.shape !== "whole" && <Slide name="Move the picture" low="See the top" high="See the bottom" value={block.slide ?? 50} onChange={(slide) => onChange({ slide })} />}
+          </More>
+        </>
       )}
       <Typed name="Describe it" value={block.alt} onChange={(alt) => onChange({ alt })} maxLength={300} hint="Read out to people who can't see it, and shown while pictures are off." />
       <Choice name="Width" options={{ no: "Normal", yes: "Edge to edge" }} value={block.wide ? "yes" : "no"} onChange={(value) => onChange({ wide: value === "yes" })} />
@@ -96,8 +128,8 @@ const Shown = ({ block, onChange }) => (
 );
 
 /** Settings that stay folded away until they are wanted. */
-const More = ({ name, children }) => (
-  <details className="group border-t border-apple-border pt-1">
+const More = ({ name, open, children }) => (
+  <details open={open} className="group border-t border-apple-border pt-1">
     <summary className="flex items-center justify-between min-h-[44px] cursor-pointer list-none [&::-webkit-details-marker]:hidden text-[15px] font-medium">{name}<ChevronDown aria-hidden="true" className="w-4 h-4 text-apple-subtext transition-transform group-open:rotate-180" /></summary>
     <div className="pt-2 pb-3 space-y-5">{children}</div>
   </details>

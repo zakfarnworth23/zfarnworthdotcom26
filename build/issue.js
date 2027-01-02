@@ -2,6 +2,7 @@
 // both drawn from here, so that they match. Nothing in a block is ever HTML:
 // words are kept as pieces, { text, bold, italic, href }, and written out safely.
 import { contrast } from '../src/colours.js';
+import { altOf, isComposed } from '../src/office/over.js';
 import { partsOf } from '../src/series.js';
 import { comingSoon } from '../src/storyblok.js';
 import { escape, FONT, layout, link, office, officeRow, row, story } from './email.js';
@@ -186,7 +187,7 @@ export function blockRow(block, posts, { source = (src) => src, theme: month, ab
   if (type === 'line') return row(`<div style="border-top:1px solid ${dark ? 'rgba(255,255,255,0.4)' : '#d2d2d7'};font-size:0;line-height:0;">&nbsp;</div>`, style);
   if (type === 'picture') {
     const image = block.src
-      ? `<img src="${escape(source(block.src))}" width="${block.wide ? 640 : 552}" alt="${escape(block.alt || '')}" style="display:block;width:100%;height:auto;border:0;">`
+      ? `<img src="${escape(source(block.drawn || block.src))}" width="${block.wide ? 640 : 552}" alt="${escape(altOf(block))}" style="display:block;width:100%;height:auto;border:0;">`
       : missing.replace('Choose a post', 'Choose a picture');
     const inner = block.href && block.src ? `<a href="${escape(block.href)}">${image}</a>` : image;
     return block.wide
@@ -376,15 +377,17 @@ export function checkIssue(issue, posts) {
       case 'line':
         return { type: 'line', ...look };
       case 'picture': {
-        const src = typeof block.src === 'string' ? block.src : '';
-        if (!src) throw wrong('One picture block has no picture.');
+        if (!block.src) throw wrong('One picture block has no picture.');
+        // Words over it are drawn in by the designer (src/office/compose.js).
+        if (isComposed(block) && !block.drawn) throw wrong('A picture is still being finished. Wait a moment, and try again.');
+        const src = [block.drawn, block.src].find((one) => typeof one === 'string' && one) || '';
         if (!posts.some((post) => post.image === src)) {
           // The first letters show that it really is a JPEG or PNG.
           if (!/^data:image\/(jpeg;base64,\/9j\/|png;base64,iVBORw0KGgo)[A-Za-z\d+/]*={0,2}$/.test(src)) throw wrong("One of the pictures didn't work. Please choose it again.");
           pictures += src.length;
           if (pictures > MOST_PICTURES) throw wrong('The pictures are too big altogether. Please take one out.');
         }
-        return { type: 'picture', ...look, src, alt: short(block.alt, 300), wide: block.wide === true, ...linkOf(block, 'The picture') };
+        return { type: 'picture', ...look, src, alt: short(altOf(block), 500), wide: block.wide === true, ...linkOf(block, 'The picture') };
       }
       case 'post':
         return { type: 'post', ...look, url: known(block.url), look: oneOf(block.look, ['large', 'side'], 'large'), show: partsShown(block), say: ownWords(block, { title: 150, summary: 400 }), button: buttonOf(block, { href: shows(block, 'button') && 'maybe' }) };
