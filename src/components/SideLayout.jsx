@@ -5,9 +5,13 @@ import Blocks from "./Blocks.jsx";
 // date, key facts, what is on the page and ways to share, and the words line up
 // with the right of the photo. Smaller screens have it all in one column.
 
-// Posts in these categories have it unless they say otherwise.
+// Posts in these categories have it unless they say otherwise, once there is enough
+// to go in the column.
 const CATEGORIES = ["technology", "history"];
-export const hasSide = ({ layout, category }) => layout === "side" || (layout !== "usual" && CATEGORIES.includes(category));
+const headingsIn = (body) =>
+  (body || []).reduce((count, blok) => count + (blok.component === "headline" ? 1 : (blok.content?.content || []).filter(({ type, attrs }) => type === "heading" && (attrs?.level || 2) <= 2).length), 0);
+export const hasSide = ({ layout, category, facts, body }) =>
+  layout === "side" || (layout !== "usual" && CATEGORIES.includes(category) && (Boolean(facts?.trim()) || headingsIn(body) > 1));
 
 /** "Where: London" on each line, as [["Where", "London"]]. */
 export const factsOf = (text) =>

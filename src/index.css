@@ -575,25 +575,29 @@ body.menu-edges {
 
 /* The layout with a slim column on the left (src/components/SideLayout.jsx). */
 @media (min-width: 1024px) {
+  /* The words take all the space beside the column, in a size to suit. */
   .post-side {
-    --aside: clamp(180px, 21%, 270px);
-    --words: min(max(760px, 58%), 100% - clamp(180px, 21%, 270px) - 48px);
+    --aside: clamp(170px, 18%, 220px);
+    --words: calc(100% - clamp(170px, 18%, 220px) - 52px);
   }
-  /* As wide as the widest blocks, so that it all lines up on a big screen. */
+  /* Narrower than usual on a big screen, so that lines aren't too long to read. */
   .post-side > div {
-    max-width: calc(1552px + 8rem);
+    max-width: calc(1180px + 8rem);
     margin-inline: auto;
   }
   .post-run {
     --column: none;
     display: grid;
     grid-template-columns: var(--aside) var(--words);
-    justify-content: space-between;
+    column-gap: 52px;
   }
   .post-side-end {
     --column: none;
     width: var(--words);
     margin-left: auto;
+  }
+  .post-run .prose:not(.prose-small, .prose-large) {
+    @apply text-[20px] leading-[1.7];
   }
   /* Taller than the window, it scrolls by itself. */
   .post-aside {
