@@ -42,7 +42,8 @@ export const Facts = ({ facts, className = "" }) => (
 
 // Blocks that take the whole width of the page, so nothing can be beside them.
 const isWide = (blok) =>
-  ["cover", "in_short", "compare", "questions", "gallery"].includes(blok.component) ||
+  ["cover", "in_short", "compare", "questions"].includes(blok.component) ||
+  (blok.component === "gallery" && Boolean(blok.images?.length)) ||
   (["image", "media"].includes(blok.component) && blok.wide) ||
   (blok.component === "steps" && (blok.items || []).some(({ image }) => image?.filename));
 
@@ -84,6 +85,26 @@ function useHeadings(area, body) {
   return { headings, now };
 }
 
+// Each stretch between wide blocks has its own copy of the column. Only the highest
+// one on screen shows, so that it is never seen twice.
+function useOneAtATime(area, changes) {
+  useEffect(() => {
+    const choose = () => {
+      const columns = [...area.current.querySelectorAll("[data-column]")];
+      const shown = columns.find((column) => column.getClientRects().length && column.getBoundingClientRect().bottom > 100);
+      columns.forEach((column) => column.classList.toggle("is-spare", Boolean(shown) && column !== shown));
+    };
+    choose();
+    const watch = new ResizeObserver(choose);
+    watch.observe(area.current);
+    window.addEventListener("scroll", choose, { passive: true });
+    return () => {
+      watch.disconnect();
+      window.removeEventListener("scroll", choose);
+    };
+  }, changes);
+}
+
 const OnThisPage = ({ headings, now, quiet }) => (
   <nav aria-label="On this page" aria-hidden={quiet || undefined}>
     <h2 className={title}>On this page</h2>
@@ -109,7 +130,7 @@ function Again({ children }) {
   }, []);
   return (
     <div className="hidden lg:block relative">
-      <div ref={column} className={`absolute inset-0 ${fits ? "" : "invisible"}`}><div className="sticky top-[84px]">{children}</div></div>
+      <div ref={column} className={`absolute inset-0 ${fits ? "" : "invisible"}`}><div data-column className="post-spare is-spare sticky top-[84px]">{children}</div></div>
     </div>
   );
 }
@@ -118,6 +139,7 @@ function Again({ children }) {
 export function SideBlocks({ body, facts, children }) {
   const area = useRef(null);
   const { headings, now } = useHeadings(area, body);
+  useOneAtATime(area, [body, headings]);
   const runs = runsOf(body);
   const main = runs.findIndex(({ wide }) => !wide);
   const contents = (quiet) => headings.length > 1 && <OnThisPage headings={headings} now={now} quiet={quiet} />;
@@ -131,7 +153,7 @@ export function SideBlocks({ body, facts, children }) {
           <div key={i} data-block={bloks[0].component} data-space={bloks[0].space || undefined} className="post-run">
             {i === main ? (
               <div className="hidden lg:block">
-                <div className="post-aside sticky top-[84px] space-y-7">
+                <div data-column className="post-aside post-spare sticky top-[84px] space-y-7">
                   {facts.length > 0 && <Facts facts={facts} />}
                   {contents()}
                   {children}
