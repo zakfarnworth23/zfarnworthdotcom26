@@ -382,6 +382,14 @@ const aboutPage = {
       description: "Up to four, in the order you pick them, shown just above Let's talk. Only published posts appear to visitors. Choose none to hide this part",
     },
     heading: { type: 'text', description: 'Optional. Left empty, it says "Worth a read."' },
+    byline: {
+      type: 'boolean',
+      display_name: 'Show who wrote it on posts',
+      description: 'On: every post shows your photo and name under its summary. Press Publish after changing it',
+    },
+    author_photo: { ...image, display_name: 'Your photo for posts', description: 'Shows small and round, so a close-up of your face works best. Change it here and every post follows' },
+    author_name: { type: 'text', display_name: 'Your name for posts', description: 'Shows "Zak Farnworth" if left empty' },
+    author_line: { type: 'text', display_name: 'A line under your name', description: 'Optional, such as "Workplace Engineer at Capgemini"' },
   }),
 };
 

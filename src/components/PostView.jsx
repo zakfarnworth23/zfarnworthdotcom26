@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ChevronRight, Facebook, Linkedin, Mail } from "lucide-react";
 import Blocks, { COLUMN, Cover, LinkedPost, WIDE } from "./Blocks.jsx";
+import Byline from "./Byline.jsx";
 import Countdown, { ukTime, useArrived } from "./Countdown.jsx";
 import PostCards from "./PostCards.jsx";
 import { SeriesParts, SeriesStrip } from "./Series.jsx";
@@ -139,6 +140,7 @@ export default function PostView({ story, preview = false, series = null }) {
                 {content.summary}
               </p>
             )}
+            <div className={side ? "" : COLUMN}><Byline className="mt-6 sm:mt-7" /></div>
           </header>
 
           {counting && (
