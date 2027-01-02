@@ -125,12 +125,12 @@ export default function PostView({ story, preview = false, series = null, profil
             )}
             {seriesName && <SeriesStrip name={seriesName} parts={parts} at={at} />}
             {side && ((date && !counting) || category) && (
-              <p className="hidden lg:flex items-center gap-3 mb-3 text-[17px] leading-[1.4]">
+              <p className="hidden lg:flex items-center gap-3 pt-5 mb-5 text-[17px] leading-[1.4]">
                 {category && <span className="font-semibold text-apple-blue">{categoryLink}</span>}
                 {date && !counting && <time dateTime={date.slice(0, 10)} className={`text-apple-subtext ${category ? "pl-3 border-l border-apple-border" : ""}`}>{formatDate(date)}</time>}
               </p>
             )}
-            <h1 className={`${WIDE} ${ruled} text-[28px] sm:text-[clamp(2.25rem,3.6vw,3.25rem)]`}>{title}</h1>
+            <h1 className={`${WIDE} ${ruled} text-[28px] sm:text-[clamp(2.25rem,3.6vw,3.25rem)] ${side ? "lg:pb-0 lg:border-0 lg:text-[clamp(3rem,4.6vw,4.25rem)] lg:leading-[1.05] lg:tracking-[-0.035em] lg:text-balance" : ""}`}>{title}</h1>
             {((date && !counting) || category) && (
               <p className={`mt-7 sm:mt-10 text-center text-[15px] text-apple-subtext ${side ? "lg:hidden" : ""}`}>
                 {categoryLink}
@@ -139,13 +139,13 @@ export default function PostView({ story, preview = false, series = null, profil
               </p>
             )}
             {side ? (
-              content.summary && <p className="mt-6 sm:mt-7 lg:mt-8 lg:max-w-[1040px] text-[19px] sm:text-[23px] lg:text-[28px] leading-[1.5] lg:leading-[1.38] font-semibold lg:tracking-[-0.02em] sm:text-pretty">{content.summary}</p>
+              content.summary && <p className="mt-6 sm:mt-7 lg:mt-7 lg:max-w-[900px] text-[19px] sm:text-[23px] lg:text-[25px] leading-[1.5] lg:leading-[1.52] font-semibold lg:font-normal sm:text-pretty">{content.summary}</p>
             ) : content.summary && (
               <p className={`${COLUMN} mt-6 sm:mt-7 text-[19px] sm:text-[23px] lg:text-[21px] leading-[1.5] font-semibold sm:text-pretty`}>
                 {content.summary}
               </p>
             )}
-            <div className={side ? "" : COLUMN}><Byline author={preview ? authorOf(content, profiles) : story.author} className="mt-6 sm:mt-7" /></div>
+            <div className={side ? "" : COLUMN}><Byline author={preview ? authorOf(content, profiles) : story.author} className={`mt-6 sm:mt-7 ${side ? "lg:mt-10 lg:pt-6 lg:border-t lg:border-apple-border" : ""}`} /></div>
           </header>
 
           {counting && (
