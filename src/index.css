@@ -568,8 +568,8 @@ body.menu-edges {
 }
 
 /* The bigger blocks (src/components/Features.jsx) get more room around them. */
-.post-blocks > * + :is([data-block="in_short"], [data-block="compare"], [data-block="steps"], [data-block="questions"]),
-.post-blocks > :is([data-block="in_short"], [data-block="compare"], [data-block="steps"], [data-block="questions"]) + * {
+.post-blocks > * + :is([data-block="in_short"], [data-block="compare"], [data-block="steps"], [data-block="questions"], [data-block="numbers"]),
+.post-blocks > :is([data-block="in_short"], [data-block="compare"], [data-block="steps"], [data-block="questions"], [data-block="numbers"]) + * {
   @apply mt-12 sm:mt-16;
 }
 
@@ -587,6 +587,11 @@ body.menu-edges {
 .post-blocks > * + [data-block="post_row"],
 .post-blocks > [data-block="post_row"] + * {
   @apply mt-14 sm:mt-20;
+}
+
+/* The biggest number is sized by the panel it is in (src/components/Numbers.jsx). */
+.numbers-lead {
+  container-type: inline-size;
 }
 
 /* The layout with a slim column on the left (src/components/SideLayout.jsx). */
