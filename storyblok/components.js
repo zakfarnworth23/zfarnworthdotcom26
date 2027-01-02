@@ -142,7 +142,7 @@ const postBlocks = [
   }),
   block('compare', 'Before and after', {
     heading: { type: 'text', description: 'Optional, such as "The home page."' },
-    text: { type: 'textarea', description: 'Optional. A sentence or two beside the heading' },
+    text: { type: 'textarea', description: 'Optional. A sentence or two under the heading' },
     before: { ...image, display_name: 'Before', description: 'Shows on the left. Use two pictures of the same size. Phones trim the sides, so keep what matters in the middle' },
     after: { ...image, display_name: 'After' },
     before_label: { type: 'text', display_name: 'Name of the first', description: 'Shows "Before" if left empty' },

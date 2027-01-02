@@ -578,7 +578,7 @@ body.menu-edges {
 .page-blocks > :is([data-block="image"], [data-block="video"], [data-block="media"], [data-block="photo_card"], [data-block="specs"]) {
   --column: 1152px;
 }
-.page-blocks > [data-block="headline"] h2 {
+.page-blocks > :is([data-block="headline"], [data-block="compare"]) h2 {
   @apply text-[32px] sm:text-[44px] leading-[1.08] tracking-[-0.035em];
 }
 .page-blocks .prose:not(.prose-small, .prose-large) {

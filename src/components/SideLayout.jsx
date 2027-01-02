@@ -42,7 +42,7 @@ export const Facts = ({ facts, className = "" }) => (
 
 // Blocks that take the whole width of the page, so nothing can be beside them.
 const isWide = (blok) =>
-  ["cover", "in_short", "compare", "questions", "numbers"].includes(blok.component) ||
+  ["cover", "in_short", "questions", "numbers"].includes(blok.component) ||
   (blok.component === "gallery" && Boolean(blok.images?.length)) ||
   (["image", "media"].includes(blok.component) && blok.wide) ||
   (blok.component === "steps" && (blok.items || []).some(({ image }) => image?.filename));
