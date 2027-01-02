@@ -5,7 +5,7 @@ import { authorOf } from "../author.js";
 import Byline from "./Byline.jsx";
 import Countdown, { ukTime, useArrived } from "./Countdown.jsx";
 import PostCards from "./PostCards.jsx";
-import { NextPart } from "./NextTime.jsx";
+import NextTime, { InSeries } from "./NextTime.jsx";
 import { SeriesParts, SeriesStrip } from "./Series.jsx";
 import { Facts, factsOf, hasSide, SideBlocks } from "./SideLayout.jsx";
 import posts, { categories, seriesNames } from "virtual:posts";
@@ -106,7 +106,8 @@ export default function PostView({ story, preview = false, series = null, profil
   const at = parts.findIndex((part) => part.href === href);
   // On the preview site and in the editor, drafts are in the list too.
   const following = at >= 0 && parts[at + 1];
-  const next = following && !following.draft && !["Draft", "Scheduled", "Expired"].includes(following.status) ? { ...following, number: at + 2 } : null;
+  const next = following && !following.draft && !["Draft", "Scheduled", "Expired"].includes(following.status) ? following : null;
+  const inSeries = seriesName && at >= 0 ? { name: seriesName, parts, at, next } : null;
   const more = related(href, type, content.category, seriesName && content.series);
 
   return (
@@ -169,7 +170,7 @@ export default function PostView({ story, preview = false, series = null, profil
             <div className={`${COLUMN} mt-8 sm:mt-10 ${side ? "lg:hidden" : ""}`}><Facts facts={facts} className="py-5 border-y border-apple-border" /></div>
           )}
 
-          <NextPart.Provider value={next}>
+          <InSeries.Provider value={inSeries}>
           {!counting && content.body?.length > 0 && (side ? (
             <SideBlocks body={body} facts={facts}>
               {seriesName && <p className="text-[15px] leading-[1.5] text-apple-subtext"><span className="block font-semibold text-apple-text">{seriesName}</span>Part {at + 1}{parts.length > 1 && ` of ${parts.length}`}</p>}
@@ -180,7 +181,7 @@ export default function PostView({ story, preview = false, series = null, profil
               <Blocks bloks={body} />
             </div>
           ))}
-          </NextPart.Provider>
+          </InSeries.Provider>
 
           {!counting && link && !has("linkedin") && (
             <div className={`mt-8 sm:mt-10 ${side ? "post-side-end" : ""}`}>
@@ -189,9 +190,14 @@ export default function PostView({ story, preview = false, series = null, profil
           )}
         </article>
 
-        <div className={side ? "post-side-end" : ""}><Share title={title} path={href} /></div>
+        {/* Unless the post has a Next time block of its own, which has them too. */}
+        {parts.length > 1 && (counting || !has("next_time")) && (
+          <div className={side ? "post-side-end" : ""}>
+            {next ? <div className="mt-14 sm:mt-20"><InSeries.Provider value={inSeries}><NextTime /></InSeries.Provider></div> : <SeriesParts name={seriesName} parts={parts} at={at} />}
+          </div>
+        )}
 
-        {parts.length > 1 && <SeriesParts name={seriesName} parts={parts} at={at} brief={Boolean(next) && !counting && has("next_time")} />}
+        <div className={side ? "post-side-end" : ""}><Share title={title} path={href} /></div>
 
         {more.length > 0 && (
           <section className={`${WIDE} mt-14 sm:mt-20`}>

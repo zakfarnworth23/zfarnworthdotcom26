@@ -173,10 +173,16 @@ const postBlocks = [
     },
   }),
   block('next_time', 'Next time', {
-    question: { type: 'textarea', required: true, description: 'Shows big. The question your next part answers, such as "Whose website is it, really?"' },
+    look: {
+      type: 'option',
+      default_value: 'side',
+      exclude_empty_option: true,
+      options: [{ name: 'Side by side: the question, then the parts', value: 'side' }, { name: 'One panel, with the parts underneath', value: 'panel' }, { name: 'No panel: just the question, very big', value: 'plain' }],
+    },
+    question: { type: 'textarea', description: 'Shows big. The question your next part answers, such as "Whose website is it, really?" Left empty, it is the name of the next part' },
     title: { type: 'text', display_name: 'Name of the next part', description: 'Optional. Used until the next part of the series is out, and then its own title takes over' },
     when: { type: 'text', display_name: 'When it is out', description: 'Optional, such as "Out in January". Goes by itself once the next part is out' },
-    label: { type: 'text', display_name: 'Small heading', description: 'Shows "Next time" if left empty' },
+    label: { type: 'text', display_name: 'Small heading', description: 'Shows "Next up, part 2" if left empty' },
     colour: { type: 'option', display_name: 'Colour of the panel', default_value: 'navy', exclude_empty_option: true, options: colours },
     own_colour: ownColour('colour'),
   }),
